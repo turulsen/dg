@@ -7898,5 +7898,8 @@ hidden checkbox, and draw the ruler and scale line on open map.
   (`resolveLink` strips it), so the note opened at the top, and a
   same-note `[[#x]]` did nothing (or reopened the note). Headings and
   `^block` ids are now anchors (see FEATURES). Not a regression; never
-  built. `sw.js` `CACHE_NAME` v354.
+  built. The same evening a phone screenshot showed an Index note of
+  `- **[[#Overview]]**` links as bare bullets: the label was the text
+  before `#`, empty for a same-note link. Labels now read the heading
+  (`linkLabel`). `sw.js` `CACHE_NAME` v354.
 
