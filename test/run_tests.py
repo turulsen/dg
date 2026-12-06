@@ -14645,7 +14645,10 @@ def test_field_id_forgery(p):
     srules = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "storage.rules")).read()
     m = re.search(r"match /wallets/\{code\} \{(.*?)\}", rules, re.S)
     sm = re.search(r"match /id-templates/\{allPaths=\*\*\} \{(.*?)\}", srules, re.S)
-    record("forgery", "rules: a wallet is the Agent's own (no Handler, no one else)", bool(m) and "agentCode() == code" in m.group(1) and "isHandler" not in m.group(1), m.group(1).strip() if m else "missing")
+    # 2026-12-06: the Handler may delete a wallet (handing the Agent to another player), never read or write one.
+    rw = re.search(r"allow read, write: ([^;]*);", m.group(1)) if m else None
+    record("forgery", "rules: a wallet is the Agent's own (only the Handler may delete it, never read it)",
+           bool(rw) and "agentCode() == code" in rw.group(1) and "isHandler" not in rw.group(1) and "allow delete: if isHandler();" in m.group(1), m.group(1).strip() if m else "missing")
     record("forgery", "rules: the evidence-pack stock is signed-in read, Handler write", bool(sm) and "request.auth != null" in sm.group(1) and "isHandler()" in sm.group(1), sm.group(1).strip() if sm else "missing")
     record("forgery", "no evidence-pack pictures are in the repo", not any(os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", n)) for n in ["sheriff.jpg", "faith.jpg", "titan.jpg", "badge-oregon.png"]), "")
     record("forgery", "no JS exceptions", not errs_all, str(errs_all[:3]))
