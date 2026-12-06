@@ -22,6 +22,11 @@
    token_library/{id}: { name, url, path (Storage tokens/...), sw, sh,
      created_at } -- the Handler's own token art, for every Cell's mat.
    bg: { url, x, y, w, h, op (0..1), locked }.
+   Previous maps (2026-12-06): every mat is kept on its own as it changes,
+   mats/{cellId}/saved/{map_id} (Handler only): { title, scale, items, bg,
+   dots, created_at, updated_at, n (items), toks (tokens) }. The mat doc
+   carries its map_id; Clear starts a new map (the old one stays in the
+   list), Maps… opens an older one onto the mat. An empty mat isn't kept.
 
    window.dgMat.editor(host, { cellId, members: [{ code, name, photo }] })
      -- A-Cell's Play desk: draw, place, measure, the background photo.
@@ -70,6 +75,22 @@
   function signedIn() { var A = window.dgAcellApi; return A && A.signedIn ? A.signedIn() : A.handler(); }
   function matRef(cellId) { return fb().firestore().collection('mats').doc(cellId); }
   function movesRef(cellId) { return matRef(cellId).collection('moves'); }
+  function savedRef(cellId) { return matRef(cellId).collection('saved'); }
+  function newMapId() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  // A small picture of a kept map: its photo, else its drawing.
+  function thumbSvg(m) {
+    var its = (m.items || []).filter(function (x) { return x && x.t !== 'agent' && x.t !== 'npc'; }), bb = null;
+    function grow(x, y, w, h) { if (!(isFinite(x) && isFinite(y))) return; if (!bb) bb = { x0: x, y0: y, x1: x + (w || 0), y1: y + (h || 0) }; else { bb.x0 = Math.min(bb.x0, x); bb.y0 = Math.min(bb.y0, y); bb.x1 = Math.max(bb.x1, x + (w || 0)); bb.y1 = Math.max(bb.y1, y + (h || 0)); } }
+    if (m.bg && m.bg.url) grow(m.bg.x, m.bg.y, m.bg.w, m.bg.h);
+    (m.items || []).forEach(function (x) { if (x.t === 'path') (x.pts || []).forEach(function (p) { grow(p[0], p[1], 0, 0); }); else grow(x.x, x.y, x.w || 1, x.h || 1); });
+    if (!bb) return '';
+    var pad = 1, vb = (bb.x0 - pad) + ' ' + (bb.y0 - pad) + ' ' + (bb.x1 - bb.x0 + pad * 2) + ' ' + (bb.y1 - bb.y0 + pad * 2);
+    var bg = m.bg && /^(https?:|data:)/.test(m.bg.url || '') ? '<image href="' + esc(m.bg.url) + '" x="' + m.bg.x + '" y="' + m.bg.y + '" width="' + m.bg.w + '" height="' + m.bg.h + '" preserveAspectRatio="none" opacity="' + (m.bg.op == null ? .6 : m.bg.op) + '"/>' : '';
+    var who = (m.items || []).filter(function (x) { return x.t === 'agent' || x.t === 'npc'; }).map(function (x) {
+      return '<circle cx="' + (x.x + (x.w || 1) / 2) + '" cy="' + (x.y + (x.h || 1) / 2) + '" r="' + Math.min(x.w || 1, x.h || 1) / 2 + '" fill="' + (x.t === 'agent' ? '#2f6b8f' : '#a3221c') + '"/>';
+    }).join('');
+    return '<svg viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet">' + bg + its.map(function (x) { return itemSvg(x); }).join('') + who + '</svg>';
+  }
   var DOTS = { black: '#1c120a', white: '#ffffff' };
   var SQ = 1.5;   // a library token's square: 1.5 m (5 ft), the grid token packs are drawn for
   function libRef() { return fb().firestore().collection('token_library'); }
@@ -388,7 +409,7 @@
         '<span class="mt-sep"></span><span class="mt-dots"><span class="mt-lab">Dots</span><span class="mt-seg"><button type="button" data-mt="dots" data-v="black">Black</button><button type="button" data-mt="dots" data-v="white">White</button></span></span>' +
         '<label class="mt-sw mt-sw2"><input type="checkbox" data-mt="amove"> Agents move their own tokens</label>' +
         '<span class="mt-sep"></span><button type="button" data-mt="undo">Undo</button><button type="button" class="mt-ph" data-mt="more" aria-label="More">⋯</button><button type="button" data-mt="redo">Redo</button>' +
-        '<button type="button" data-mt="fit">Fit</button><button type="button" class="mt-red" data-mt="clear">Clear the mat</button>' +
+        '<button type="button" data-mt="fit">Fit</button><button type="button" data-mt="maps">Maps…</button><button type="button" class="mt-red" data-mt="clear">Clear the mat</button>' +
         '<span class="mt-sep"></span><span class="mt-lab">Background</span><label class="mt-btn">Upload photo…<input type="file" accept="image/*" hidden data-mt="bgfile"></label>' +
         '<span class="mt-bgctl" hidden><span class="mt-lab">Fade</span><input type="range" min="10" max="100" value="60" data-mt="bgop">' +
         '<button type="button" data-mt="tool" data-tool="scale">Set the scale</button><button type="button" data-mt="tool" data-tool="bgmove">Move photo</button>' +
@@ -413,7 +434,7 @@
         '<span class="mt-lab">Agents</span><div class="mt-tray mt-agents"></div>' +
         '<span class="mt-lab">NPCs · this session\'s Initiative</span><div class="mt-npcs"></div></div>' +
       '</div><div class="mt-stage"></div></div>' +
-      '<div class="mt-sel" hidden></div><div class="mt-ask" hidden></div></div>';
+      '<div class="mt-sel" hidden></div><div class="mt-ask" hidden></div><div class="mt-maps" hidden></div></div>';
     var root = host.firstChild, stage = root.querySelector('.mt-stage');
     var b = new Board(stage, { uid: 'h' + Math.random().toString(36).slice(2, 6), editScale: true });
     var st = { tool: 'select', col: 0, wid: 1, sel: '', drag: null, undo: [], redo: [], dirty: false, lastWrite: 0, fitted: false, pending: null };
@@ -571,7 +592,13 @@
     function status(t) { root.querySelector('.mt-status').textContent = t || ''; }
 
     // Every change: undo point, draw, save (debounced).
-    function snapshot() { return clone({ items: b.doc.items || [], bg: b.doc.bg || null }); }
+    // The map itself (which one, its name, scale and dots) is undone too:
+    // Undo after Clear or Maps… brings the earlier map back, under its own id.
+    function snapshot() { return clone({ items: b.doc.items || [], bg: b.doc.bg || null, map_id: b.doc.map_id || '', title: b.doc.title || '', scale: b.doc.scale || 1, dots: b.doc.dots || 'black' }); }
+    function restore(u) {
+      b.doc.items = u.items; b.doc.bg = u.bg;
+      if (u.map_id !== undefined) { b.doc.map_id = u.map_id; b.doc.title = u.title; b.doc.scale = u.scale; b.doc.dots = u.dots; drawScale(); }
+    }
     function change(fn) {
       st.undo.push(snapshot()); if (st.undo.length > 60) st.undo.shift(); st.redo = [];
       fn();
@@ -583,11 +610,30 @@
       saveT = setTimeout(function () {
         var d = b.doc, now = Date.now();
         st.lastWrite = now;
-        var out = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: d.items || [], bg: d.bg || null, dots: d.dots || 'black', agents_move: d.agents_move !== false, updated_at: now };
+        if (!d.map_id) d.map_id = newMapId();
+        var out = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: d.items || [], bg: d.bg || null, dots: d.dots || 'black', agents_move: d.agents_move !== false, map_id: d.map_id, updated_at: now };
         signedIn().then(function () { return matRef(cellId).set(out, { merge: true }); })
-          .then(function () { st.dirty = false; status(''); })
+          .then(function () { st.dirty = false; status(''); keep(out); })
           .catch(function (e) { status('Not saved: ' + ((e && e.message) || e)); });
       }, 250);
+    }
+    // Previous maps: the mat as it is now, kept under its map_id (a little
+    // after the last change). An empty mat isn't kept.
+    var keepT = null, keepWant = null;
+    function keep(out) {
+      keepWant = out; clearTimeout(keepT);
+      keepT = setTimeout(keepNow, 1500);
+    }
+    function keepNow() {
+      clearTimeout(keepT);
+      var o = keepWant; keepWant = null;
+      if (!o || !o.map_id || (!(o.items || []).length && !(o.bg && o.bg.url))) return Promise.resolve();
+      var toks = (o.items || []).filter(function (x) { return /^(token|img|agent|npc)$/.test(x.t); }).length;
+      var rec = { title: o.title || '', scale: o.scale, items: o.items, bg: o.bg, dots: o.dots, n: (o.items || []).length, toks: toks, updated_at: o.updated_at };
+      var ref = savedRef(cellId).doc(o.map_id);
+      return signedIn().then(function () { return ref.get(); })
+        .then(function (s) { if (!s.exists) rec.created_at = o.updated_at; return ref.set(rec, { merge: true }); })
+        .catch(function () { /* a kept copy is extra; the mat itself is saved */ });
     }
     function sendRuler(r) {
       clearTimeout(rulerT);
@@ -762,15 +808,22 @@
       if (a === 'tool') { var t = k.getAttribute('data-tool'); st.tool = st.tool === t && t !== 'select' ? 'select' : t; if (st.tool !== 'select') st.sel = ''; redraw(); }
       else if (a === 'col') { st.col = +k.getAttribute('data-i'); marks(); }
       else if (a === 'wid') { st.wid = +k.getAttribute('data-i'); marks(); }
-      else if (a === 'undo') { if (st.undo.length) { st.redo.push(snapshot()); var u = st.undo.pop(); b.doc.items = u.items; b.doc.bg = u.bg; st.sel = ''; redraw(); save(); } }
-      else if (a === 'redo') { if (st.redo.length) { st.undo.push(snapshot()); var r = st.redo.pop(); b.doc.items = r.items; b.doc.bg = r.bg; st.sel = ''; redraw(); save(); } }
+      else if (a === 'undo') { if (st.undo.length) { st.redo.push(snapshot()); restore(st.undo.pop()); st.sel = ''; redraw(); save(); } }
+      else if (a === 'redo') { if (st.redo.length) { st.undo.push(snapshot()); restore(st.redo.pop()); st.sel = ''; redraw(); save(); } }
+      else if (a === 'maps') { root.classList.remove('mt-more'); mapsOpen(!mapsOn); }
       else if (a === 'fit') { b.fit(); root.classList.remove('mt-more'); }
       else if (a === 'more') root.classList.toggle('mt-more');
       else if (a === 'kit') root.classList.toggle('mt-kit-open');
       else if (a === 'exit') { root.classList.add('mt-nofull'); setTimeout(function () { b.draw(); }, 50); }
       else if (a === 'clear') {
-        var go = window.dgAc && window.dgAc.ask ? window.dgAc.ask('Clear everything off the mat? The photo stays. (Undo brings it back.)', 'Clear it', 'Keep it') : Promise.resolve(window.confirm('Clear the mat?'));
-        go.then(function (ok) { if (ok) change(function () { dropMoves(agentCodes(b.doc.items)); b.doc.items = []; st.sel = ''; }); });
+        // 2026-12-06: the map as it was stays in Maps… (kept as it changed);
+        // the cleared mat is a new map.
+        var go = window.dgAc && window.dgAc.ask ? window.dgAc.ask('Clear everything off the mat? The photo stays. This map stays in Maps…, and Undo brings it back.', 'Clear it', 'Keep it') : Promise.resolve(window.confirm('Clear the mat?'));
+        go.then(function (ok) {
+          if (!ok) return;
+          flushKeep();
+          change(function () { dropMoves(agentCodes(b.doc.items)); b.doc.items = []; b.doc.title = ''; b.doc.map_id = newMapId(); st.sel = ''; });
+        });
       }
       else if (a === 'bglock') change(function () { b.doc.bg.locked = !b.doc.bg.locked; if (b.doc.bg.locked && st.tool === 'bgmove') st.tool = 'select'; });
       else if (a === 'bgdel') change(function () { b.doc.bg = null; st.tool = 'select'; });
@@ -838,6 +891,86 @@
         img.src = url;
       }).catch(function (e) { status('Upload failed: ' + ((e && e.message) || e)); });
     }
+    /* ── Maps…: this Cell's kept maps, newest first ── */
+    var mapsOn = false, unsubS = null, kept = [], mapsMenu = '';
+    function flushKeep() {
+      // The map on the mat goes into the list now, as it is (a Clear or an
+      // Open follows). An older mat without an id gets one; the mat's own
+      // save (if one is waiting) carries it.
+      var d = b.doc;
+      if (!d.map_id) { d.map_id = newMapId(); save(); }
+      keepWant = { title: d.title || '', scale: d.scale || 1, items: clone(d.items || []), bg: d.bg ? clone(d.bg) : null, dots: d.dots || 'black', map_id: d.map_id, updated_at: Date.now() };
+      return keepNow();
+    }
+    function mapsOpen(on) {
+      mapsOn = on;
+      var box = root.querySelector('.mt-maps');
+      box.hidden = !on;
+      if (!on) { if (unsubS) unsubS(); unsubS = null; mapsMenu = ''; return; }
+      flushKeep();
+      drawMaps();
+      if (!unsubS) signedIn().then(function () {
+        unsubS = savedRef(cellId).onSnapshot(function (snap) {
+          var out = [];
+          snap.forEach(function (d) { var v = d.data() || {}; v.id = d.id; out.push(v); });
+          kept = out.sort(function (x, y) { return (y.updated_at || 0) - (x.updated_at || 0); });
+          drawMaps();
+        }, function (e) { kept = []; drawMaps('Could not load the maps: ' + ((e && e.message) || e)); });
+      });
+    }
+    function mapName(m) {
+      return m.title || ('Untitled map, ' + new Date(m.created_at || m.updated_at || Date.now()).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }));
+    }
+    function drawMaps(err) {
+      var box = root.querySelector('.mt-maps');
+      if (!mapsOn) return;
+      var cur = b.doc.map_id || '';
+      box.innerHTML = '<div class="mt-mh"><b>Previous maps</b><button type="button" data-mtm="x" aria-label="Close">✕</button></div>' +
+        '<p class="mt-mnote">Every map is kept as you work on it. Name the one on the mat in the bar above.</p>' +
+        (err ? '<p class="mt-mnote">' + esc(err) + '</p>' : '') +
+        (kept.length ? kept.map(function (m) {
+          var on = m.id === cur, when = new Date(m.updated_at || 0);
+          var info = (on ? 'On the mat now · ' : '') + when.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) +
+            (m.bg && m.bg.url ? ' · photo' : '') + (m.toks ? ' · ' + m.toks + ' token' + (m.toks === 1 ? '' : 's') : '');
+          return '<div class="mt-mrow' + (on ? ' on' : '') + '" data-mid="' + esc(m.id) + '"><div class="mt-mth">' + thumbSvg(m) + '</div>' +
+            '<div class="mt-mt"><span>' + esc(mapName(m)) + '</span><small>' + esc(info) + '</small></div>' +
+            (on ? '' : '<button type="button" data-mtm="open">Open</button>') + '<button type="button" data-mtm="menu" aria-label="More">⋯</button>' +
+            (mapsMenu === m.id ? '<div class="mt-mmenu"><button type="button" data-mtm="ren">Rename</button>' + (on ? '' : '<button type="button" class="mt-red" data-mtm="del">Delete</button>') + '</div>' : '') + '</div>';
+        }).join('') : '<p class="mt-mnote">No maps yet: one is kept as soon as something is on the mat.</p>');
+    }
+    root.querySelector('.mt-maps').addEventListener('click', function (e) {
+      var k = e.target.closest('[data-mtm]');
+      if (!k) return;
+      var a = k.getAttribute('data-mtm'), row = k.closest('[data-mid]'), id = row && row.getAttribute('data-mid');
+      var m = kept.filter(function (x) { return x.id === id; })[0];
+      if (a === 'x') return mapsOpen(false);
+      if (a === 'menu') { mapsMenu = mapsMenu === id ? '' : id; return drawMaps(); }
+      if (!m) return;
+      if (a === 'open') {
+        flushKeep().then(function () {
+          change(function () {
+            dropMoves(agentCodes(b.doc.items));
+            b.doc.items = clone(m.items || []); b.doc.bg = m.bg ? clone(m.bg) : null; b.doc.title = m.title || ''; b.doc.map_id = m.id;
+            b.doc.scale = m.scale || 1; b.doc.dots = m.dots === 'white' ? 'white' : 'black'; st.sel = '';
+          });
+          drawScale(); syncNpcs(); b.fit(); redraw();
+          status('Opened "' + mapName(m) + '". Undo brings back the one before.');
+          mapsOpen(false);
+        });
+      } else if (a === 'ren') {
+        mapsMenu = '';
+        ask('<span>Name:</span><input type="text" maxlength="60" class="mt-askin" value="' + esc(m.title || '') + '">', function (v) {
+          v = String(v || '').trim();
+          signedIn().then(function () { return savedRef(cellId).doc(m.id).set({ title: v }, { merge: true }); }).catch(function (er) { status('Not renamed: ' + ((er && er.message) || er)); });
+        });
+        drawMaps();
+      } else if (a === 'del') {
+        var go = window.dgAc && window.dgAc.ask ? window.dgAc.ask('Delete "' + mapName(m) + '" from the previous maps? This can\'t be undone.', 'Delete it', 'Keep it') : Promise.resolve(window.confirm('Delete this map?'));
+        go.then(function (ok) { if (ok) signedIn().then(function () { return savedRef(cellId).doc(m.id).delete(); }).catch(function (er) { status('Not deleted: ' + ((er && er.message) || er)); }); });
+        mapsMenu = ''; drawMaps();
+      }
+    });
+
     function setBg(url, nw, nh) {
       var v = b.view, w = Math.min(60, v.w * .9), h = w * nh / nw;
       change(function () { b.doc.bg = { url: url, x: r2(v.x + v.w * .05), y: r2(v.y + v.h * .05), w: r2(w), h: r2(h), op: .6, locked: false }; });
@@ -850,7 +983,8 @@
     function apply(d) {
       d = d || {};
       if (st.dirty || st.drag) return;
-      b.doc = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: Array.isArray(d.items) ? d.items : [], bg: d.bg || null, ruler: null, dots: d.dots === 'white' ? 'white' : 'black', agents_move: d.agents_move !== false };
+      b.doc = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: Array.isArray(d.items) ? d.items : [], bg: d.bg || null, ruler: null, dots: d.dots === 'white' ? 'white' : 'black', agents_move: d.agents_move !== false, map_id: d.map_id || '' };
+      if (mapsOn) drawMaps();
       if (st.sel && !selected()) st.sel = '';
       st.loaded = true; syncNpcs();
       drawScale();
@@ -880,7 +1014,7 @@
     }).catch(function (e) { apply(null); status('Not signed in as Handler: ' + ((e && e.message) || e)); });
     drawScale(); redraw();
     return {
-      destroy: function () { stopRot(); if (unsub) unsub(); if (unsubM) unsubM(); if (unsubL) unsubL(); unsub = unsubM = unsubL = null; clearTimeout(saveT); clearTimeout(st.movedT); if (st.dirty) save(); host.innerHTML = ''; },
+      destroy: function () { stopRot(); if (unsub) unsub(); if (unsubM) unsubM(); if (unsubL) unsubL(); if (unsubS) unsubS(); unsub = unsubM = unsubL = unsubS = null; clearTimeout(saveT); clearTimeout(st.movedT); if (st.dirty) save(); if (keepWant) keepNow(); host.innerHTML = ''; },
       board: b, state: st,
       // The desk redraws: the Agents and the session's NPCs (and their
       // Initiative state on the mat).

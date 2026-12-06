@@ -1056,6 +1056,18 @@ modes: **Prep** (a folder with index tabs, *Session prep* first),
   kept in metres when the dot size changes; turned by 45 or 90 degrees;
   resized in squares on the mat. **Manage** renames, resizes or removes
   one (Storage file too); a token already on a mat stays.
+  v3.30.0: **Previous maps** -- every map the Cell's mat has held is kept
+  on its own as the Handler works, with no Save button: the mat doc
+  carries a `map_id`, and 1.5 s after the last change its map is written
+  to `mats/{cellId}/saved/{map_id}` (`title`, `scale`, `items`, `bg`,
+  `dots`, `n`, `toks`, `created_at`, `updated_at`; Handler-only; an empty
+  mat isn't kept). Clear starts a new map (new id, no name, the photo
+  stays); the old one stays in the list. **Maps…** on the bar (a sheet
+  from the bottom on a phone) lists the Cell's maps newest first with a
+  small picture (`thumbSvg`), marks the one on the mat, and opens one
+  onto the mat (the Agents' own moves reset), renames or deletes it.
+  Undo carries the map id, name, scale and dots, so it brings back the
+  map before a Clear or an Open.
 - **Arranging Play** (`assets/acell-play.js`, since v3.19.3): the
   Arrange bar has five layouts (Session, Investigation, Action, Music,
   Compact; what one doesn't use is put away), "Mine" (layouts saved

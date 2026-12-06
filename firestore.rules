@@ -230,6 +230,12 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isHandler();
 
+      // mats/{cellId}/saved/{mapId} (2026-12-06): the Cell's previous maps,
+      // kept as the Handler works. The Handler's alone.
+      match /saved/{mapId} {
+        allow read, write: if isHandler();
+      }
+
       // mats/{cellId}/moves/{code} (2026-11-18): where an Agent dragged
       // their OWN token in the notebook. Only that Agent's session, only a
       // member of the mat's Cell, only while the Handler's "Agents move

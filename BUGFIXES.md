@@ -7762,3 +7762,16 @@ dropped: "it doesn't happen as you cannot roll 0 on a die". The test
 helper `_field_notes_page` turns the post-it off by default, so the
 older SAN tests see only the post-its they check; `test_explore_the_loss`
 turns it on. `sw.js` `CACHE_NAME` v347.
+
+## Previous maps on the combat mat (v3.30.0, PR #121)
+
+Requested 2026-12-06: "a previous maps function in a Cell so I can
+quickly access and add older mats", with autosave. A feature, not a
+fix. A Cell had one mat (`mats/{cellId}`), and Clear threw the old one
+away. Now the mat carries a `map_id`, and every change is also kept,
+1.5 s after the last one, in `mats/{cellId}/saved/{map_id}` (an empty
+mat isn't kept). Clear starts a new map; Maps… on the bar lists the
+Cell's maps newest first with a small picture, opens one onto the mat,
+renames or deletes it. Undo is map-aware: the snapshot carries the map
+id, name, scale and dots. Test `test_acell_mat_previous_maps`. Deploy:
+`firestore:rules` (the new `saved` rule). `sw.js` `CACHE_NAME` v348.
