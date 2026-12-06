@@ -4937,6 +4937,102 @@ def test_acell_token_library(p):
     record("token-library", "no JS errors (token library)", not errs, str(errs))
     page.close()
 
+def test_acell_handover(p):
+    """2026-12-06, Hand over (A-Cell, Handler only): an Agent to another
+    player (the sheet, the Agent File and the sheet's own Player line;
+    unticked photos cleared; the old player's private Evidence notes
+    deleted by default); an NPC to a new player's Agent (in the Cell); a
+    Friendly to a new Agent with its sheet, taking its place in the Cell."""
+    page, errs = open_acell_shell(p)
+    page.evaluate("() => window.dgAcellTab('sheet')")
+    if not page.locator("#sheet-wrap .sheet-hand-btn").count():
+        page.evaluate("() => { const t = document.querySelector('.tw[data-tab=\"sheet\"]'); if (t) t.click(); }")
+    try:
+        page.wait_for_selector("#sheet-wrap .sheet-hand-btn", timeout=8000)
+    except Exception:
+        print("DBG sheet:", page.evaluate("() => (document.getElementById('sheet-wrap') || {}).innerText || 'no sheet-wrap'")[:300])
+        raise
+    page.locator("#sheet-wrap .sheet-hand-btn").first.click()
+    page.wait_for_selector(".ho-veil .ho", timeout=4000)
+    who = page.inner_text(".ho-who")
+    code = re.search(r"([A-Z]{1,4}-[A-Z0-9]{4})", who).group(1)
+    page.evaluate("(c) => { window.__dgFirestoreDocs['briefs/' + c] = Object.assign({}, window.__dgFirestoreDocs['briefs/' + c] || {}, { agent_code: c, face_plate_url: 'https://x.test/f.png', era_20s_face_url: 'https://x.test/f20.png', codename: 'PARADE', jacket: 'trench' }); }", code)
+    page.fill(".ho [data-ho=player]", "Anna Test")
+    page.uncheck(".ho [data-tick=photos]")
+    page.click(".ho [data-ho=go]")
+    try:
+        page.wait_for_selector(".ho-veil", state="detached", timeout=8000)
+    except Exception:
+        print("DBG ho-err:", page.inner_text(".ho-err"), errs[:3])
+        raise
+    c = fs_doc(page, "characters/" + code) or {}
+    b = fs_doc(page, "briefs/" + code) or {}
+    bio = json.loads(c.get("character_json") or "{}").get("bio", {}) if c.get("character_json") else {}
+    record("handover", "an Agent goes to another player: the sheet, its Player line and the Agent File",
+           c.get("player_name") == "Anna Test" and c.get("player_name_lc") == "anna test" and bio.get("player_name") == "Anna Test" and b.get("player_name") == "Anna Test", str({"c": c.get("player_name"), "bio": bio.get("player_name"), "b": b.get("player_name")}))
+    record("handover", "...unticked photos are cleared, the appearance and cover name (ticked) stay",
+           "face_plate_url" not in b and "era_20s_face_url" not in b and b.get("codename") == "PARADE" and b.get("jacket") == "trench", str(b)[:200])
+    dels = [w for w in page.evaluate("() => window.__dgFirestoreWrites || []") if w.get("op") == "delete"]
+    record("handover", "...the old player's private notes on Evidence are deleted (off by default); the wallet (ticked) isn't",
+           any(w["path"].startswith("handout_notes/" + code + "_") for w in dels) and not any(w["path"] == "wallets/" + code for w in dels), str([w["path"] for w in dels])[:200])
+    # An NPC to a new player's Agent, in the Cell.
+    page.evaluate("() => { window.__ho = window.dgHandover.npc({ session: window.dgSessions.get('sess_4'), index: 0, cellName: 'Osiris' }); }")
+    page.wait_for_selector(".ho-veil .ho", timeout=4000)
+    record("handover", "the NPC dialog offers the Cell", "Put them in Osiris" in page.inner_text(".ho"), page.inner_text(".ho")[:200])
+    page.fill(".ho [data-ho=player]", "Anna Test")
+    page.click(".ho [data-ho=go]")
+    page.wait_for_selector(".ho-veil", state="detached", timeout=8000)
+    nb = [v for k, v in page.evaluate("() => window.__dgFirestoreDocs").items() if k.startswith("briefs/") and (v or {}).get("from_npc") == "Keeper"]
+    ncode = nb[0]["agent_code"] if nb else ""
+    record("handover", "an NPC becomes a new Agent of the player's, in the Cell",
+           bool(nb) and nb[0].get("char_name") == "Keeper" and nb[0].get("player_name") == "Anna Test" and ncode.startswith("KEEP-")
+           and wait_for_condition(lambda: ncode in ((fs_doc(page, "cells/cell_osiris") or {}).get("member_codes") or []), timeout_ms=5000), str(nb)[:200])
+    # A Friendly to a new Agent with her sheet, in her place in the Cell.
+    page.evaluate("() => { const d = window.__dgFirestoreDocs['cells/cell_osiris']; d.member_codes = (d.member_codes || []).concat(['FR-AH']); }")
+    page.evaluate("() => { window.dgHandover.friendly({ code: 'FR-AH', cellId: 'cell_osiris', cellName: 'Osiris' }); }")
+    page.wait_for_selector(".ho-veil .ho", timeout=6000)
+    page.fill(".ho [data-ho=player]", "Bence Test")
+    page.uncheck(".ho [data-tick=gear]")
+    page.click(".ho [data-ho=go]")
+    page.wait_for_selector(".ho-veil", state="detached", timeout=10000)
+    fb = [v for k, v in page.evaluate("() => window.__dgFirestoreDocs").items() if k.startswith("briefs/") and (v or {}).get("from_friendly") == "FR-AH"]
+    fcode = fb[0]["agent_code"] if fb else ""
+    fc = fs_doc(page, "characters/" + fcode) or {}
+    st = json.loads(fc.get("character_json") or "{}")
+    members = lambda: (fs_doc(page, "cells/cell_osiris") or {}).get("member_codes") or []
+    record("handover", "a Friendly becomes the player's Agent with her sheet (Bonds kept, weapons unticked), in her place in the Cell",
+           bool(fb) and fc.get("player_name") == "Bence Test" and st.get("bio", {}).get("name") == "Emily A. Rodriguez" and len(st.get("bonds") or []) > 0
+           and not (st.get("lpWeapons") or []) and wait_for_condition(lambda: fcode in members() and "FR-AH" not in members(), timeout_ms=5000), str({"code": fcode, "m": members()})[:200])
+    record("handover", "no JS errors (handover)", not errs, str(errs))
+    page.close()
+
+def test_cover_name_in_edit(p):
+    """2026-12-06: the cover name is in the Agent File's Edit (Personal
+    data), saved with the sheet to the Agent File; the folder's header and
+    the line under the name follow."""
+    docs = _field_notes_docs()
+    st = {"v": 1, "stats": {"STR": 10, "CON": 12, "DEX": 11, "INT": 14, "POW": 12, "CHA": 13},
+          "derived": {"hp": 11, "wp": 12, "san": 60, "bp": 48}, "bio": {"name": "Mara Voss", "profession": "federal_agent", "player_name": "fn tester"}}
+    docs[f"characters/{FN_CODE}"] = character_doc(FN_CODE, st, "fn tester")
+    page, errs = _field_notes_page(p, docs=docs, extra_init="localStorage.setItem('dg_tours_off','1');localStorage.setItem('dg_fn_orders_ack', JSON.stringify({'%s': 1790000000000}));" % FN_CODE)
+    page.goto(f"{BASE}/agent-hub.html?code={FN_CODE}", wait_until="domcontentloaded", timeout=15000)
+    root = f"#ah-sheet-{FN_CODE}"
+    page.wait_for_selector(root + " .as-paper.ap .ap-vitals", timeout=15000)
+    page.click(root + " [data-a=edit]")
+    page.wait_for_selector(root + " [data-cover]", timeout=5000)
+    record("cover", "Edit's Personal data has the cover name, from the Agent File", page.input_value(root + " [data-cover]") == "PARADE", page.input_value(root + " [data-cover]"))
+    page.fill(root + " [data-cover]", "NIGHTJAR")
+    page.click(root + " [data-a=save]")
+    page.wait_for_selector("#fn-orders.fn-oath-save", timeout=5000)
+    page.keyboard.press("Enter")
+    page.keyboard.press("y")
+    wait_for_condition(lambda: (fs_doc(page, f"briefs/{FN_CODE}") or {}).get("codename") == "NIGHTJAR", timeout_ms=6000)
+    meta = page.inner_text(f"#panel-{FN_CODE} .paper-meta")
+    record("cover", "Save files it on the Agent File, and the folder's header follows",
+           (fs_doc(page, f"briefs/{FN_CODE}") or {}).get("codename") == "NIGHTJAR" and "NIGHTJAR" in meta, meta)
+    record("cover", "no JS errors (cover name)", not errs, str(errs))
+    page.close()
+
 def test_acell_tape_edit_reaches_deck(p):
     """2026-12-06: "I added SoundCloud links but they don't show up on the
     media player" -- the cue list was the tape's tracks as they were when it
@@ -16037,6 +16133,8 @@ def main():
         safe(test_acell_token_library, browser, area="token-library")
         safe(test_acell_mat_previous_maps, browser, area="mat-maps")
         safe(test_acell_tape_edit_reaches_deck, browser, area="tape-deck")
+        safe(test_acell_handover, browser, area="handover")
+        safe(test_cover_name_in_edit, browser, area="cover")
         safe(test_acell_mobile_cells_add, browser, area="acell-mobile")
         safe(test_acell_mobile_mat, browser, area="acell-mobile")
         safe(test_notebook_mat_phone, browser, area="notebook-mat")

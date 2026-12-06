@@ -3465,6 +3465,7 @@
       var members = c.member_codes.map(function (code, mi) {
         var nm = agentName(code);
         return '<div class="cell-member-row"><span class="cmr-ph" aria-hidden="true">' + escapeHtml(String(nm).split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase()) + '</span><span class="cmr-name">' + escapeHtml(nm) + '</span>' +
+          (friendliesByCode[code] ? '<button type="button" class="paper-btn" data-hand-friendly="' + escapeHtml(code) + '" data-hand-cell="' + i + '">Hand to a player…</button>' : '') +
           '<button type="button" class="paper-btn" data-remove-cell="' + i + '" data-remove-agent="' + escapeHtml(code) + '">Remove</button></div>';
       }).join('') || '<div class="cells-empty-note">No members yet.</div>';
       var available = agents.filter(function (a) { return c.member_codes.indexOf(a.code) === -1; });
@@ -3559,6 +3560,14 @@
         addPick[cells[i].cell_id] = { codes: {}, q: '' };
         var newMembers = cells[i].member_codes.concat(picked);
         saveMembers(cells[i], newMembers);
+      });
+    });
+    Array.prototype.forEach.call(groupsEl.querySelectorAll('[data-hand-friendly]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var c = cells[parseInt(btn.getAttribute('data-hand-cell'), 10)];
+        if (!c || !window.dgHandover) return;
+        window.dgHandover.friendly({ code: btn.getAttribute('data-hand-friendly'), cellId: c.cell_id, cellName: c.name || '' })
+          .catch(function (e) { alert('Not done: ' + ((e && e.message) || e)); });
       });
     });
     Array.prototype.forEach.call(groupsEl.querySelectorAll('[data-remove-agent]'), function (btn) {
@@ -5442,14 +5451,14 @@
         return '<div class="sheet-card' + (selectedCodes[r.code] ? ' sel' : '') + '">' + (p.select ? '<input type="checkbox" class="sheet-select-cb" data-code="' + escapeHtml(r.code) + '"' + (selectedCodes[r.code] ? ' checked' : '') + '>' : '') +
           '<div class="sheet-card-b"><div class="sheet-card-n">' + COLS.name[1](r) + '</div><div class="sheet-card-m">' + escapeHtml(r.code) + ' · ' + playerNameCell(r.playerName, r.code) + '</div>' +
           '<div class="sheet-card-m">' + (r.cellNames ? escapeHtml(r.cellNames) : '<span class="sheet-empty-cell">no Cell</span>') + (r.handlers ? ' · ' + escapeHtml(r.handlers) : '') + ' · ' + COLS.online[1](r) + '</div></div>' +
-          '<button type="button" class="paper-btn sheet-delete-btn" data-i="' + i + '">Delete</button><div class="admin-confirm-slot" id="sheet-confirm-slot-' + i + '"></div></div>';
+          '<button type="button" class="paper-btn sheet-hand-btn" data-i="' + i + '">Hand over…</button><button type="button" class="paper-btn sheet-delete-btn" data-i="' + i + '">Delete</button><div class="admin-confirm-slot" id="sheet-confirm-slot-' + i + '"></div></div>';
       }).join('') + '</div>' : '<div class="sheet-error">No Agents match the filter.</div>';
     } else {
       var body = list.map(function (r) {
         var i = rows.indexOf(r);
         return '<tr' + (selectedCodes[r.code] ? ' class="sel"' : '') + '>' + (sel ? '<td><input type="checkbox" class="sheet-select-cb" data-code="' + escapeHtml(r.code) + '"' + (selectedCodes[r.code] ? ' checked' : '') + '></td>' : '') +
           cols.map(function (k) { return '<td' + (k === 'code' ? ' class="sheet-code"' : '') + '>' + COLS[k][1](r) + '</td>'; }).join('') +
-          '<td><button type="button" class="paper-btn sheet-delete-btn" data-i="' + i + '">Delete</button>' +
+          '<td><button type="button" class="paper-btn sheet-hand-btn" data-i="' + i + '">Hand over…</button><button type="button" class="paper-btn sheet-delete-btn" data-i="' + i + '">Delete</button>' +
           '<div class="admin-confirm-slot" id="sheet-confirm-slot-' + i + '"></div></td></tr>';
       }).join('');
       wrap.innerHTML = list.length ? '<table class="sheet-table"><thead><tr>' + (sel ? '<th></th>' : '') + cols.map(function (k) { return '<th>' + escapeHtml(COLS[k][0]) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' + body + '</tbody></table>'
@@ -5460,6 +5469,14 @@
     });
     Array.prototype.forEach.call(wrap.querySelectorAll('.sheet-delete-btn'), function (btn) {
       btn.addEventListener('click', function () { openConfirm(parseInt(btn.dataset.i, 10)); });
+    });
+    // 2026-12-06: hand the Agent to another player (assets/acell-handover.js).
+    Array.prototype.forEach.call(wrap.querySelectorAll('.sheet-hand-btn'), function (btn) {
+      btn.addEventListener('click', function () {
+        var r = rows[parseInt(btn.dataset.i, 10)];
+        if (!r || !window.dgHandover) return;
+        window.dgHandover.agent({ code: r.code, name: r.name, player: r.playerName || '' }).then(function (res) { if (res) fetchAll(); });
+      });
     });
     Array.prototype.forEach.call(wrap.querySelectorAll('.sheet-select-cb'), function (cb) {
       cb.addEventListener('change', function () {
@@ -7960,6 +7977,7 @@
 <script src="assets/acell-library.js"></script>
 <script src="assets/acell-console.js"></script>
 <script src="assets/acell-players.js"></script>
+<script src="assets/acell-handover.js"></script>
 <script src="assets/acell-mat.js"></script>
 <script src="assets/acell-play.js"></script>
 <script src="assets/acell-debrief.js"></script>

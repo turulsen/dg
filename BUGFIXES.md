@@ -7790,7 +7790,7 @@ own root, and raises it above the stage. A check in
 `test_acell_mobile_mat`. To confirm on the Handler's iPhone.
 `sw.js` `CACHE_NAME` v349.
 
-## Prepping "Lover in the Ice": tape links, the old desk, evidence (v3.30.2, PR #123)
+## Prepping "Lover in the Ice": tape links, the old desk, evidence (v3.31.0, PR #123)
 
 Reported 2026-12-06 while prepping a session on the phone.
 
@@ -7825,3 +7825,34 @@ Reported 2026-12-06 while prepping a session on the phone.
   `test_acell_mobile_waiting`.
 
 `sw.js` `CACHE_NAME` v350.
+- **"Tapes in the decks" showed another session's tape.** The card lists
+  whatever each channel last had loaded. It is "In the decks now", and a
+  tape from another operation than the session's says "Left in from
+  <operation>, not this session's" beside its Take out. The dashboard's
+  unreleased Evidence card is the session's operation's only, like the
+  other evidence lists. Check in `test_acell_mobile_decks`.
+
+## Hand over and the cover name in Edit (v3.31.0, PR #123)
+
+Requested 2026-12-06, for when an Agent dies: "an option to move
+characters, NPCs or Friendlies to players", "only done in A-Cell by the
+Handler", with tick boxes for what goes along; and "I cannot see an easy
+way to change the cover name". Features, with two findings:
+- **Changing the Player Name on the Sheet moved only half an Agent.** It
+  updated `characters/{code}` but not `briefs/{code}`, which Agent Hub's
+  lookup also searches, so the old player still found the Agent, and the
+  sheet's own Player line kept the old name. Hand over… changes all
+  three. Photos, Appearance and cover name, Evidence given only to them,
+  their private Evidence notes and their wallet go along or are cleared
+  as ticked (the notes are cleared by default). The Handler may now
+  delete, never read, a wallet and `handout_notes` (`firestore.rules`).
+- **A Friendly's HP, WP and SAN in play aren't stored** (friendly.html
+  keeps no character), so the mock-up's "as she is now in play" box was
+  dropped: the new Agent takes her sheet's own values.
+New: `assets/acell-handover.js`; Hand over… on the Sheet's rows; Make a
+player's Agent… on an NPC's sheet; Hand to a player… on a Friendly in a
+Cell; the Cover name field in Edit → Personal data (`[data-cover]`,
+saved with the sheet through `dgStore.updateBrief`, the hub's roster and
+header following through `onCover`). Tests `test_acell_handover`,
+`test_cover_name_in_edit`. Deploy: `firestore:rules`. `sw.js`
+`CACHE_NAME` v351.

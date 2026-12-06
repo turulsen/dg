@@ -1907,6 +1907,13 @@
           }
           window.dgAgentPaper.mount(out, {
             code: a.code, char: charDoc, name: a.char_name || a.code, codename: brief.codename || a.codename || '', brief,
+            // 2026-12-06: a cover name changed in Edit: the roster and the folder's header follow.
+            onCover: (cv) => {
+              const ro = rosterLoad(); if (ro[a.code]) { ro[a.code].codename = cv; rosterSave(ro); }
+              a.codename = cv;
+              const meta = document.querySelector('#panel-' + a.code + ' .paper-meta');
+              if (meta) meta.innerHTML = 'CODE: ' + escapeHtml(a.code) + '<br>COVER: ' + (cv ? escapeHtml(cv) : '&mdash;') + '<br>SAVED: ' + (a.saved_at ? new Date(a.saved_at).toLocaleDateString() : '&mdash;');
+            },
             photo: window.dgStore.mainPhoto ? window.dgStore.mainPhoto(brief) : (brief.face_plate_url || ''),
             professionLabel: profTitle, members, cellName: cell ? (cell.name || cell.cell_id) : '', opsHtml,
             physical: AS.physical(brief, ''), incursion: AS.incursionText(charDoc, state), loadPhoto,
