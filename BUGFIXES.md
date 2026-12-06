@@ -7863,3 +7863,17 @@ far below it. A tape now opens on its own screen with everything added
 from there (`assets/acell-tape-editor.js`). Reorder is ↑ ↓ buttons rather
 than the mock-up's drag handle (reliable with a thumb on a scrolling
 list). Test `test_tape_editor_phone`. `sw.js` `CACHE_NAME` v352.
+
+## The mat editor as a floating dock (v3.32.0, PR #124)
+
+Requested 2026-12-06: "I don't like this very ugly blocky look. Give me
+5 variants that live up to contemporary standards but keep the general
+design." The Handler picked B, the floating dock. A redesign, not a fix:
+the same controls and data attributes, re-laid out (see FEATURES). One
+change found while building it: the Tokens panel first sat centred
+above the dock and covered the middle of the map, where tokens are
+placed; it floats down the left side on a computer instead. The desktop
+mat tests open the Tokens panel and the ⋯ panel the way the Handler
+would (`_mt_kit`, `_mt_more`), click the Shown switch rather than its
+hidden checkbox, and draw the ruler and scale line on open map.
+`sw.js` `CACHE_NAME` v353.

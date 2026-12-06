@@ -4759,6 +4759,14 @@ def test_notebook_mat_phone(p):
     record("notebook-mat", "no JS errors (phone mat)", not errs, str(errs))
     ctx.close()
 
+def _mt_more(page):
+    """The mat's ⋯ panel (2026-12-06, the floating dock): Dots, the Agents' moves, Fit, Clear, the photo."""
+    page.evaluate("() => document.querySelectorAll('.mt-ed').forEach(e => e.classList.add('mt-more'))")
+
+def _mt_kit(page):
+    """The mat's Tokens panel (the floating dock): tokens, the library, Agents, NPCs, colour and width."""
+    page.evaluate("() => document.querySelectorAll('.mt-ed').forEach(e => e.classList.add('mt-kit-open'))")
+
 def test_acell_combat_mat(p):
     """2026-11-17, the combat mat on the Play desk (assets/acell-mat.js):
     the Combat layout brings it out; the marker, a rectangle, tokens and
@@ -4785,8 +4793,10 @@ def test_acell_combat_mat(p):
     page.mouse.up()
     page.click(".mt-tool[data-tool=rect]")
     page.mouse.move(*at(.1, .5)); page.mouse.down(); page.mouse.move(*at(.3, .75), steps=5); page.mouse.up()
+    _mt_kit(page)
     page.click(".mt-tok[data-tool='tok:sedan']"); page.mouse.click(*at(.5, .2))
-    page.click(".mt-ag >> nth=0"); page.mouse.click(*at(.15, .4))
+    _mt_kit(page)
+    page.click(".mt-ag >> nth=0"); page.mouse.click(*at(.8, .25))
     wait_for_condition(lambda: kinds() == ["path", "rect", "token", "agent"], timeout_ms=4000)
     it = mat().get("items") or []
     record("acell-mat", "marker, rectangle, a token and an Agent go on the Cell's mat (mats/{cell})", kinds() == ["path", "rect", "token", "agent"], str(kinds()))
@@ -4800,17 +4810,17 @@ def test_acell_combat_mat(p):
     record("acell-mat", "the dot size is edited in the bottom-right corner and saved for everyone", mat().get("scale") == 2 and page.is_visible(".mt-scale"), str(mat().get("scale")))
     # The ruler: shared while held, gone when let go; it reads in metres.
     page.click(".mt-tool[data-tool=ruler]")
-    page.mouse.move(*at(.1, .9)); page.mouse.down(); page.mouse.move(*at(.5, .9), steps=6)
+    page.mouse.move(*at(.45, .62)); page.mouse.down(); page.mouse.move(*at(.85, .62), steps=6)
     wait_for_condition(lambda: (mat().get("ruler") or {}).get("a"), timeout_ms=3000)
     lbl = page.text_content(".mt-ruler") or ""
     record("acell-mat", "the ruler shows metres (at this scale) and is shared while held", bool((mat().get("ruler") or {}).get("a")) and lbl.strip().endswith("m"), lbl)
     page.mouse.up()
     wait_for_condition(lambda: mat().get("ruler") is None, timeout_ms=3000)
     record("acell-mat", "...and cleared when let go", mat().get("ruler") is None, str(mat().get("ruler")))
-    page.click(".mt-bar [data-mt=undo]")
+    page.click(".mt-tools [data-mt=undo]")
     wait_for_condition(lambda: kinds() == ["path", "rect", "token"], timeout_ms=3000)
     record("acell-mat", "Undo takes the last thing back off", kinds() == ["path", "rect", "token"], str(kinds()))
-    page.check(".mt-bar [data-mt=shown]")
+    page.click(".mt-bar .mt-shown")
     wait_for_condition(lambda: mat().get("shown") is True, timeout_ms=3000)
     record("acell-mat", "Shown to the Agents", mat().get("shown") is True, "")
     # A background photo (no Storage in tests: set directly), then its scale.
@@ -4818,7 +4828,7 @@ def test_acell_combat_mat(p):
     wait_for_condition(lambda: (mat().get("bg") or {}).get("url"), timeout_ms=3000)
     w0 = mat()["bg"]["w"]
     record("acell-mat", "a background photo goes under the mat, faded, and the scale tool is ready", mat()["bg"].get("op") == 0.6 and "on" in page.get_attribute(".mt-bar [data-tool=scale]", "class"), str(mat()["bg"])[:200])
-    page.mouse.move(*at(.2, .5)); page.mouse.down(); page.mouse.move(*at(.4, .5), steps=5); page.mouse.up()
+    page.mouse.move(*at(.45, .5)); page.mouse.down(); page.mouse.move(*at(.65, .5), steps=5); page.mouse.up()
     page.wait_for_selector(".mt-ask input", timeout=3000)
     ln = page.evaluate("() => { const r = document.querySelector('.mt-svg').getBoundingClientRect(); return r.width; }")
     page.fill(".mt-ask input", "40")
@@ -4827,19 +4837,25 @@ def test_acell_combat_mat(p):
     w1 = mat()["bg"]["w"]
     record("acell-mat", "Set the scale: a line called 40 m becomes 20 dots at 2 m a dot (the photo resized to match)", w1 != w0 and w1 > 0, str((w0, w1)))
     # 2026-11-18: dots black/white, the Agents-move switch, NPCs from Initiative.
+    _mt_more(page)
     page.click(".mt-bar [data-mt=dots][data-v=white]")
     wait_for_condition(lambda: mat().get("dots") == "white", timeout_ms=3000)
     fill = page.evaluate("() => document.querySelector('.mt-svg pattern circle').getAttribute('fill')")
     record("acell-mat", "Dots: White is saved with the map and the dots turn white", mat().get("dots") == "white" and fill == "#ffffff", str((mat().get("dots"), fill)))
+    _mt_more(page)
     page.click(".mt-bar [data-mt=dots][data-v=black]")
     wait_for_condition(lambda: mat().get("dots") == "black", timeout_ms=3000)
     record("acell-mat", "...and back to black", mat().get("dots") == "black", "")
     record("acell-mat", "Agents move their own tokens: on by default", page.is_checked(".mt-bar [data-mt=amove]") and mat().get("agents_move") is True, str(mat().get("agents_move")))
+    _mt_more(page)
     page.uncheck(".mt-bar [data-mt=amove]")
     wait_for_condition(lambda: mat().get("agents_move") is False, timeout_ms=3000)
     record("acell-mat", "...switched off for everyone", mat().get("agents_move") is False, "")
+    _mt_more(page)
     page.check(".mt-bar [data-mt=amove]")
     record("acell-mat", "the Tokens list has this session's NPCs from Initiative", "Keeper" in page.inner_text(".mt-npcs"), page.inner_text(".mt-npcs"))
+    page.evaluate("() => document.querySelectorAll('.mt-ed').forEach(e => e.classList.remove('mt-more'))")
+    _mt_kit(page)
     page.click(".mt-npc[data-tool='npc:keeper']"); page.mouse.click(*at(.7, .3))
     npc = lambda: ([i for i in mat().get("items") or [] if i.get("t") == "npc"] or [{}])[0]
     wait_for_condition(lambda: npc().get("key") == "keeper", timeout_ms=3000)
@@ -4851,7 +4867,8 @@ def test_acell_combat_mat(p):
     wait_for_condition(lambda: npc().get("out") is True and not npc().get("hid"), timeout_ms=4000)
     record("acell-mat", "down in Initiative: greyed on the mat", npc().get("out") is True and page.locator(".mt-svg .mt-npc.mt-out").count() == 1, str(npc()))
     # An Agent moves their own token (mats/{cell}/moves/{code}): it moves here, with a word who.
-    page.click(".mt-ag >> nth=0"); page.mouse.click(*at(.15, .4))
+    _mt_kit(page)
+    page.click(".mt-ag >> nth=0"); page.mouse.click(*at(.8, .25))
     wait_for_condition(lambda: "agent" in kinds(), timeout_ms=3000)
     ag = [i for i in mat()["items"] if i.get("t") == "agent"][0]
     wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'mats/cell_osiris/moves')"), timeout_ms=4000)
@@ -4862,6 +4879,7 @@ def test_acell_combat_mat(p):
     page.evaluate("() => { window.__dgFirestoreDocs['mats/cell_osiris/moves/MARA-KS01'] = { x: 30, y: 2, at: 5 }; }")
     page.click(".mt-tool[data-tool=select]")
     page.click(".mt-tool[data-tool=select]") if "on" not in (page.get_attribute(".mt-tool[data-tool=select]", "class") or "") else None
+    _mt_more(page)
     page.click(".mt-bar [data-mt=fit]")
     page.wait_for_timeout(200)
     bx = page.locator(f".mt-svg [data-id={ag['id']}]").bounding_box()
@@ -4898,9 +4916,11 @@ def test_acell_token_library(p):
     for d in lib:
         page.evaluate("(a) => { window.__dgFirestoreDocs['token_library/' + a.id] = Object.assign({}, a); delete window.__dgFirestoreDocs['token_library/' + a.id].id; }", d)
     push_firestore_snapshot(page, "token_library", [], lib)
+    _mt_kit(page)
     page.wait_for_selector(".mt-lt[data-tool='lib:tl1']", timeout=3000)
     record("token-library", "the Tokens sheet lists the library", page.locator(".mt-lt").count() == 2 and "Sedan Police" in page.inner_text(".mt-lib"), page.inner_text(".mt-lib"))
     box = page.locator(".mt-stage").bounding_box()
+    _mt_kit(page)
     page.click(".mt-lt[data-tool='lib:tl1']"); page.mouse.click(box["x"] + box["width"] * .5, box["y"] + box["height"] * .5)
     mat = lambda: fs_doc(page, "mats/cell_osiris") or {}
     tok = lambda: ([i for i in mat().get("items") or [] if i.get("t") == "img"] or [{}])[0]
@@ -4921,15 +4941,20 @@ def test_acell_token_library(p):
     page.locator(".mt-name").click()
     wait_for_condition(lambda: mat().get("scale") == 2, timeout_ms=3000)
     record("token-library", "keeps its size in metres when 1 dot changes", tok().get("w") == 1.5 and tok().get("h") == 3, str(tok()))
+    _mt_kit(page)
     page.click(".mt-libup [data-mt=libman]")
+    _mt_kit(page)
     page.wait_for_selector(".mt-libr[data-lib=tl1] [data-mt=libname]", timeout=3000)
+    _mt_kit(page)
     page.fill(".mt-libr[data-lib=tl1] [data-mt=libname]", "Unit 7 cruiser"); page.press(".mt-libr[data-lib=tl1] [data-mt=libname]", "Enter")
     page.locator(".mt-name").click()
     wait_for_condition(lambda: (fs_doc(page, "token_library/tl1") or {}).get("name") == "Unit 7 cruiser", timeout_ms=3000)
+    _mt_kit(page)
     page.fill(".mt-libr[data-lib=tl2] [data-mt=libsw]", "6"); page.press(".mt-libr[data-lib=tl2] [data-mt=libsw]", "Enter")
     page.locator(".mt-name").click()
     wait_for_condition(lambda: (fs_doc(page, "token_library/tl2") or {}).get("sw") == 6, timeout_ms=3000)
     record("token-library", "Manage: renamed and resized in the library", (fs_doc(page, "token_library/tl1") or {}).get("name") == "Unit 7 cruiser" and (fs_doc(page, "token_library/tl2") or {}).get("sw") == 6, "")
+    _mt_kit(page)
     page.click(".mt-libr[data-lib=tl1] [data-mt=libdel]")
     page.click(".ac-ask [data-yes]")
     wait_for_condition(lambda: fs_doc(page, "token_library/tl1") is None, timeout_ms=3000)
@@ -5122,6 +5147,7 @@ def test_acell_mat_previous_maps(p):
     saved = lambda mid: fs_doc(page, "mats/cell_osiris/saved/" + mid) if mid else None
     box = page.locator(".mt-stage").bounding_box()
     def place(tok, fx):
+        _mt_kit(page)
         page.click(f".mt-tok[data-tool='tok:{tok}']")
         page.mouse.click(box["x"] + box["width"] * fx, box["y"] + box["height"] * .5)
     page.fill(".mt-name", "Ferry car deck")
@@ -5131,6 +5157,7 @@ def test_acell_mat_previous_maps(p):
     s1 = saved(first) or {}
     record("mat-maps", "the map on the mat is kept on its own as it changes, with its name, no Save pressed",
            s1.get("title") == "Ferry car deck" and s1.get("toks") == 1 and s1.get("created_at"), str({k: s1.get(k) for k in ("title", "n", "toks")}))
+    _mt_more(page)
     page.click(".mt-bar [data-mt=clear]")
     page.click(".ac-ask [data-yes]")
     wait_for_condition(lambda: mat().get("map_id") and mat().get("map_id") != first and not mat().get("items"), timeout_ms=4000)
@@ -5154,7 +5181,7 @@ def test_acell_mat_previous_maps(p):
     m = mat()
     record("mat-maps", "Open puts the older map back on the mat, its name and tokens too",
            m.get("title") == "Ferry car deck" and [i.get("tok") for i in m.get("items") or []] == ["sedan"] and page.locator(".mt-maps").is_hidden(), str({k: m.get(k) for k in ("title", "map_id")}))
-    page.click(".mt-bar [data-mt=undo]")
+    page.click(".mt-tools [data-mt=undo]")
     wait_for_condition(lambda: mat().get("map_id") == second, timeout_ms=4000)
     record("mat-maps", "Undo brings back the map that was on before", [i.get("tok") for i in mat().get("items") or []] == ["van"], str(mat().get("items")))
     record("mat-maps", "no JS errors (previous maps)", not errs, str(errs))

@@ -62,36 +62,8 @@
 .mt-host[hidden]{ display:none; }
 .mt-none{ padding:30px 10px; text-align:center; color:#6b5a3a; font-family:'Courier Prime',monospace; }
 
-/* ── Phones (2026-11-17) ─────────────────────────────────────────── */
+/* ── Phones (2026-11-17; the dock 2026-12-06) ─────────────────────── */
 .mt-ph, .mt-exit{ display:none !important; }
-.mt-ed{ position:relative; }
-/* The Handler's editor in A-Cell's phone layout: Shown, Undo and ⋯ on
-   top (⋯ opens the rest), the mat, a tool strip at the foot; Tokens opens
-   the tokens, Agents, colour and width as a sheet from the bottom. */
-.mt-phone .mt-ph:not(.mt-exit){ display:inline-block !important; }
-.mt-phone .mt-bar{ flex-wrap:nowrap; overflow:hidden; gap:6px; padding:5px 6px; }
-.mt-phone .mt-bar > *{ display:none; }
-.mt-phone .mt-bar > .mt-sw, .mt-phone .mt-bar > [data-mt=undo], .mt-phone .mt-bar > [data-mt=more], .mt-phone .mt-bar > .mt-status{ display:inline-flex; }
-.mt-phone .mt-bar > .mt-status{ flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:10.5px; }
-.mt-phone .mt-bar > .mt-sw{ order:-1; }
-.mt-phone.mt-more .mt-bar{ flex-wrap:wrap; }
-.mt-phone.mt-more .mt-bar > *:not(.mt-exit){ display:inline-flex; }
-.mt-phone.mt-more .mt-bar > .mt-bgctl[hidden]{ display:none; }
-.mt-phone .mt-name{ width:140px; }
-.mt-phone .mt-row{ flex-direction:column; }
-.mt-phone .mt-stage{ order:1; flex:1; }
-.mt-phone .mt-tools{ order:2; width:auto; flex:none; flex-direction:row; overflow-x:auto; overflow-y:hidden; border-right:0; border-top:1px solid #6b5a3a; padding:5px 6px; gap:4px; -webkit-overflow-scrolling:touch; }
-.mt-phone .mt-tools > .mt-lab{ display:none; }
-.mt-phone .mt-tools .mt-tool{ flex:none; white-space:nowrap; padding:7px 9px; }
-.mt-phone .mt-kit{ display:none; position:absolute; left:0; right:0; bottom:44px; z-index:6; background:#2a1c10; border-top:2px solid #b8a878; padding:8px; max-height:60%; overflow:auto; flex-direction:column; gap:5px; }
-.mt-phone.mt-kit-open .mt-kit{ display:flex; }
-.mt-kith{ display:flex; justify-content:space-between; align-items:center; }
-.mt-kith b{ font-family:'Special Elite',monospace; font-weight:400; color:#f2d98a; font-size:15px; }
-.mt-kith button{ font:inherit; background:transparent; color:#e9dfbf; border:0; font-size:16px; cursor:pointer; }
-.mt-phone .mt-kit .mt-tray{ grid-template-columns:repeat(5,minmax(0,1fr)); }
-.mt-phone .mt-sel{ position:absolute; left:0; right:0; bottom:44px; z-index:2; background:#2a1c10; border-top:2px solid #b8a878; }
-.mt-phone .mt-ask{ position:absolute; left:0; right:0; top:40px; z-index:4; }
-
 /* Sideways on a phone: the mat takes the whole screen; Exit gives it back. */
 .mt-pview.mt-portal{ position:fixed; inset:0; z-index:2147483600; background:#f4ead2; padding:4px 8px 8px; min-height:0; }
 .mt-pview.mt-portal .mt-exit{ display:inline-flex !important; }
@@ -100,10 +72,6 @@
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse){
   .mt-ed.mt-phone:not(.mt-nofull){ position:fixed; inset:0; z-index:2147483600; }
   .mt-ed.mt-phone:not(.mt-nofull) .mt-exit{ display:inline-flex !important; }
-  .mt-ed.mt-phone:not(.mt-nofull) .mt-row{ flex-direction:row; }
-  .mt-ed.mt-phone:not(.mt-nofull) .mt-tools{ order:0; flex-direction:column; width:122px; overflow-x:hidden; overflow-y:auto; border-top:0; border-right:1px solid #6b5a3a; }
-  .mt-ed.mt-phone:not(.mt-nofull) .mt-kit{ left:122px; bottom:0; top:0; max-height:none; width:330px; right:auto; border-top:0; border-left:2px solid #b8a878; }
-  .mt-ed.mt-phone:not(.mt-nofull) .mt-sel{ left:122px; bottom:0; }
 }
 .mt-kit{ display:flex; flex-direction:column; gap:4px; }
 
@@ -164,3 +132,80 @@
 .mt-mt{ flex:1; min-width:0; } .mt-mt span{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .mt-mt small{ display:block; color:#6b5a3a; font-size:10.5px; }
 .mt-mmenu{ flex-basis:100%; display:flex; gap:6px; justify-content:flex-end; }
 .mt-phone .mt-maps{ position:fixed; left:0; right:0; bottom:0; top:auto; width:auto; max-width:none; max-height:70vh; border-width:2px 0 0; }
+
+/* ── The floating dock (2026-12-06, the Handler's pick of five) ────────
+   The map fills the editor; everything else floats over it: the name and
+   Maps (top left), Shown and ⋯ (top right), the ⋯ panel, the dock at the
+   foot (tools, Tokens, pen, Undo, Redo), the Tokens panel above the dock,
+   the selection's bar above the item. Same on a phone. */
+.mt-ed.mt-dock{ display:block; position:relative; overflow:hidden; background:#efe6cc; color:#e9dfbf; }
+.mt-dock .mt-row{ position:absolute; inset:0; display:block; }
+.mt-dock .mt-stage{ position:absolute; inset:0; }
+.mt-dock .mt-scale{ bottom:12px; right:12px; box-shadow:0 4px 14px rgba(20,10,0,.3); }
+.mt-dock .mt-bar{ position:absolute; inset:0; z-index:20; display:block; padding:0; border:0; pointer-events:none; }
+.mt-dock .mt-chip{ position:absolute; top:12px; display:flex; align-items:center; gap:4px; padding:4px; background:#2a1c10; color:#e9dfbf; box-shadow:0 6px 18px rgba(20,10,0,.32); pointer-events:auto; max-width:calc(50% - 18px); }
+.mt-dock .mt-cl{ left:12px; } .mt-dock .mt-cr{ right:12px; }
+.mt-dock .mt-name{ background:transparent; color:#f4ead2; font-weight:700; font-size:13px; width:180px; min-width:0; padding:5px 6px; border-bottom:1px dashed #6b5a3a; }
+.mt-dock .mt-name::placeholder{ color:#8a7a5a; font-weight:400; }
+.mt-dock .mt-cb{ font:inherit; font-size:12px; background:transparent; color:#e9dfbf; border:1px solid #6b5a3a; padding:5px 9px; cursor:pointer; display:inline-flex; align-items:center; }
+.mt-dock .mt-cb:hover{ border-color:#b8a878; }
+.mt-dock.mt-more .mt-cb[data-mt=more]{ background:#a3221c; border-color:#a3221c; color:#fff; }
+.mt-dock .mt-shown{ padding:0 8px 0 6px; font-size:12px; white-space:nowrap; }
+.mt-dock .mt-shown input{ position:absolute; opacity:0; width:1px; height:1px; }
+.mt-tg{ width:28px; height:16px; background:#6b5a3a; position:relative; display:inline-block; flex:none; transition:background .15s; }
+.mt-tg:after{ content:''; position:absolute; left:2px; top:2px; width:12px; height:12px; background:#f4ead2; transition:left .15s; }
+.mt-shown input:checked + .mt-tg{ background:#2f8f5a; } .mt-shown input:checked + .mt-tg:after{ left:14px; }
+.mt-shown input:focus-visible + .mt-tg{ outline:2px solid #f2d98a; outline-offset:2px; }
+.mt-dock .mt-morep{ display:none; position:absolute; right:12px; top:60px; width:300px; max-width:calc(100% - 24px); max-height:calc(100% - 150px); overflow:auto; flex-direction:column; align-items:stretch; gap:8px; padding:12px; background:#2a1c10; box-shadow:0 10px 28px rgba(20,10,0,.4); pointer-events:auto; font-size:12px; }
+.mt-dock.mt-more .mt-morep{ display:flex; }
+.mt-dock .mt-morep .mt-lab{ margin-top:4px; }
+.mt-dock .mt-mrow2{ display:flex; flex-wrap:wrap; gap:6px; }
+.mt-dock .mt-morep button, .mt-dock .mt-morep .mt-btn{ font:inherit; font-size:12px; background:#4a3622; color:#f4ead2; border:0; padding:6px 10px; cursor:pointer; }
+.mt-dock .mt-morep button.on{ background:#f2d98a; color:#2a1c10; outline:0; }
+.mt-dock .mt-morep .mt-red{ background:#a3221c !important; }
+.mt-dock .mt-morep .mt-bgctl{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.mt-dock .mt-morep .mt-bgctl[hidden]{ display:none; }
+.mt-dock .mt-status{ position:absolute; left:50%; top:60px; transform:translateX(-50%); max-width:calc(100% - 40px); background:#1c120a; color:#f2d98a; padding:6px 10px; font-size:12px; box-shadow:0 4px 14px rgba(20,10,0,.3); pointer-events:none; }
+.mt-dock .mt-status:empty{ display:none; }
+/* The dock */
+.mt-dock .mt-tools{ position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:20; width:auto; max-width:calc(100% - 24px); display:flex; flex-direction:row; align-items:center; gap:2px; padding:4px; background:#2a1c10; border:0; overflow-x:auto; overflow-y:hidden; box-shadow:0 8px 22px rgba(20,10,0,.38); scrollbar-width:none; }
+.mt-dock .mt-tools::-webkit-scrollbar{ display:none; }
+.mt-dock .mt-tools .mt-tool{ flex:none; min-width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:0 9px; background:transparent; color:#e9dfbf; border:0; cursor:pointer; font:inherit; font-size:12px; }
+.mt-dock .mt-tools .mt-tool:hover{ background:#3d2a18; }
+.mt-dock .mt-tools .mt-tool.on{ background:#a3221c; color:#fff; outline:0; }
+.mt-ic{ width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; display:block; flex:none; }
+.mt-dock .mt-dsep{ width:1px; height:26px; background:#4a3622; margin:0 4px; flex:none; }
+.mt-dock .mt-cur{ width:18px; height:18px; display:block; border:2px solid #f4ead2; }
+.mt-dock.mt-kit-open .mt-kitb, .mt-dock.mt-kit-open .mt-penb{ background:#3d2a18; }
+/* The Tokens panel above the dock */
+.mt-dock > .mt-kit{ display:none; position:absolute; left:12px; top:60px; bottom:68px; z-index:21; width:300px; max-width:calc(100% - 24px); overflow:auto; padding:10px; gap:6px; background:#2a1c10; box-shadow:0 10px 28px rgba(20,10,0,.4); }
+.mt-dock.mt-kit-open > .mt-kit{ display:flex; }
+.mt-dock .mt-kit .mt-tray{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+.mt-dock .mt-kit .mt-lib:not(.mt-libm){ grid-template-columns:repeat(4,minmax(0,1fr)); }
+.mt-dock.mt-phone .mt-kit .mt-tray, .mt-dock.mt-phone .mt-kit .mt-lib:not(.mt-libm){ grid-template-columns:repeat(5,minmax(0,1fr)); }
+.mt-dock .mt-kith{ position:sticky; top:-10px; background:#2a1c10; padding:2px 0 4px; z-index:1; display:flex; justify-content:space-between; align-items:center; width:100%; }
+/* The selection's bar, floating above the item */
+.mt-dock .mt-sel{ position:absolute; z-index:22; max-width:calc(100% - 16px); border:0; background:#f4ead2; color:#2a2418; box-shadow:0 6px 18px rgba(20,10,0,.32); padding:5px 7px; gap:5px 6px; }
+.mt-dock .mt-sel b{ color:#8b1a1a; font-size:13px; }
+.mt-dock .mt-sel button{ background:#e9dfbf; padding:4px 7px; }
+.mt-dock .mt-sel input{ background:#fff; border:1px solid #b8a878; width:120px; }
+.mt-dock .mt-sel span{ color:#6b5a3a; font-size:11px; }
+.mt-dock .mt-sel .mt-sq{ color:#2a2418; }
+/* A question (text to place, a scale line) floats at the top */
+.mt-dock .mt-ask{ position:absolute; left:50%; top:60px; transform:translateX(-50%); z-index:23; max-width:calc(100% - 24px); border:0; box-shadow:0 8px 22px rgba(20,10,0,.38); }
+.mt-dock .mt-maps{ top:60px; }
+/* A phone: the chips trimmed to fit, the panels as sheets from the foot */
+.mt-dock.mt-phone .mt-chip{ top:8px; }
+.mt-dock.mt-phone .mt-cl{ left:8px; } .mt-dock.mt-phone .mt-cr{ right:8px; }
+.mt-dock.mt-phone .mt-name{ width:110px; }
+.mt-dock.mt-phone .mt-shown span{ display:none; }
+.mt-dock.mt-phone .mt-shown:after{ content:'Shown'; font-size:11px; margin-left:6px; }
+.mt-dock.mt-phone .mt-tools{ bottom:8px; }
+.mt-dock.mt-phone .mt-tools{ gap:0; padding:3px; }
+.mt-dock.mt-phone .mt-tools .mt-tool{ min-width:32px; width:32px; height:40px; padding:0; }
+.mt-dock.mt-phone .mt-tools .mt-ic{ width:19px; height:19px; }
+.mt-dock.mt-phone .mt-dsep{ margin:0 1px; height:22px; }
+.mt-dock.mt-phone .mt-kitb span{ display:none; }
+.mt-dock.mt-phone > .mt-kit, .mt-dock.mt-phone .mt-morep{ position:absolute; left:0; right:0; bottom:60px; top:auto; transform:none; width:auto; max-width:none; max-height:62%; }
+.mt-dock.mt-phone .mt-scale{ bottom:60px; right:8px; }
+.mt-dock.mt-phone .mt-sel{ font-size:11px; }

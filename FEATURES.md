@@ -1097,6 +1097,16 @@ modes: **Prep** (a folder with index tabs, *Session prep* first),
   onto the mat (the Agents' own moves reset), renames or deletes it.
   Undo carries the map id, name, scale and dots, so it brings back the
   map before a Clear or an Open.
+  v3.32.0: **the floating dock** (variant B of five mock-ups): the editor
+  is the map edge to edge (`.mt-ed.mt-dock`), everything else floats over
+  it -- top left the name and Maps (`.mt-cl`), top right Shown as a switch
+  and ⋯ (`.mt-cr`; ⋯ toggles `.mt-more`, the `.mt-morep` panel with Dots,
+  Agents move their own tokens, Fit, Clear and the background photo), a
+  dock at the foot (`.mt-tools`: icon tools, Tokens, the pen colour,
+  Undo, Redo), the Tokens panel (`.mt-kit`, now always on the editor's
+  root) down the left side on a computer and as a sheet on a phone, the
+  status as a toast, and the selection's bar placed just above the item
+  (`placeSel`, following pans and zooms). A tap on the map closes ⋯.
 - **Arranging Play** (`assets/acell-play.js`, since v3.19.3): the
   Arrange bar has five layouts (Session, Investigation, Action, Music,
   Compact; what one doesn't use is put away), "Mine" (layouts saved
