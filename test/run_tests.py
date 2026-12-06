@@ -4930,6 +4930,60 @@ def test_acell_token_library(p):
     record("token-library", "no JS errors (token library)", not errs, str(errs))
     page.close()
 
+def test_acell_mat_previous_maps(p):
+    """2026-12-06, Previous maps: every mat is kept on its own as the Handler
+    works (mats/{cell}/saved/{map_id}); Clear starts a new map and the old
+    one stays in Maps…; Open puts an older one back on the mat, and Undo
+    brings back the one before."""
+    page, errs = open_acell_shell(p, width=1440, height=1000)
+    page.click("#ac-modes [data-mode=play]")
+    page.wait_for_selector(".pd-o[data-o=notebook]", timeout=6000)
+    page.click("#ac-tools [data-tool=arrange]")
+    page.click(".pd-drawer [data-pd=preset][data-n=Combat]")
+    page.click("#ac-tools [data-tool=arrange]")
+    page.wait_for_selector(".pd-o[data-o=mat] .mt-svg", timeout=5000)
+    mat = lambda: fs_doc(page, "mats/cell_osiris") or {}
+    saved = lambda mid: fs_doc(page, "mats/cell_osiris/saved/" + mid) if mid else None
+    box = page.locator(".mt-stage").bounding_box()
+    def place(tok, fx):
+        page.click(f".mt-tok[data-tool='tok:{tok}']")
+        page.mouse.click(box["x"] + box["width"] * fx, box["y"] + box["height"] * .5)
+    page.fill(".mt-name", "Ferry car deck")
+    place("sedan", .4)
+    wait_for_condition(lambda: mat().get("map_id") and (saved(mat().get("map_id")) or {}).get("n") == 1, timeout_ms=6000)
+    first = mat().get("map_id")
+    s1 = saved(first) or {}
+    record("mat-maps", "the map on the mat is kept on its own as it changes, with its name, no Save pressed",
+           s1.get("title") == "Ferry car deck" and s1.get("toks") == 1 and s1.get("created_at"), str({k: s1.get(k) for k in ("title", "n", "toks")}))
+    page.click(".mt-bar [data-mt=clear]")
+    page.click(".ac-ask [data-yes]")
+    wait_for_condition(lambda: mat().get("map_id") and mat().get("map_id") != first and not mat().get("items"), timeout_ms=4000)
+    record("mat-maps", "Clear starts a new map; the old one stays kept",
+           mat().get("map_id") != first and (saved(first) or {}).get("n") == 1 and mat().get("title") == "", str(mat().get("map_id")))
+    place("van", .6)
+    wait_for_condition(lambda: (saved(mat().get("map_id")) or {}).get("n") == 1, timeout_ms=6000)
+    second = mat().get("map_id")
+    page.click(".mt-bar [data-mt=maps]")
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'mats/cell_osiris/saved')"), timeout_ms=4000)
+    docs = []
+    for mid in (first, second):
+        d = dict(saved(mid)); d["id"] = mid; docs.append(d)
+    push_firestore_snapshot(page, "mats/cell_osiris/saved", [], docs)
+    page.wait_for_selector(".mt-maps .mt-mrow", timeout=3000)
+    rows = page.eval_on_selector_all(".mt-maps .mt-mrow", "els => els.map(e => e.querySelector('.mt-mt span').textContent + '|' + e.classList.contains('on') + '|' + !!e.querySelector('svg'))")
+    record("mat-maps", "Maps… lists both, newest first, the one on the mat marked, each with a small picture",
+           len(rows) == 2 and rows[0].split("|")[1] == "true" and rows[1].startswith("Ferry car deck|false|true"), str(rows))
+    page.click(f".mt-maps [data-mid='{first}'] [data-mtm=open]")
+    wait_for_condition(lambda: mat().get("map_id") == first, timeout_ms=4000)
+    m = mat()
+    record("mat-maps", "Open puts the older map back on the mat, its name and tokens too",
+           m.get("title") == "Ferry car deck" and [i.get("tok") for i in m.get("items") or []] == ["sedan"] and page.locator(".mt-maps").is_hidden(), str({k: m.get(k) for k in ("title", "map_id")}))
+    page.click(".mt-bar [data-mt=undo]")
+    wait_for_condition(lambda: mat().get("map_id") == second, timeout_ms=4000)
+    record("mat-maps", "Undo brings back the map that was on before", [i.get("tok") for i in mat().get("items") or []] == ["van"], str(mat().get("items")))
+    record("mat-maps", "no JS errors (previous maps)", not errs, str(errs))
+    page.close()
+
 def test_notebook_mat(p):
     """2026-11-17, the Agents' side of the combat mat: a Mat tab in the
     notebook shows the Cell's mat live and read-only, the dot size bottom
@@ -15946,6 +16000,7 @@ def main():
         safe(test_acell_new_session_new_cell_op, browser, area="new-session")
         safe(test_acell_combat_mat, browser, area="acell-mat")
         safe(test_acell_token_library, browser, area="token-library")
+        safe(test_acell_mat_previous_maps, browser, area="mat-maps")
         safe(test_acell_mobile_cells_add, browser, area="acell-mobile")
         safe(test_acell_mobile_mat, browser, area="acell-mobile")
         safe(test_notebook_mat_phone, browser, area="notebook-mat")

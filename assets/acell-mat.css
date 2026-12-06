@@ -148,3 +148,19 @@
 .mt-libsz, .mt-sq{ display:inline-flex; align-items:center; gap:2px; color:#e9dfbf; font-size:11px; }
 .mt-libsz input, .mt-sel .mt-sq input{ width:38px; }
 .mt-libr button{ font:inherit; font-size:10.5px; border:0; padding:3px 5px; cursor:pointer; }
+/* Previous maps (2026-12-06): Maps… on the bar. */
+.mt-ed{ position:relative; }
+.mt-maps{ position:absolute; right:8px; top:44px; z-index:30; width:340px; max-width:calc(100% - 16px); max-height:calc(100% - 56px); overflow:auto; background:#fbf6e8; color:#2a2418; border:1px solid #2a2418; box-shadow:0 6px 18px rgba(0,0,0,.35); padding:10px; font-size:12px; }
+.mt-maps[hidden]{ display:none; }
+.mt-mh{ display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+.mt-mh b{ font-size:14px; }
+.mt-maps button{ font:inherit; font-size:11.5px; background:#e9dfbf; color:#2a2418; border:0; padding:4px 8px; cursor:pointer; border-radius:0; }
+.mt-maps button.mt-red{ background:#a3221c; color:#fff; }
+.mt-mnote{ margin:0 0 6px; color:#6b5a3a; font-size:11px; line-height:1.4; }
+.mt-mrow{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-top:1px solid #d8cba4; padding:6px 0; }
+.mt-mrow.on .mt-mt span{ font-weight:700; }
+.mt-mth{ width:60px; height:44px; flex:none; border:1px solid #b8a878; background:#efe6cc; overflow:hidden; }
+.mt-mth svg{ width:100%; height:100%; display:block; }
+.mt-mt{ flex:1; min-width:0; } .mt-mt span{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .mt-mt small{ display:block; color:#6b5a3a; font-size:10.5px; }
+.mt-mmenu{ flex-basis:100%; display:flex; gap:6px; justify-content:flex-end; }
+.mt-phone .mt-maps{ position:fixed; left:0; right:0; bottom:0; top:auto; width:auto; max-width:none; max-height:70vh; border-width:2px 0 0; }
