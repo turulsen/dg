@@ -7854,5 +7854,12 @@ player's Agent… on an NPC's sheet; Hand to a player… on a Friendly in a
 Cell; the Cover name field in Edit → Personal data (`[data-cover]`,
 saved with the sheet through `dgStore.updateBrief`, the hub's roster and
 header following through `onCover`). Tests `test_acell_handover`,
-`test_cover_name_in_edit`. Deploy: `firestore:rules`. `sw.js`
-`CACHE_NAME` v351.
+`test_cover_name_in_edit`. Deploy: `firestore:rules`.
+
+**The tape editor on the phone** ("tape editing on the prep screen is
+very cumbersome and not intuitive"): the tape's editor sat at the top of
+a very long Music page and its tracks were added from the library shelf
+far below it. A tape now opens on its own screen with everything added
+from there (`assets/acell-tape-editor.js`). Reorder is ↑ ↓ buttons rather
+than the mock-up's drag handle (reliable with a thumb on a scrolling
+list). Test `test_tape_editor_phone`. `sw.js` `CACHE_NAME` v352.

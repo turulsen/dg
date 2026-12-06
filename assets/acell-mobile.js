@@ -1008,8 +1008,13 @@
     var s = sess(), op = opOf(s);
     if (!T()) return;
     T().create({ name: (op ? op.name : (s ? s.name : 'Session')) + ' · tape ' + ((op ? T().forOperation(op.operation_id).length : 0) + 1), scope: op ? 'operation' : 'cell', operation_id: op ? op.operation_id : '', cell_id: s ? s.cell_id : '' })
-      .then(function (t) { go('music'); setTimeout(function () { if (window.dgAcLibrary) window.dgAcLibrary.openTape(t.id); }, 80); });
+      .then(function (t) { editTape(t.id); });
   };
+  // 2026-12-06: a tape opens in its own editor on the phone (assets/acell-tape-editor.js).
+  function editTape(id) {
+    if (window.dgTapeEditor) { window.dgTapeEditor.open(id); return; }
+    go('music'); setTimeout(function () { if (window.dgAcLibrary) window.dgAcLibrary.openTape(id); }, 80);
+  }
   ADD_ACTIONS.sess = function () { go('new-session'); };
   ADD_ACTIONS.end = function () { setMode('debrief'); };
   ADD_ACTIONS.pads = function () { go('pads'); };
@@ -1539,7 +1544,7 @@
       if (w === 'ev') go('desk', { seg: 'evidence' });
       else if (w === 'desk') go('desk');
       else if (w.indexOf('agent:') === 0) go('agent', w.slice(6));
-      else if (w.indexOf('tape:') === 0) { var tid = w.slice(5); go('music'); setTimeout(function () { if (window.dgAcLibrary) window.dgAcLibrary.openTape(tid); }, 60); }
+      else if (w.indexOf('tape:') === 0) editTape(w.slice(5));
       return;
     }
     switch (a) {
@@ -1594,7 +1599,7 @@
       case 'new-npc': npcSheet(); return;
       case 'deck-console': { var dc = b.getAttribute('data-ch'); if (M()) M().setChannel(dc); go('music'); return; }
       case 'deck-out': T().ejectCh(b.getAttribute('data-ch')).then(function () { toast('Tape out of CH ' + b.getAttribute('data-ch') + '.'); }); return;
-      case 'tape-open': go('music'); setTimeout(function () { if (window.dgAcLibrary) window.dgAcLibrary.openTape(b.getAttribute('data-id')); }, 60); return;
+      case 'tape-open': editTape(b.getAttribute('data-id')); return;
       case 'tape-play': T().insert(b.getAttribute('data-id')).then(function () { go('music'); }); return;
       case 'blk': {
         var d = dash(), k = b.getAttribute('data-k');

@@ -5033,6 +5033,55 @@ def test_cover_name_in_edit(p):
     record("cover", "no JS errors (cover name)", not errs, str(errs))
     page.close()
 
+def test_tape_editor_phone(p):
+    """2026-12-06, the phone's tape editor (assets/acell-tape-editor.js):
+    Waiting on you's Open brings the tape up on its own screen; rename,
+    colour, ↑ ↓ and ✕ on tracks; + Add tracks: the library ticked, a
+    SoundCloud link (said so), loops and pads; every change saved at once."""
+    page, errs = open_phone(p)
+    if wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'tracks')"), timeout_ms=4000):
+        push_collection(page, "tracks")
+    wait_for_condition(lambda: page.evaluate("() => (window.dgAcellMusic && window.dgAcellMusic.tracks().length) || 0") >= 2, timeout_ms=4000)
+    tape = lambda: fs_doc(page, "tapes/tape_dread") or {}
+    page.click("#acm-view [data-acm='w:tape:tape_dread']")
+    page.wait_for_selector(".te:not([hidden]) .te-tr", timeout=5000)
+    record("tape-editor", "the session's tape opens on its own screen with its tracks, loops and pads",
+           page.locator(".te .te-tr").count() == 2 and "Drone" in page.inner_text(".te .te-body") and page.locator(".te [data-te=add]").count() == 1, page.inner_text(".te .te-body")[:200])
+    page.fill(".te [data-te=name]", "Lover in the Ice · tape 1"); page.press(".te [data-te=name]", "Enter"); page.locator(".te .te-h").first.click()
+    wait_for_condition(lambda: tape().get("name") == "Lover in the Ice · tape 1", timeout_ms=4000)
+    first = tape()["tracks"][0]["title"]
+    page.locator(".te .te-tr").first.locator("[data-te=down]").click()
+    wait_for_condition(lambda: tape()["tracks"][1]["title"] == first, timeout_ms=4000)
+    record("tape-editor", "renamed, and ↓ moves a track down (saved at once)", tape().get("name") == "Lover in the Ice · tape 1" and tape()["tracks"][1]["title"] == first, str([t["title"] for t in tape()["tracks"]]))
+    page.click(".te [data-te=add]")
+    page.click(".te [data-te=tab][data-tab=link]")
+    page.fill(".te [data-te=lurl]", "https://soundcloud.com/someone/station-hum")
+    said = page.inner_text(".te [data-te=lmsg]")
+    page.fill(".te [data-te=ltitle]", "Station Hum")
+    page.click(".te [data-te=addlink]")
+    wait_for_condition(lambda: len(tape()["tracks"]) == 3, timeout_ms=4000)
+    record("tape-editor", "a SoundCloud link: recognised, added at the end", "SoundCloud" in said and tape()["tracks"][-1] == {"kind": "link", "ref": "https://soundcloud.com/someone/station-hum", "title": "Station Hum", "dur": 0}, said + " " + str(tape()["tracks"][-1]))
+    page.locator(".te .te-tr").last.locator("[data-te=rm]").click()
+    wait_for_condition(lambda: len(tape()["tracks"]) == 2, timeout_ms=4000)
+    page.click(".te [data-te=add]"); page.click(".te [data-te=tab][data-tab=library]")
+    on = page.locator(".te .te-li.on").count()
+    page.locator(".te .te-li:not(.on)").first.click() if page.locator(".te .te-li:not(.on)").count() else None
+    page.locator(".te .te-li.on").first.click()
+    wait_for_condition(lambda: len(tape()["tracks"]) == 1, timeout_ms=4000)
+    record("tape-editor", "the library sheet marks the tape's tracks; a tap takes one off, ✕ takes a link off", on == 2 and len(tape()["tracks"]) == 1, str(tape()["tracks"]))
+    page.click(".te [data-te=done]")
+    page.click(".te [data-te=addloop]")
+    page.locator(".te .te-li:not(.on)").first.click()
+    wait_for_condition(lambda: len(tape().get("loops") or []) == 2, timeout_ms=4000)
+    page.click(".te [data-te=done]")
+    page.locator(".te [data-te=prm]").first.click()
+    wait_for_condition(lambda: len(tape().get("pads") or []) == 2, timeout_ms=4000)
+    record("tape-editor", "+ Loop adds a loop; ✕ on a pad takes it off", len(tape().get("loops")) == 2 and len(tape().get("pads")) == 2, str({"l": tape().get("loops"), "p": tape().get("pads")}))
+    page.click(".te [data-te=x]")
+    record("tape-editor", "← closes the editor", page.evaluate("() => !window.dgTapeEditor.isOpen()"), "")
+    record("tape-editor", "no JS errors (tape editor)", not errs, str(errs))
+    page.close()
+
 def test_acell_tape_edit_reaches_deck(p):
     """2026-12-06: "I added SoundCloud links but they don't show up on the
     media player" -- the cue list was the tape's tracks as they were when it
@@ -16133,6 +16182,7 @@ def main():
         safe(test_acell_token_library, browser, area="token-library")
         safe(test_acell_mat_previous_maps, browser, area="mat-maps")
         safe(test_acell_tape_edit_reaches_deck, browser, area="tape-deck")
+        safe(test_tape_editor_phone, browser, area="tape-editor")
         safe(test_acell_handover, browser, area="handover")
         safe(test_cover_name_in_edit, browser, area="cover")
         safe(test_acell_mobile_cells_add, browser, area="acell-mobile")
