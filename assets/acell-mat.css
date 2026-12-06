@@ -176,7 +176,7 @@
 .mt-ic{ width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; display:block; flex:none; }
 .mt-dock .mt-dsep{ width:1px; height:26px; background:#4a3622; margin:0 4px; flex:none; }
 .mt-dock .mt-cur{ width:18px; height:18px; display:block; border:2px solid #f4ead2; }
-.mt-dock.mt-kit-open .mt-kitb, .mt-dock.mt-kit-open .mt-penb{ background:#3d2a18; }
+.mt-dock.mt-kit-open .mt-kitb, .mt-dock.mt-pen-open .mt-penb{ background:#3d2a18; }
 /* The Tokens panel above the dock */
 .mt-dock > .mt-kit{ display:none; position:absolute; left:12px; top:60px; bottom:68px; z-index:21; width:300px; max-width:calc(100% - 24px); overflow:auto; padding:10px; gap:6px; background:#2a1c10; box-shadow:0 10px 28px rgba(20,10,0,.4); }
 .mt-dock.mt-kit-open > .mt-kit{ display:flex; }
@@ -215,3 +215,48 @@
   .mt-ed input, .mt-ed select, .mt-ed textarea{ font-size:16px !important; }
   .mt-dock.mt-phone .mt-name{ width:120px; }
 }
+
+/* The pen pop-up, the Tokens panel's parts and groups, a token as an
+   Agent's or NPC's look (2026-12-06) */
+.mt-dock > .mt-penp{ display:none; position:absolute; left:50%; bottom:68px; transform:translateX(-50%); z-index:21; width:236px; padding:10px; flex-direction:column; gap:6px; background:#2a1c10; box-shadow:0 10px 28px rgba(20,10,0,.4); }
+.mt-dock.mt-pen-open > .mt-penp{ display:flex; }
+.mt-dock.mt-phone > .mt-penp{ bottom:60px; }
+.mt-ktabs{ display:none; }
+.mt-dock.mt-phone .mt-ktabs{ display:flex; border-bottom:1px solid #4a3622; margin:0 -10px 4px; }
+.mt-dock.mt-phone .mt-ktabs button{ flex:1; font:inherit; font-size:11px; letter-spacing:.08em; text-transform:uppercase; background:transparent; color:#a8966c; border:0; padding:8px 0; cursor:pointer; }
+.mt-dock.mt-phone[data-kt=ag] .mt-ktabs [data-k=ag], .mt-dock.mt-phone[data-kt=npc] .mt-ktabs [data-k=npc], .mt-dock.mt-phone[data-kt=lib] .mt-ktabs [data-k=lib]{ color:#f2d98a; box-shadow:inset 0 -2px #f2d98a; }
+.mt-ks{ display:flex; flex-direction:column; gap:4px; padding-bottom:6px; border-bottom:1px solid #3d2c1a; }
+.mt-ks:last-child{ border-bottom:0; }
+.mt-dock.mt-phone[data-kt=ag] .mt-ks:not([data-k=ag]), .mt-dock.mt-phone[data-kt=npc] .mt-ks:not([data-k=npc]), .mt-dock.mt-phone[data-kt=lib] .mt-ks:not([data-k=lib]){ display:none; }
+.mt-ks .mt-lab i, .mt-kit .mt-lab i{ font-style:normal; color:#8a7a5a; letter-spacing:0; text-transform:none; margin-left:4px; }
+.mt-chips{ display:flex; flex-wrap:wrap; gap:4px; }
+.mt-chips:empty{ display:none; }
+.mt-chips button{ font:inherit; font-size:11px; background:transparent; color:#e9dfbf; border:1px solid #6b5a3a; padding:3px 7px; cursor:pointer; }
+.mt-chips button i{ font-style:normal; opacity:.7; }
+.mt-chips button.on{ background:#f2d98a; color:#1c120a; border-color:#f2d98a; font-weight:700; }
+.mt-chips .mt-chipadd{ border-style:dashed; color:#a8966c; }
+.mt-upg{ display:inline-flex; align-items:center; gap:4px; font-size:11px; color:#a8966c; }
+.mt-upg[hidden]{ display:none; }
+.mt-upg select, .mt-libr select{ font:inherit; font-size:11px; background:#efe6cc; color:#2a2418; border:0; padding:2px 3px; max-width:110px; }
+.mt-agw{ position:relative; display:block; min-width:0; }
+.mt-agw .mt-ag{ width:100%; }
+.mt-npcw{ display:flex; gap:3px; align-items:stretch; }
+.mt-npcw .mt-npc{ flex:1; }
+.mt-lkb{ font:inherit; font-size:12px; line-height:1; background:#efe6cc; color:#2a2418; border:1px solid #1c120a; cursor:pointer; padding:0 5px; }
+.mt-agw .mt-lkb{ position:absolute; right:0; top:0; width:20px; height:20px; padding:0; }
+.mt-lkimg{ object-fit:contain !important; background:#efe6cc !important; }
+.mt-dock .mt-look{ position:absolute; left:50%; top:60px; transform:translateX(-50%); z-index:24; width:330px; max-width:calc(100% - 24px); max-height:calc(100% - 140px); overflow:auto; padding:10px 12px; background:#f4ead2; color:#2a2418; box-shadow:0 10px 28px rgba(20,10,0,.45); display:flex; flex-direction:column; gap:6px; font-size:12px; }
+.mt-dock .mt-look[hidden]{ display:none; }
+.mt-look .mt-mh{ display:flex; justify-content:space-between; align-items:center; }
+.mt-look .mt-mh button, .mt-look .mt-lkact button{ font:inherit; background:#e9dfbf; border:1px solid #b8a878; padding:3px 8px; cursor:pointer; }
+.mt-look .mt-lkn{ margin:0; color:#6b5a3a; font-size:11px; }
+.mt-look .mt-chips button{ color:#2a2418; border-color:#b8a878; }
+.mt-look .mt-chips button.on{ background:#2a2418; color:#f4ead2; border-color:#2a2418; }
+.mt-look .mt-lklib{ grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
+.mt-look .mt-lt.on{ outline:2px solid #a3221c; outline-offset:-2px; }
+.mt-look .mt-lkact{ display:flex; justify-content:flex-end; }
+.mt-dock.mt-phone .mt-look{ top:auto; bottom:60px; left:0; right:0; transform:none; width:auto; max-width:none; max-height:62%; }
+/* Panels sit above the selection's floating bar (it could cover Manage). */
+.mt-dock > .mt-kit, .mt-dock > .mt-penp{ z-index:23; }
+.mt-dock .mt-ask{ z-index:25; }
+.mt-dock.mt-phone .mt-upg select{ max-width:150px; }

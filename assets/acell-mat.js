@@ -131,6 +131,21 @@
     return m ? Object.assign({}, it, { x: m.x, y: m.y }) : it;
   }
 
+  // An Agent's or NPC's own token art (2026-12-06): mats/{cell}.looks,
+  // { 'ag:CODE' | 'npc:name': url }, shown instead of the photo or circle.
+  function lookKey(it) { return it.t === 'agent' ? 'ag:' + it.code : it.t === 'npc' ? 'npc:' + it.key : ''; }
+  function withLook(it, looks) {
+    var u = looks && lookKey(it) && looks[lookKey(it)];
+    return /^(https?:|data:)/.test(u || '') ? Object.assign({}, it, { look: u }) : it;
+  }
+  function lookSvg(it, data, cls, col, extra) {
+    var cx = it.x + it.w / 2, cy = it.y + it.h / 2, rr = Math.min(it.w, it.h) / 2;
+    return '<g' + data + ' class="' + cls + ' mt-looked"' + (it.out || it.hid ? ' opacity=".55"' : '') + '><circle cx="' + cx + '" cy="' + cy + '" r="' + rr * 1.05 + '" fill="none" stroke="' + col + '" stroke-width="' + rr * .12 + '"' + (it.hid ? ' stroke-dasharray="' + rr * .35 + ' ' + rr * .25 + '"' : '') + '/>' +
+      '<image href="' + esc(it.look) + '" x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h + '" preserveAspectRatio="xMidYMid meet"/>' +
+      '<rect x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h + '" fill="transparent"/>' + (extra || '') +
+      '<text x="' + cx + '" y="' + (cy + rr + .7) + '" text-anchor="middle" font-size=".55" font-family="Courier Prime,monospace" fill="#2a2418" paint-order="stroke" stroke="#efe6cc" stroke-width=".15">' + esc(it.t === 'agent' ? String(it.name || '').split(/\s+/)[0] : it.name || '') + '</text></g>';
+  }
+
   /* ── Drawing the mat (both sides) ── */
   function itemSvg(it, opts) {
     var c = it.c || '#2a2418', sw = it.sw || 0.12, tr = it.r ? ' transform="rotate(' + it.r + ' ' + (it.x + it.w / 2) + ' ' + (it.y + it.h / 2) + ')"' : '';
@@ -157,6 +172,11 @@
         '<image href="' + esc(it.url) + '" x="0" y="0" width="' + it.w + '" height="' + it.h + '" preserveAspectRatio="xMidYMid meet"/>' +
         '<rect x="0" y="0" width="' + it.w + '" height="' + it.h + '" fill="transparent"/></g>' +
         (it.label ? '<text x="' + (it.x + it.w / 2) + '" y="' + (it.y + it.h + .75) + '" text-anchor="middle" font-size=".6" font-family="Courier Prime,monospace" fill="#2a2418" paint-order="stroke" stroke="#efe6cc" stroke-width=".15">' + esc(it.label) + '</text>' : '');
+    }
+    if (it.look && (it.t === 'npc' || it.t === 'agent')) {
+      var lmine = it.t === 'agent' && opts && opts.code && it.code === opts.code;
+      return lookSvg(it, data, it.t === 'npc' ? 'mt-npc' + (it.hid ? ' mt-hid' : '') + (it.out ? ' mt-out' : '') : 'mt-agent' + (lmine ? ' mt-mine' : ''), it.t === 'npc' ? (it.out ? '#7a7a7a' : '#a3221c') : '#2f6b8f',
+        lmine ? '<circle cx="' + (it.x + it.w / 2) + '" cy="' + (it.y + it.h / 2) + '" r="' + Math.min(it.w, it.h) / 2 * 1.35 + '" fill="none" stroke="#c9a227" stroke-width=".18"/>' : '');
     }
     if (it.t === 'npc') {
       var nx = it.x + it.w / 2, ny = it.y + it.h / 2, nr = Math.min(it.w, it.h) / 2, nclip = 'cl' + it.id;
@@ -284,7 +304,7 @@
     if (d.bg && d.bg.url) s += '<image class="mt-bg" href="' + esc(d.bg.url) + '" x="' + d.bg.x + '" y="' + d.bg.y + '" width="' + d.bg.w + '" height="' + d.bg.h + '" preserveAspectRatio="none" opacity="' + (d.bg.op == null ? .6 : d.bg.op) + '"/>';
     s += '<rect x="' + (v.x - 2) + '" y="' + (v.y - 2) + '" width="' + (v.w + 4) + '" height="' + (v.h + 4) + '" fill="url(#mtdots' + (o.uid || '') + ')" pointer-events="none"/>';
     var mv = this.moves;
-    var items = (d.items || []).filter(function (it) { return !(o.readOnly && it.hid); }).map(function (it) { return placed(it, mv); });
+    var items = (d.items || []).filter(function (it) { return !(o.readOnly && it.hid); }).map(function (it) { return withLook(placed(it, mv), d.looks); });
     var order = { path: 0, rect: 1, circle: 1, text: 2, token: 3, img: 3, npc: 4, agent: 4 };
     items.slice().sort(function (a, b) { return (order[a.t] || 0) - (order[b.t] || 0); }).forEach(function (it) { s += itemSvg(it, o); });
     if (d.ruler && d.ruler.a) s += rulerSvg(d.ruler.a, d.ruler.b, d.scale || 1);
@@ -445,54 +465,104 @@
         '<span class="mt-dsep"></span><button type="button" class="mt-tool mt-kitb" data-mt="kit" title="Tokens, Agents and NPCs">' + ICON.tokens + '<span>Tokens</span></button>' +
         '<span class="mt-dsep"></span><button type="button" class="mt-tool mt-penb" data-mt="pen" title="Pen colour and width" aria-label="Pen colour and width"><i class="mt-cur"></i></button>' +
         '<button type="button" class="mt-tool" data-mt="undo" title="Undo" aria-label="Undo">' + ICON.undo + '</button><button type="button" class="mt-tool" data-mt="redo" title="Redo" aria-label="Redo">' + ICON.redo + '</button>' +
-        '<div class="mt-kit"><div class="mt-kith"><b>Tokens &amp; pen</b><button type="button" data-mt="kit" aria-label="Close">✕</button></div>' +
+        // 2026-12-06: the pen's colour and width in a pop-up of their own
+        // (the dock's pen square); the Tokens panel holds Agents, NPCs and
+        // the Handler's own tokens, in groups (the drawn tokens are gone).
+        '<div class="mt-penp"><div class="mt-kith"><b>Pen</b><button type="button" data-mt="pen" aria-label="Close">✕</button></div>' +
         '<span class="mt-lab">Colour</span><div class="mt-sws">' + COLORS.map(function (c, i) { return '<button type="button" class="mt-col" data-mt="col" data-i="' + i + '" style="background:' + c + '" aria-label="Colour ' + (i + 1) + '"></button>'; }).join('') + '</div>' +
-        '<span class="mt-lab">Width</span><div class="mt-sws">' + WIDTHS.map(function (w, i) { return '<button type="button" class="mt-wid" data-mt="wid" data-i="' + i + '" aria-label="Width ' + (i + 1) + '"><i style="height:' + [2, 4, 8, 13][i] + 'px"></i></button>'; }).join('') + '</div>' +
-        '<span class="mt-lab">Tokens</span><div class="mt-tray">' + Object.keys(TOKENS).map(function (k) {
-          var T = TOKENS[k], s = Math.max(T.w, T.h);
-          return '<button type="button" class="mt-tok" data-mt="tool" data-tool="tok:' + k + '" title="' + esc(T.name) + '"><svg viewBox="' + (-(s - T.w) / 2 - .1) + ' ' + (-(s - T.h) / 2 - .1) + ' ' + (s + .2) + ' ' + (s + .2) + '">' + T.draw(T.w, T.h) + '</svg><small>' + esc(T.name) + '</small></button>';
-        }).join('') + '</div>' +
-        '<div class="mt-libw"><span class="mt-lab">Your tokens <i class="mt-libn"></i></span><div class="mt-lib"></div>' +
-          '<div class="mt-libup"><label class="mt-btn">Upload tokens…<input type="file" accept="image/png,image/webp,image/gif,image/jpeg" multiple hidden data-mt="libfile"></label><button type="button" data-mt="libman">Manage</button><small>Several at once. A size in the name (…_4x4.png) is used.</small></div></div>' +
-        '<span class="mt-lab">Agents</span><div class="mt-tray mt-agents"></div>' +
-        '<span class="mt-lab">NPCs · this session\'s Initiative</span><div class="mt-npcs"></div></div>' +
+        '<span class="mt-lab">Width</span><div class="mt-sws">' + WIDTHS.map(function (w, i) { return '<button type="button" class="mt-wid" data-mt="wid" data-i="' + i + '" aria-label="Width ' + (i + 1) + '"><i style="height:' + [2, 4, 8, 13][i] + 'px"></i></button>'; }).join('') + '</div></div>' +
+        '<div class="mt-kit"><div class="mt-kith"><b>Tokens</b><button type="button" data-mt="kit" aria-label="Close">✕</button></div>' +
+        '<div class="mt-ktabs">' + [['ag', 'Agents'], ['npc', 'NPCs'], ['lib', 'Tokens']].map(function (t) { return '<button type="button" data-mt="ktab" data-k="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="mt-ks" data-k="ag"><span class="mt-lab">Agents <i>◫ gives one a token</i></span><div class="mt-tray mt-agents"></div></div>' +
+        '<div class="mt-ks" data-k="npc"><span class="mt-lab">NPCs <i>this session\'s Initiative</i></span><div class="mt-npcs"></div></div>' +
+        '<div class="mt-ks mt-libw" data-k="lib"><span class="mt-lab">Your tokens <i class="mt-libn"></i></span><div class="mt-chips"></div><div class="mt-lib"></div>' +
+          '<div class="mt-libup"><label class="mt-btn">Upload tokens…<input type="file" accept="image/png,image/webp,image/gif,image/jpeg" multiple hidden data-mt="libfile"></label><label class="mt-upg">into <select data-mt="libgrp"></select></label><button type="button" data-mt="libman">Manage</button><small>Several at once. A size in the name (…_4x4.png) is used.</small></div></div></div>' +
       '</div><div class="mt-stage"></div></div>' +
-      '<div class="mt-sel" hidden></div><div class="mt-ask" hidden></div><div class="mt-maps" hidden></div></div>';
+      '<div class="mt-sel" hidden></div><div class="mt-ask" hidden></div><div class="mt-maps" hidden></div><div class="mt-look" hidden></div></div>';
     var root = host.firstChild, stage = root.querySelector('.mt-stage');
     // 2026-12-06: on a phone the Tokens sheet sits outside the tool strip.
     // The strip scrolls sideways, and iPhone Safari can clip a sheet inside
     // it, so it opened unseen ("press Tokens, nothing happens").
     root.appendChild(root.querySelector('.mt-kit'));
+    root.appendChild(root.querySelector('.mt-penp'));
+    root.setAttribute('data-kt', 'ag');
     var b = new Board(stage, { uid: 'h' + Math.random().toString(36).slice(2, 6), editScale: true });
     var drawBoard = b.draw;
     b.draw = function () { drawBoard.apply(b, arguments); if (typeof placeSel === 'function') placeSel(); };
     // A tap on the map closes the ⋯ panel.
-    stage.addEventListener('pointerdown', function () { root.classList.remove('mt-more'); });
+    stage.addEventListener('pointerdown', function () { root.classList.remove('mt-more'); root.classList.remove('mt-pen-open'); });
     var st = { tool: 'select', col: 0, wid: 1, sel: '', drag: null, undo: [], redo: [], dirty: false, lastWrite: 0, fitted: false, pending: null };
     var unsub = null, unsubM = null, saveT = null, rulerT = null;
 
     function members() { return (opts.members && opts.members()) || []; }
+    function looks() { return b.doc.looks || {}; }
+    // Give an Agent or NPC one of the Handler's tokens as their look.
+    var lookFor = null, lookGrp = '*';
+    function drawLook() {
+      var box = root.querySelector('.mt-look');
+      if (!lookFor) { box.hidden = true; box.innerHTML = ''; return; }
+      var cur = looks()[lookFor.who] || '';
+      box.hidden = false;
+      box.innerHTML = '<div class="mt-mh"><b>A token for ' + esc(lookFor.name) + '</b><button type="button" data-mt="lookx" aria-label="Close">✕</button></div>' +
+        '<p class="mt-lkn">Shown on the mat instead of ' + (lookFor.who.indexOf('ag:') === 0 ? 'the photo, for the players too' : 'the red circle') + '.</p>' +
+        '<div class="mt-chips">' + chipsHtml(lookGrp, 'lookchip') + '</div>' +
+        '<div class="mt-lib mt-lklib">' + (lib.filter(function (t) { return inGroup(t, lookGrp); }).map(function (t) {
+          return '<button type="button" class="mt-lt' + (t.url === cur ? ' on' : '') + '" data-mt="lookset" data-id="' + esc(t.id) + '" title="' + esc(t.name) + '"><img src="' + esc(t.url) + '" alt=""><small>' + esc(t.name) + '</small></button>';
+        }).join('') || '<span class="mt-none2">' + (lib.length ? 'Nothing in this group.' : 'Upload your tokens first (Tokens tab).') + '</span>') + '</div>' +
+        (cur ? '<div class="mt-lkact"><button type="button" data-mt="lookdel">Take it off</button></div>' : '');
+    }
+    function setLook(who, url) {
+      var L = Object.assign({}, looks());
+      if (url) L[who] = url; else delete L[who];
+      b.doc.looks = L;
+      redraw(); save();
+    }
     // The Handler's token library (token_library/{id}), kept live.
-    var lib = [], libMan = false, unsubL = null;
+    var lib = [], libMan = false, unsubL = null, libGrp = '*', newGrps = [];
+    // Groups (2026-12-06): a token's group is its library doc's 'group';
+    // a group made with + Group lives here until a token is put in it.
+    function groups() {
+      var g = {};
+      lib.forEach(function (t) { if (t.group) g[t.group] = (g[t.group] || 0) + 1; });
+      newGrps.forEach(function (n) { if (!(n in g)) g[n] = 0; });
+      return Object.keys(g).sort(function (x, y) { return x.toLowerCase() < y.toLowerCase() ? -1 : 1; }).map(function (n) { return { name: n, n: g[n] }; });
+    }
+    function inGroup(t, gname) { return gname === '*' ? true : gname === '' ? !t.group : t.group === gname; }
+    function grpOpts(sel) { return '<option value="">Ungrouped</option>' + groups().map(function (g) { return '<option value="' + esc(g.name) + '"' + (g.name === sel ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join(''); }
+    function chipsHtml(cur, attr) {
+      var gs = groups(), un = lib.filter(function (t) { return !t.group; }).length;
+      if (!gs.length && attr !== 'libchip') return '';
+      return '<button type="button" data-mt="' + attr + '" data-g="*" class="' + (cur === '*' ? 'on' : '') + '">All</button>' +
+        gs.map(function (g) { return '<button type="button" data-mt="' + attr + '" data-g="' + esc(g.name) + '" class="' + (cur === g.name ? 'on' : '') + '">' + esc(g.name) + ' <i>' + g.n + '</i></button>'; }).join('') +
+        (gs.length && un ? '<button type="button" data-mt="' + attr + '" data-g="" class="' + (cur === '' ? 'on' : '') + '">Ungrouped <i>' + un + '</i></button>' : '') +
+        (attr === 'libchip' ? '<button type="button" class="mt-chipadd" data-mt="libnewgrp">+ Group</button>' : '');
+    }
     function libTok(id) { return lib.filter(function (t) { return t.id === id; })[0] || null; }
     function drawLib() {
       var box = root.querySelector('.mt-lib');
       root.querySelector('.mt-libn').textContent = lib.length ? '· ' + lib.length : '';
       root.querySelector('[data-mt="libman"]').textContent = libMan ? 'Done' : 'Manage';
       root.querySelector('[data-mt="libman"]').hidden = !lib.length;
+      if (libGrp !== '*' && libGrp !== '' && !groups().some(function (g) { return g.name === libGrp; })) libGrp = '*';
+      root.querySelector('.mt-chips').innerHTML = chipsHtml(libGrp, 'libchip');
+      var up = root.querySelector('[data-mt="libgrp"]');
+      up.innerHTML = grpOpts(libGrp === '*' ? '' : libGrp);
+      up.parentNode.hidden = !groups().length;
+      var shown = lib.filter(function (t) { return inGroup(t, libGrp); });
       if (libMan) {
         box.className = 'mt-lib mt-libm';
-        box.innerHTML = lib.map(function (t) {
+        box.innerHTML = shown.map(function (t) {
           return '<div class="mt-libr" data-lib="' + esc(t.id) + '"><img src="' + esc(t.url) + '" alt=""><input type="text" maxlength="40" data-mt="libname" value="' + esc(t.name) + '" aria-label="Name">' +
             '<span class="mt-libsz"><input type="number" min="1" max="30" data-mt="libsw" value="' + t.sw + '" aria-label="Squares across">×<input type="number" min="1" max="30" data-mt="libsh" value="' + t.sh + '" aria-label="Squares down"></span>' +
+            '<select data-mt="libgroup" aria-label="Group">' + grpOpts(t.group || '') + '</select>' +
             '<button type="button" class="mt-red" data-mt="libdel">Remove</button></div>';
         }).join('');
         return;
       }
       box.className = 'mt-lib';
-      box.innerHTML = lib.map(function (t) {
+      box.innerHTML = shown.map(function (t) {
         return '<button type="button" class="mt-lt" data-mt="tool" data-tool="lib:' + esc(t.id) + '" title="' + esc(t.name) + ' (' + t.sw + ' × ' + t.sh + ' squares)"><img src="' + esc(t.url) + '" alt=""><small>' + esc(t.name) + '</small></button>';
-      }).join('') || '<span class="mt-none2">None yet: upload PNGs with a see-through background.</span>';
+      }).join('') || '<span class="mt-none2">' + (lib.length ? 'Nothing in this group yet.' : 'None yet: upload PNGs with a see-through background.') + '</span>';
     }
     function libUpdate(id, patch) {
       var t = libTok(id); if (!t) return;
@@ -502,6 +572,7 @@
     function uploadTokens(files) {
       files = Array.prototype.slice.call(files || []).filter(function (f) { return /^image\//.test(f.type || '') || /\.(png|webp|gif|jpe?g)$/i.test(f.name || ''); });
       if (!files.length) return;
+      var gsel = root.querySelector('[data-mt="libgrp"]'), grp = gsel && !gsel.parentNode.hidden ? gsel.value : (libGrp !== '*' ? libGrp : '');
       var done = 0, failed = 0;
       status('Uploading ' + files.length + ' token' + (files.length === 1 ? '' : 's') + '…');
       window.dgAcellApi.handler().then(function (F) {
@@ -511,7 +582,7 @@
             var ext = (/\.(png|jpe?g|webp|gif)$/i.exec(f.name || '') || [, 'png'])[1].toLowerCase(), path = 'tokens/' + id + '.' + ext, nm = tidyName(f.name);
             return F.storage().ref(path).put(f, { contentType: f.type || 'image/' + ext })
               .then(function (snap) { return snap.ref.getDownloadURL(); })
-              .then(function (url) { return libRef().doc(id).set({ name: nm.name, url: url, path: path, sw: nm.sw, sh: nm.sh, created_at: Date.now() }); })
+              .then(function (url) { var rec = { name: nm.name, url: url, path: path, sw: nm.sw, sh: nm.sh, created_at: Date.now() }; if (grp) rec.group = grp; return libRef().doc(id).set(rec); })
               .then(function () { done++; status('Uploaded ' + done + ' of ' + files.length + '…'); }, function () { failed++; });
           });
         }, Promise.resolve());
@@ -526,9 +597,11 @@
       var box = root.querySelector('.mt-npcs');
       box.innerHTML = npcs().map(function (n) {
         var on = (b.doc.items || []).some(function (it) { return it.t === 'npc' && it.key === n.key; });
-        var face = /^(https?:|data:)/.test(n.photo || '') ? '<img src="' + esc(n.photo) + '" alt="">' : '<b>' + esc(initials(n.name)) + '</b>';
+        var lk = looks()['npc:' + n.key];
+        var face = lk ? '<img class="mt-lkimg" src="' + esc(lk) + '" alt="">' : /^(https?:|data:)/.test(n.photo || '') ? '<img src="' + esc(n.photo) + '" alt="">' : '<b>' + esc(initials(n.name)) + '</b>';
         var note = on ? 'on the mat' : n.hidden ? 'hidden' : n.down ? 'down' : n.out ? 'not in the order' : n.dex ? 'DEX ' + n.dex : '';
-        return '<button type="button" class="mt-npc' + (n.hidden ? ' hid' : '') + (n.out || n.down ? ' out' : '') + '" data-mt="tool" data-tool="npc:' + esc(n.key) + '" title="' + esc(n.name) + (on ? ' (on the mat: tap, then tap where they go)' : '') + '">' + face + '<span>' + esc(n.name) + '</span><small>' + esc(note) + '</small></button>';
+        return '<span class="mt-npcw"><button type="button" class="mt-npc' + (n.hidden ? ' hid' : '') + (n.out || n.down ? ' out' : '') + '" data-mt="tool" data-tool="npc:' + esc(n.key) + '" title="' + esc(n.name) + (on ? ' (on the mat: tap, then tap where they go)' : '') + '">' + face + '<span>' + esc(n.name) + '</span><small>' + esc(note) + '</small></button>' +
+          '<button type="button" class="mt-lkb" data-mt="look" data-who="npc:' + esc(n.key) + '" data-name="' + esc(n.name) + '" title="Give ' + esc(n.name) + ' a token" aria-label="Give ' + esc(n.name) + ' a token">◫</button></span>';
       }).join('') || '<span class="mt-none2">No NPCs in this session.</span>';
     }
     // An NPC's token follows Initiative: hidden there, hidden from the
@@ -567,8 +640,10 @@
     function drawAgentsTray() {
       root.querySelector('.mt-agents').innerHTML = members().map(function (m) {
         var on = (b.doc.items || []).some(function (it) { return it.t === 'agent' && it.code === m.code; });
-        var face = /^(https?:|data:)/.test(m.photo || '') ? '<img src="' + esc(m.photo) + '" alt="">' : '<b>' + esc(initials(m.name)) + '</b>';
-        return '<button type="button" class="mt-ag' + (on ? ' on' : '') + '" data-mt="tool" data-tool="ag:' + esc(m.code) + '" title="' + esc(m.name) + (on ? ' (on the mat: tap, then tap where they go)' : '') + '">' + face + '<small>' + esc(String(m.name).split(/\s+/)[0]) + '</small></button>';
+        var lk = looks()['ag:' + m.code];
+        var face = lk ? '<img class="mt-lkimg" src="' + esc(lk) + '" alt="">' : /^(https?:|data:)/.test(m.photo || '') ? '<img src="' + esc(m.photo) + '" alt="">' : '<b>' + esc(initials(m.name)) + '</b>';
+        return '<span class="mt-agw"><button type="button" class="mt-ag' + (on ? ' on' : '') + '" data-mt="tool" data-tool="ag:' + esc(m.code) + '" title="' + esc(m.name) + (on ? ' (on the mat: tap, then tap where they go)' : '') + '">' + face + '<small>' + esc(String(m.name).split(/\s+/)[0]) + '</small></button>' +
+          '<button type="button" class="mt-lkb" data-mt="look" data-who="ag:' + esc(m.code) + '" data-name="' + esc(m.name) + '" title="Give ' + esc(m.name) + ' a token" aria-label="Give ' + esc(m.name) + ' a token">◫</button></span>';
       }).join('') || '<span class="mt-none2">No Agents in this Cell.</span>';
     }
     // The scale, bottom right: tap to change it (live for the Agents).
@@ -663,7 +738,7 @@
         if (!cellId) { status('Not saved: this session has no Cell. Choose its Cell in the session\'s Edit.'); return; }
         st.lastWrite = now;
         if (!d.map_id) d.map_id = newMapId();
-        var out = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: d.items || [], bg: d.bg || null, dots: d.dots || 'black', agents_move: d.agents_move !== false, map_id: d.map_id, updated_at: now };
+        var out = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: d.items || [], bg: d.bg || null, dots: d.dots || 'black', agents_move: d.agents_move !== false, map_id: d.map_id, looks: d.looks || {}, updated_at: now };
         signedIn().then(function () { return matRef(cellId).set(out, { merge: true }); })
           .then(function () { st.dirty = false; status(''); keep(out); })
           .catch(function (e) { status('Not saved: ' + ((e && e.message) || e)); });
@@ -866,7 +941,20 @@
       else if (a === 'maps') { root.classList.remove('mt-more'); mapsOpen(!mapsOn); }
       else if (a === 'fit') { b.fit(); root.classList.remove('mt-more'); }
       else if (a === 'more') root.classList.toggle('mt-more');
-      else if (a === 'kit' || a === 'pen') { root.classList.toggle('mt-kit-open'); root.classList.remove('mt-more'); }
+      else if (a === 'kit') { root.classList.toggle('mt-kit-open'); root.classList.remove('mt-more'); root.classList.remove('mt-pen-open'); }
+      else if (a === 'pen') { root.classList.toggle('mt-pen-open'); root.classList.remove('mt-more'); root.classList.remove('mt-kit-open'); }
+      else if (a === 'ktab') root.setAttribute('data-kt', k.getAttribute('data-k'));
+      else if (a === 'libchip') { libGrp = k.getAttribute('data-g'); drawLib(); }
+      else if (a === 'libnewgrp') {
+        var gn = window.prompt('Name the new group (e.g. Vehicles):', '');
+        gn = gn && gn.trim().slice(0, 30);
+        if (gn) { if (newGrps.indexOf(gn) < 0) newGrps.push(gn); libGrp = gn; drawLib(); status('New group "' + gn + '": uploads go into it, or move tokens in with Manage.'); }
+      }
+      else if (a === 'look') { lookFor = { who: k.getAttribute('data-who'), name: k.getAttribute('data-name') || '' }; lookGrp = '*'; drawLook(); }
+      else if (a === 'lookx') { lookFor = null; drawLook(); }
+      else if (a === 'lookchip') { lookGrp = k.getAttribute('data-g'); drawLook(); }
+      else if (a === 'lookset' && lookFor) { var lt = libTok(k.getAttribute('data-id')); if (lt) { setLook(lookFor.who, lt.url); status(lookFor.name + ' now shows ' + lt.name + '.'); } lookFor = null; drawLook(); }
+      else if (a === 'lookdel' && lookFor) { setLook(lookFor.who, ''); lookFor = null; drawLook(); }
       else if (a === 'exit') { root.classList.add('mt-nofull'); setTimeout(function () { b.draw(); }, 50); }
       else if (a === 'clear') {
         // 2026-12-06: the map as it was stays in Maps… (kept as it changed);
@@ -904,6 +992,7 @@
       var k = e.target.getAttribute && e.target.getAttribute('data-mt'), it = selected();
       if (k === 'shown') { b.doc.shown = !!e.target.checked; save(); }
       else if (k === 'libfile' && e.target.files) { uploadTokens(e.target.files); e.target.value = ''; }
+      else if (k === 'libgroup') { libUpdate(e.target.closest('[data-lib]').getAttribute('data-lib'), { group: e.target.value }); drawLib(); }
       else if (k === 'libname') { var nm2 = e.target.value.trim(); if (nm2) libUpdate(e.target.closest('[data-lib]').getAttribute('data-lib'), { name: nm2.slice(0, 40) }); }
       else if (k === 'libsw' || k === 'libsh') { var v2 = Math.max(1, Math.min(30, Math.round(+e.target.value) || 1)), pt = {}; pt[k === 'libsw' ? 'sw' : 'sh'] = v2; libUpdate(e.target.closest('[data-lib]').getAttribute('data-lib'), pt); }
       else if ((k === 'sqw' || k === 'sqh') && it && it.t === 'img') { var v3 = Math.max(1, Math.min(30, Math.round(+e.target.value) || 1)); change(function () { if (k === 'sqw') { it.sw = v3; it.w = sqDots(v3); } else { it.sh = v3; it.h = sqDots(v3); } }); }
@@ -1036,7 +1125,7 @@
     function apply(d) {
       d = d || {};
       if (st.dirty || st.drag) return;
-      b.doc = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: Array.isArray(d.items) ? d.items : [], bg: d.bg || null, ruler: null, dots: d.dots === 'white' ? 'white' : 'black', agents_move: d.agents_move !== false, map_id: d.map_id || '' };
+      b.doc = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: Array.isArray(d.items) ? d.items : [], bg: d.bg || null, ruler: null, dots: d.dots === 'white' ? 'white' : 'black', agents_move: d.agents_move !== false, map_id: d.map_id || '', looks: d.looks && typeof d.looks === 'object' ? d.looks : {} };
       if (mapsOn) drawMaps();
       if (st.sel && !selected()) st.sel = '';
       st.loaded = true; syncNpcs();
@@ -1052,7 +1141,7 @@
       unsub = matRef(cellId).onSnapshot(function (snap) { apply(snap.exists ? snap.data() : null); }, function (e) { status('Could not load the mat: ' + ((e && e.message) || e)); });
       unsubL = libRef().onSnapshot(function (snap) {
         var out = [];
-        snap.forEach(function (d) { var v = d.data() || {}; if (v.url) out.push({ id: d.id, name: v.name || 'Token', url: v.url, path: v.path || '', sw: +v.sw || 1, sh: +v.sh || 1, at: v.created_at || 0 }); });
+        snap.forEach(function (d) { var v = d.data() || {}; if (v.url) out.push({ id: d.id, name: v.name || 'Token', url: v.url, path: v.path || '', sw: +v.sw || 1, sh: +v.sh || 1, at: v.created_at || 0, group: String(v.group || '') }); });
         lib = out.sort(function (x, y) { return x.at - y.at || (x.name < y.name ? -1 : 1); });
         drawLib();
       }, function () { /* no library: the drawn tokens still work */ });
