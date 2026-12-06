@@ -7863,3 +7863,48 @@ far below it. A tape now opens on its own screen with everything added
 from there (`assets/acell-tape-editor.js`). Reorder is ↑ ↓ buttons rather
 than the mock-up's drag handle (reliable with a thumb on a scrolling
 list). Test `test_tape_editor_phone`. `sw.js` `CACHE_NAME` v352.
+
+## The mat editor as a floating dock (v3.32.0, PR #124)
+
+Requested 2026-12-06: "I don't like this very ugly blocky look. Give me
+5 variants that live up to contemporary standards but keep the general
+design." The Handler picked B, the floating dock. A redesign, not a fix:
+the same controls and data attributes, re-laid out (see FEATURES). One
+change found while building it: the Tokens panel first sat centred
+above the dock and covered the middle of the map, where tokens are
+placed; it floats down the left side on a computer instead. The desktop
+mat tests open the Tokens panel and the ⋯ panel the way the Handler
+would (`_mt_kit`, `_mt_more`), click the Shown switch rather than its
+hidden checkbox, and draw the ruler and scale line on open map.
+`sw.js` `CACHE_NAME` v353.
+
+**Three more, same release** (2026-12-06, from phone screenshots):
+
+- "When adding a new note to a session and clicking HTML I want to be
+  able to upload an HTML here. Finding where to is very clunky, and the
+  HTML menu has the vault in front of it." The HTML page tab only listed
+  pages already uploaded; uploading meant More → Uploaded pages, and that
+  screen (a panel borrowed from the computer layout) still showed the
+  Notes panel's vault list on top. Now the tab, and the computer's note
+  picker, upload and add in one go (`dgSessionNotes.upload`), and the
+  vault list is hidden on that screen (`acell-mobile.css`).
+- "Session prep: what are these checklists? I don't want anything on the
+  dashboard like that from a note." The dashboard's session block listed
+  the session note's `- [ ]` lines as tick boxes; it shows the summary
+  row only. The old test that expected the checklist now checks it's gone.
+- "When running a session from vault notes, links like [[...#xy]] don't
+  jump to the part of the note. These basic Obsidian features should
+  work." The fragment after `#` was dropped when the link was resolved
+  (`resolveLink` strips it), so the note opened at the top, and a
+  same-note `[[#x]]` did nothing (or reopened the note). Headings and
+  `^block` ids are now anchors (see FEATURES). Not a regression; never
+  built. The same evening a phone screenshot showed an Index note of
+  `- **[[#Overview]]**` links as bare bullets: the label was the text
+  before `#`, empty for a same-note link. Labels now read the heading
+  (`linkLabel`).
+- Phone screenshot: on the Sheet, the Hand over… button added in v3.31.0
+  sat beside Delete and squeezed each card's name and details to a word
+  a line. The buttons are grouped (`.sheet-card-acts`) and drop below the
+  details when the card is narrow (`.sheet-card-b` flex-basis 240px).
+  Test `test_acell_sheet_cards_phone`. `sw.js` `CACHE_NAME` v355.
+

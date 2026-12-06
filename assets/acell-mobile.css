@@ -393,3 +393,5 @@ body.acm .acm-mat{ position:fixed; left:0; right:0; top:var(--acm-top,56px); bot
 /* + New Cell / + New operation in a session form (2026-11-18) */
 .acm-newin small{ display:none; }
 .acm-newnote{ display:block; color:#2f7a4a; font-size:11.5px; margin-top:4px; text-transform:none; letter-spacing:0; }
+/* 2026-12-06: More → Uploaded pages shows the HTML pages, not the vault above them. */
+body.acm[data-acm-screen="htmlpages"] #ac-vault, body.acm[data-acm-screen="htmlpages"] #panel-notes > .ac-deskhd{ display:none !important; }

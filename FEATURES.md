@@ -1097,6 +1097,16 @@ modes: **Prep** (a folder with index tabs, *Session prep* first),
   onto the mat (the Agents' own moves reset), renames or deletes it.
   Undo carries the map id, name, scale and dots, so it brings back the
   map before a Clear or an Open.
+  v3.32.0: **the floating dock** (variant B of five mock-ups): the editor
+  is the map edge to edge (`.mt-ed.mt-dock`), everything else floats over
+  it -- top left the name and Maps (`.mt-cl`), top right Shown as a switch
+  and ⋯ (`.mt-cr`; ⋯ toggles `.mt-more`, the `.mt-morep` panel with Dots,
+  Agents move their own tokens, Fit, Clear and the background photo), a
+  dock at the foot (`.mt-tools`: icon tools, Tokens, the pen colour,
+  Undo, Redo), the Tokens panel (`.mt-kit`, now always on the editor's
+  root) down the left side on a computer and as a sheet on a phone, the
+  status as a toast, and the selection's bar placed just above the item
+  (`placeSel`, following pans and zooms). A tap on the map closes ⋯.
 - **Arranging Play** (`assets/acell-play.js`, since v3.19.3): the
   Arrange bar has five layouts (Session, Investigation, Action, Music,
   Compact; what one doesn't use is put away), "Mine" (layouts saved
@@ -1267,6 +1277,27 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
 `test_acell_players_own_file`, `test_acell_mobile_own_file`,
 `test_vault_sync_rules`, `test_acell_play_notes_nav`,
 `test_acell_play_evidence_viewer`, `test_acell_vault_held_move`.
+
+  Also in v3.32.0: **an HTML page uploaded where it is added** -- the
+  phone's Add a note → HTML page tab has a file input, a title (from the
+  file name), English/Magyar and Upload and add; the computer's note picker
+  (+ From the vault or uploaded pages…) has ⇪ Upload an HTML page. Both go
+  through `dgSessionNotes.upload(file, title, lang)` in `a-cell.html`,
+  which writes `session_notes/{id}` and `files/<lang>` exactly as the Notes
+  tab's form does and resolves the new id. The phone's Uploaded pages
+  screen no longer has the vault list over it. The phone's dashboard
+  shows the session's summary row only (no checklists from its note).
+  **Heading and block links** (`assets/acell-vault.js`): `[[note#Heading]]`
+  (`#A#B`: the last heading counts), `[[note#^id]]` (a line ending
+  ` ^id`, or a line that is only `^id` after a list, quote or table) and
+  `[[#Heading]]` scroll to that part and flash it. Headings carry
+  `data-vhead` (lower case, markdown stripped), blocks `data-vblock` (the
+  `^id` isn't shown). Another note's anchor is held in `pendingAnchor` and
+  used by that note's editor on its first read-mode draw (within 10 s),
+  so every caller's `onLink` works unchanged; a same-note link in one
+  scene's view that isn't in that scene shows the whole note. Labels read
+  `note › Heading`. Tests `test_acell_vault_anchor_links`,
+  `test_acell_html_upload_here`.
 
 ## 7. Table Radio (shared music widget)
 

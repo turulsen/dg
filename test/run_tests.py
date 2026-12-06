@@ -4759,6 +4759,14 @@ def test_notebook_mat_phone(p):
     record("notebook-mat", "no JS errors (phone mat)", not errs, str(errs))
     ctx.close()
 
+def _mt_more(page):
+    """The mat's ⋯ panel (2026-12-06, the floating dock): Dots, the Agents' moves, Fit, Clear, the photo."""
+    page.evaluate("() => document.querySelectorAll('.mt-ed').forEach(e => e.classList.add('mt-more'))")
+
+def _mt_kit(page):
+    """The mat's Tokens panel (the floating dock): tokens, the library, Agents, NPCs, colour and width."""
+    page.evaluate("() => document.querySelectorAll('.mt-ed').forEach(e => e.classList.add('mt-kit-open'))")
+
 def test_acell_combat_mat(p):
     """2026-11-17, the combat mat on the Play desk (assets/acell-mat.js):
     the Combat layout brings it out; the marker, a rectangle, tokens and
@@ -4785,8 +4793,10 @@ def test_acell_combat_mat(p):
     page.mouse.up()
     page.click(".mt-tool[data-tool=rect]")
     page.mouse.move(*at(.1, .5)); page.mouse.down(); page.mouse.move(*at(.3, .75), steps=5); page.mouse.up()
+    _mt_kit(page)
     page.click(".mt-tok[data-tool='tok:sedan']"); page.mouse.click(*at(.5, .2))
-    page.click(".mt-ag >> nth=0"); page.mouse.click(*at(.15, .4))
+    _mt_kit(page)
+    page.click(".mt-ag >> nth=0"); page.mouse.click(*at(.8, .25))
     wait_for_condition(lambda: kinds() == ["path", "rect", "token", "agent"], timeout_ms=4000)
     it = mat().get("items") or []
     record("acell-mat", "marker, rectangle, a token and an Agent go on the Cell's mat (mats/{cell})", kinds() == ["path", "rect", "token", "agent"], str(kinds()))
@@ -4800,17 +4810,17 @@ def test_acell_combat_mat(p):
     record("acell-mat", "the dot size is edited in the bottom-right corner and saved for everyone", mat().get("scale") == 2 and page.is_visible(".mt-scale"), str(mat().get("scale")))
     # The ruler: shared while held, gone when let go; it reads in metres.
     page.click(".mt-tool[data-tool=ruler]")
-    page.mouse.move(*at(.1, .9)); page.mouse.down(); page.mouse.move(*at(.5, .9), steps=6)
+    page.mouse.move(*at(.45, .62)); page.mouse.down(); page.mouse.move(*at(.85, .62), steps=6)
     wait_for_condition(lambda: (mat().get("ruler") or {}).get("a"), timeout_ms=3000)
     lbl = page.text_content(".mt-ruler") or ""
     record("acell-mat", "the ruler shows metres (at this scale) and is shared while held", bool((mat().get("ruler") or {}).get("a")) and lbl.strip().endswith("m"), lbl)
     page.mouse.up()
     wait_for_condition(lambda: mat().get("ruler") is None, timeout_ms=3000)
     record("acell-mat", "...and cleared when let go", mat().get("ruler") is None, str(mat().get("ruler")))
-    page.click(".mt-bar [data-mt=undo]")
+    page.click(".mt-tools [data-mt=undo]")
     wait_for_condition(lambda: kinds() == ["path", "rect", "token"], timeout_ms=3000)
     record("acell-mat", "Undo takes the last thing back off", kinds() == ["path", "rect", "token"], str(kinds()))
-    page.check(".mt-bar [data-mt=shown]")
+    page.click(".mt-bar .mt-shown")
     wait_for_condition(lambda: mat().get("shown") is True, timeout_ms=3000)
     record("acell-mat", "Shown to the Agents", mat().get("shown") is True, "")
     # A background photo (no Storage in tests: set directly), then its scale.
@@ -4818,7 +4828,7 @@ def test_acell_combat_mat(p):
     wait_for_condition(lambda: (mat().get("bg") or {}).get("url"), timeout_ms=3000)
     w0 = mat()["bg"]["w"]
     record("acell-mat", "a background photo goes under the mat, faded, and the scale tool is ready", mat()["bg"].get("op") == 0.6 and "on" in page.get_attribute(".mt-bar [data-tool=scale]", "class"), str(mat()["bg"])[:200])
-    page.mouse.move(*at(.2, .5)); page.mouse.down(); page.mouse.move(*at(.4, .5), steps=5); page.mouse.up()
+    page.mouse.move(*at(.45, .5)); page.mouse.down(); page.mouse.move(*at(.65, .5), steps=5); page.mouse.up()
     page.wait_for_selector(".mt-ask input", timeout=3000)
     ln = page.evaluate("() => { const r = document.querySelector('.mt-svg').getBoundingClientRect(); return r.width; }")
     page.fill(".mt-ask input", "40")
@@ -4827,19 +4837,25 @@ def test_acell_combat_mat(p):
     w1 = mat()["bg"]["w"]
     record("acell-mat", "Set the scale: a line called 40 m becomes 20 dots at 2 m a dot (the photo resized to match)", w1 != w0 and w1 > 0, str((w0, w1)))
     # 2026-11-18: dots black/white, the Agents-move switch, NPCs from Initiative.
+    _mt_more(page)
     page.click(".mt-bar [data-mt=dots][data-v=white]")
     wait_for_condition(lambda: mat().get("dots") == "white", timeout_ms=3000)
     fill = page.evaluate("() => document.querySelector('.mt-svg pattern circle').getAttribute('fill')")
     record("acell-mat", "Dots: White is saved with the map and the dots turn white", mat().get("dots") == "white" and fill == "#ffffff", str((mat().get("dots"), fill)))
+    _mt_more(page)
     page.click(".mt-bar [data-mt=dots][data-v=black]")
     wait_for_condition(lambda: mat().get("dots") == "black", timeout_ms=3000)
     record("acell-mat", "...and back to black", mat().get("dots") == "black", "")
     record("acell-mat", "Agents move their own tokens: on by default", page.is_checked(".mt-bar [data-mt=amove]") and mat().get("agents_move") is True, str(mat().get("agents_move")))
+    _mt_more(page)
     page.uncheck(".mt-bar [data-mt=amove]")
     wait_for_condition(lambda: mat().get("agents_move") is False, timeout_ms=3000)
     record("acell-mat", "...switched off for everyone", mat().get("agents_move") is False, "")
+    _mt_more(page)
     page.check(".mt-bar [data-mt=amove]")
     record("acell-mat", "the Tokens list has this session's NPCs from Initiative", "Keeper" in page.inner_text(".mt-npcs"), page.inner_text(".mt-npcs"))
+    page.evaluate("() => document.querySelectorAll('.mt-ed').forEach(e => e.classList.remove('mt-more'))")
+    _mt_kit(page)
     page.click(".mt-npc[data-tool='npc:keeper']"); page.mouse.click(*at(.7, .3))
     npc = lambda: ([i for i in mat().get("items") or [] if i.get("t") == "npc"] or [{}])[0]
     wait_for_condition(lambda: npc().get("key") == "keeper", timeout_ms=3000)
@@ -4851,7 +4867,8 @@ def test_acell_combat_mat(p):
     wait_for_condition(lambda: npc().get("out") is True and not npc().get("hid"), timeout_ms=4000)
     record("acell-mat", "down in Initiative: greyed on the mat", npc().get("out") is True and page.locator(".mt-svg .mt-npc.mt-out").count() == 1, str(npc()))
     # An Agent moves their own token (mats/{cell}/moves/{code}): it moves here, with a word who.
-    page.click(".mt-ag >> nth=0"); page.mouse.click(*at(.15, .4))
+    _mt_kit(page)
+    page.click(".mt-ag >> nth=0"); page.mouse.click(*at(.8, .25))
     wait_for_condition(lambda: "agent" in kinds(), timeout_ms=3000)
     ag = [i for i in mat()["items"] if i.get("t") == "agent"][0]
     wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'mats/cell_osiris/moves')"), timeout_ms=4000)
@@ -4862,6 +4879,7 @@ def test_acell_combat_mat(p):
     page.evaluate("() => { window.__dgFirestoreDocs['mats/cell_osiris/moves/MARA-KS01'] = { x: 30, y: 2, at: 5 }; }")
     page.click(".mt-tool[data-tool=select]")
     page.click(".mt-tool[data-tool=select]") if "on" not in (page.get_attribute(".mt-tool[data-tool=select]", "class") or "") else None
+    _mt_more(page)
     page.click(".mt-bar [data-mt=fit]")
     page.wait_for_timeout(200)
     bx = page.locator(f".mt-svg [data-id={ag['id']}]").bounding_box()
@@ -4898,9 +4916,11 @@ def test_acell_token_library(p):
     for d in lib:
         page.evaluate("(a) => { window.__dgFirestoreDocs['token_library/' + a.id] = Object.assign({}, a); delete window.__dgFirestoreDocs['token_library/' + a.id].id; }", d)
     push_firestore_snapshot(page, "token_library", [], lib)
+    _mt_kit(page)
     page.wait_for_selector(".mt-lt[data-tool='lib:tl1']", timeout=3000)
     record("token-library", "the Tokens sheet lists the library", page.locator(".mt-lt").count() == 2 and "Sedan Police" in page.inner_text(".mt-lib"), page.inner_text(".mt-lib"))
     box = page.locator(".mt-stage").bounding_box()
+    _mt_kit(page)
     page.click(".mt-lt[data-tool='lib:tl1']"); page.mouse.click(box["x"] + box["width"] * .5, box["y"] + box["height"] * .5)
     mat = lambda: fs_doc(page, "mats/cell_osiris") or {}
     tok = lambda: ([i for i in mat().get("items") or [] if i.get("t") == "img"] or [{}])[0]
@@ -4921,20 +4941,39 @@ def test_acell_token_library(p):
     page.locator(".mt-name").click()
     wait_for_condition(lambda: mat().get("scale") == 2, timeout_ms=3000)
     record("token-library", "keeps its size in metres when 1 dot changes", tok().get("w") == 1.5 and tok().get("h") == 3, str(tok()))
+    _mt_kit(page)
     page.click(".mt-libup [data-mt=libman]")
+    _mt_kit(page)
     page.wait_for_selector(".mt-libr[data-lib=tl1] [data-mt=libname]", timeout=3000)
+    _mt_kit(page)
     page.fill(".mt-libr[data-lib=tl1] [data-mt=libname]", "Unit 7 cruiser"); page.press(".mt-libr[data-lib=tl1] [data-mt=libname]", "Enter")
     page.locator(".mt-name").click()
     wait_for_condition(lambda: (fs_doc(page, "token_library/tl1") or {}).get("name") == "Unit 7 cruiser", timeout_ms=3000)
+    _mt_kit(page)
     page.fill(".mt-libr[data-lib=tl2] [data-mt=libsw]", "6"); page.press(".mt-libr[data-lib=tl2] [data-mt=libsw]", "Enter")
     page.locator(".mt-name").click()
     wait_for_condition(lambda: (fs_doc(page, "token_library/tl2") or {}).get("sw") == 6, timeout_ms=3000)
     record("token-library", "Manage: renamed and resized in the library", (fs_doc(page, "token_library/tl1") or {}).get("name") == "Unit 7 cruiser" and (fs_doc(page, "token_library/tl2") or {}).get("sw") == 6, "")
+    _mt_kit(page)
     page.click(".mt-libr[data-lib=tl1] [data-mt=libdel]")
     page.click(".ac-ask [data-yes]")
     wait_for_condition(lambda: fs_doc(page, "token_library/tl1") is None, timeout_ms=3000)
     record("token-library", "Manage: removed from the library, still on the mat", fs_doc(page, "token_library/tl1") is None and tok().get("lib") == "tl1" and page.locator(".mt-libr").count() == 1, "")
     record("token-library", "no JS errors (token library)", not errs, str(errs))
+    page.close()
+
+def test_acell_sheet_cards_phone(p):
+    """2026-12-06 (phone screenshot): on the phone's Sheet, Hand over… and
+    Delete squeezed each card's name and details to a word a line; the
+    buttons sit below the details on a narrow card."""
+    page, errs = open_phone(p)
+    acm(page, "dgAcm.go('sheet')")
+    page.wait_for_selector("#sheet-wrap .sheet-card .sheet-hand-btn", timeout=8000)
+    page.wait_for_timeout(300)
+    g = page.evaluate("""() => { const c = document.querySelector('#sheet-wrap .sheet-card'), b = c.querySelector('.sheet-card-b').getBoundingClientRect(), a = c.querySelector('.sheet-card-acts').getBoundingClientRect(), cr = c.getBoundingClientRect();
+      return { body: Math.round(b.width), card: Math.round(cr.width), below: a.top >= b.bottom - 1 }; }""")
+    record("acell-sheet-phone", "a card's details take its width; Hand over and Delete sit below them", g["below"] and g["body"] >= g["card"] - 40, str(g))
+    record("acell-sheet-phone", "no JS errors (sheet on a phone)", not errs, str(errs))
     page.close()
 
 def test_acell_handover(p):
@@ -5122,6 +5161,7 @@ def test_acell_mat_previous_maps(p):
     saved = lambda mid: fs_doc(page, "mats/cell_osiris/saved/" + mid) if mid else None
     box = page.locator(".mt-stage").bounding_box()
     def place(tok, fx):
+        _mt_kit(page)
         page.click(f".mt-tok[data-tool='tok:{tok}']")
         page.mouse.click(box["x"] + box["width"] * fx, box["y"] + box["height"] * .5)
     page.fill(".mt-name", "Ferry car deck")
@@ -5131,6 +5171,7 @@ def test_acell_mat_previous_maps(p):
     s1 = saved(first) or {}
     record("mat-maps", "the map on the mat is kept on its own as it changes, with its name, no Save pressed",
            s1.get("title") == "Ferry car deck" and s1.get("toks") == 1 and s1.get("created_at"), str({k: s1.get(k) for k in ("title", "n", "toks")}))
+    _mt_more(page)
     page.click(".mt-bar [data-mt=clear]")
     page.click(".ac-ask [data-yes]")
     wait_for_condition(lambda: mat().get("map_id") and mat().get("map_id") != first and not mat().get("items"), timeout_ms=4000)
@@ -5154,7 +5195,7 @@ def test_acell_mat_previous_maps(p):
     m = mat()
     record("mat-maps", "Open puts the older map back on the mat, its name and tokens too",
            m.get("title") == "Ferry car deck" and [i.get("tok") for i in m.get("items") or []] == ["sedan"] and page.locator(".mt-maps").is_hidden(), str({k: m.get(k) for k in ("title", "map_id")}))
-    page.click(".mt-bar [data-mt=undo]")
+    page.click(".mt-tools [data-mt=undo]")
     wait_for_condition(lambda: mat().get("map_id") == second, timeout_ms=4000)
     record("mat-maps", "Undo brings back the map that was on before", [i.get("tok") for i in mat().get("items") or []] == ["van"], str(mat().get("items")))
     record("mat-maps", "no JS errors (previous maps)", not errs, str(errs))
@@ -5331,7 +5372,8 @@ def test_acell_mobile_shell(p):
     record("acell-mobile", "the Session dashboard: Waiting on you, the Cell, this session, shortcuts", blk == ["waiting", "cell", "session", "shortcuts"], str(blk))
     record("acell-mobile", "…the Cell by DEX, with rectangular photos", page.locator(".acm-blk[data-blk=cell] .acm-face .acm-ph").count() == 4
            and page.eval_on_selector_all(".acm-blk[data-blk=cell] .acm-face span:last-child", "els => els.map(e => e.textContent)") == ["Kessler", "Reyes", "Varga", "Price"], "")
-    record("acell-mobile", "…the session's checklist from its note, as plain words", "Meet Ruth Ainsley" in page.inner_text(".acm-blk[data-blk=session]") and "[[" not in page.inner_text(".acm-blk[data-blk=session]"), page.inner_text(".acm-blk[data-blk=session]")[:200])
+    # 2026-12-06: no checklists from the note on the dashboard (the user: "I don't want anything on the dashboard like that").
+    record("acell-mobile", "…this session: its summary only, no checklist from its note", "Meet Ruth Ainsley" not in page.inner_text(".acm-blk[data-blk=session]") and page.locator(".acm-blk[data-blk=session] input[type=checkbox], .acm-blk[data-blk=session] .vn-ck").count() == 0 and "Session 4" in page.inner_text(".acm-blk[data-blk=session]").title(), page.inner_text(".acm-blk[data-blk=session]")[:200])
     page.click("[data-acm='go:customise']")
     page.click(".acm-wid[data-k=tape] .acm-sw")
     page.click(".acm-chip[data-k=vault]")
@@ -5870,6 +5912,53 @@ def test_acell_session_notes_desk(p):
     record("acell-notes", "no JS errors (session notes)", not errs, str(errs))
     page.close()
 
+def test_acell_html_upload_here(p):
+    """2026-12-06: an HTML page is uploaded straight from a session's Add a
+    note (the phone's HTML page tab; the computer's note picker), saved to
+    session_notes/ with its page in files/<lang>, and added to the session.
+    The phone's Session prep dashboard shows no checklists from a note."""
+    page, errs = open_phone(p)
+    page.evaluate("() => dgSessions.setCurrent('sess_4')")
+    acm(page, "dgAcm.go('desk', {seg: 'notes'})")
+    page.click("[data-acm=note-add]")
+    page.click(".acm-sheet [data-nt] [data-k=html]")
+    page.wait_for_selector(".acm-sheet [data-htmlup] input[type=file]", timeout=3000)
+    page.set_input_files(".acm-sheet [data-htmlup] input[type=file]", files=[{"name": "Lamp room.html", "mimeType": "text/html", "buffer": b"<!doctype html><html><body><h1>Lamp room</h1></body></html>"}])
+    title = page.input_value(".acm-sheet [data-htmlup] input[name=title]")
+    page.click(".acm-sheet [data-hl] [data-l=hu]")
+    page.click(".acm-sheet [data-htmlup] [data-up]")
+    wait_for_condition(lambda: any(n.get("kind") == "html" for n in (_sess(page).get("notes") or [])), timeout_ms=5000)
+    n = [x for x in (_sess(page).get("notes") or []) if x.get("kind") == "html"][0]
+    docs = page.evaluate("() => window.__dgFirestoreDocs")
+    meta, f = docs.get("session_notes/" + n.get("id"), {}), docs.get("session_notes/" + n.get("id") + "/files/hu", {})
+    record("acell-html-up", "phone: HTML page tab uploads the file (title from its name) and adds it to the session",
+           title == "Lamp room" and n.get("lang") == "hu" and meta.get("title") == "Lamp room" and (meta.get("file_hu") or {}).get("name") == "Lamp room.html" and "<h1>Lamp room</h1>" in (f.get("html") or ""), f"{title} {n} {meta}")
+    page.click("[data-acm=note-add]")
+    page.click(".acm-sheet [data-nt] [data-k=html]")
+    page.set_input_files(".acm-sheet [data-htmlup] input[type=file]", files=[{"name": "notes.txt", "mimeType": "text/html", "buffer": b"just some text"}])
+    page.click(".acm-sheet [data-htmlup] [data-up]")
+    page.wait_for_timeout(500)
+    record("acell-html-up", "phone: a file that isn't a page is refused, with the reason", "does not look like an HTML page" in page.inner_text(".acm-sheet [data-upmsg]"), page.inner_text(".acm-sheet [data-upmsg]"))
+    page.evaluate("() => dgAcm.closeSheets()")
+    page.evaluate("() => dgVault.save('Pale Lantern/Session 4.md', '# Session 4\\n\\n- [ ] Bring the lamp\\n- [x] Call Quint\\n')")
+    page.evaluate("() => dgSessions.setNotes('sess_4', [{ kind: 'vault', path: 'Pale Lantern/Session 4.md' }])")
+    acm(page, "dgAcm.go('home')")
+    page.wait_for_timeout(400)
+    record("acell-html-up", "phone dashboard: no checklists from a note", page.locator("#acm-view .vn-ck, #acm-view [data-acm=task], #acm-view input[type=checkbox]").count() == 0 and "Bring the lamp" not in page.inner_text("#acm-view"), page.inner_text("#acm-view")[:300])
+    record("acell-html-up", "no JS errors (phone upload)", not errs, str(errs))
+    page.close()
+    page, errs = open_acell_shell(p)
+    wait_for_condition(lambda: page.locator("[data-pb=notes] [data-ac=pick-note]").count() == 1, timeout_ms=5000)
+    page.click("[data-pb=notes] [data-ac=pick-note]")
+    page.wait_for_selector("[data-vhup]", state="attached", timeout=4000)
+    page.set_input_files("[data-vhup]", files=[{"name": "Tide chart.html", "mimeType": "text/html", "buffer": b"<html><body>Tides</body></html>"}])
+    wait_for_condition(lambda: any(n.get("kind") == "html" for n in (_sess(page).get("notes") or [])), timeout_ms=5000)
+    n = [x for x in (_sess(page).get("notes") or []) if x.get("kind") == "html"][0]
+    meta = page.evaluate("(id) => window.__dgFirestoreDocs['session_notes/' + id]", n.get("id"))
+    record("acell-html-up", "computer: the note picker's Upload an HTML page adds it to the session", (meta or {}).get("title") == "Tide chart" and page.locator(".vn-modal").count() == 0, f"{n} {meta}")
+    record("acell-html-up", "no JS errors (picker upload)", not errs, str(errs))
+    page.close()
+
 def test_acell_mobile_decks(p):
     """2026-10-30: the dashboard's Tapes in the decks shows every channel
     with a tape in its deck (not only the dialed one), each as its own
@@ -6276,6 +6365,58 @@ def test_acell_vault_new_link(p):
     page.wait_for_timeout(400)
     record("acell-vault-link", "on a phone too: the tap makes the note and opens it", "Ferryman" in page.inner_text("#acm-bar"), page.inner_text("#acm-bar")[:80])
     record("acell-vault-link", "no JS errors (new link, phone)", not errs, str(errs))
+    page.close()
+
+def test_acell_vault_anchor_links(p):
+    """2026-12-06: [[note#Heading]], [[note#^block]] and [[#Heading]] land
+    on that part of the note, as in Obsidian; the label reads "note > Heading"
+    and a block's " ^id" isn't shown."""
+    page, errs = open_acell_shell(p)
+    wait_for_condition(lambda: page.evaluate("() => (window.dgTapes && dgTapes.operations().length) > 0"), timeout_ms=5000)
+    filler = "\\n\\n".join("Filler line %d." % i for i in range(1, 60))
+    page.evaluate("() => Promise.all([dgVault.save('T/Map.md', '# Map\\n\\nGo to [[Ship#The Hold]], see [[Ship#^crate]], or [[#Bottom]].\\n\\n" + filler + "\\n\\n## Bottom\\n\\nEnd.'), dgVault.save('T/Ship.md', '# Ship\\n\\n" + filler + "\\n\\n## The Hold\\n\\nCold.\\n\\n" + filler + "\\n\\nA crate of ice. ^crate\\n\\n" + filler + "')])")
+    page.click("#acell-tab-strip .tw[data-tab=notes]")
+    page.evaluate("() => window.dgAcLibrary.openNote('T/Map.md')")
+    page.wait_for_selector(".ac-vnote .vn-link", timeout=4000)
+    labels = page.eval_on_selector_all(".ac-vnote .vn-link", "e => e.map(x => x.textContent)")
+    record("acell-vault-anchor", "labels: note > heading, note (a block), heading (this note)", labels == ["Ship › The Hold", "Ship", "Bottom"], str(labels))
+    inview = "(sel) => { const el = document.querySelector(sel); if (!el) return 'missing'; const r = el.getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight - 20; }"
+    page.click(".ac-vnote .vn-link >> nth=2")
+    page.wait_for_timeout(900)
+    record("acell-vault-anchor", "[[#Bottom]] scrolls this note to its heading", page.evaluate(inview, ".ac-vnote [data-vhead='bottom']") is True, str(page.evaluate(inview, ".ac-vnote [data-vhead='bottom']")))
+    page.click(".ac-vnote .vn-link >> nth=0")
+    wait_for_condition(lambda: "Ship" in page.inner_text(".ac-vnote .vn-file"), timeout_ms=3000)
+    page.wait_for_timeout(900)
+    record("acell-vault-anchor", "[[Ship#The Hold]] opens Ship at that heading", page.evaluate(inview, ".ac-vnote [data-vhead='the hold']") is True, str(page.evaluate(inview, ".ac-vnote [data-vhead='the hold']")))
+    page.click(".ac-vnote [data-vv=back]")
+    page.wait_for_selector(".ac-vnote .vn-link", timeout=4000)
+    page.click(".ac-vnote .vn-link >> nth=1")
+    wait_for_condition(lambda: "Ship" in page.inner_text(".ac-vnote .vn-file"), timeout_ms=3000)
+    page.wait_for_timeout(900)
+    blk = page.evaluate("() => { const el = document.querySelector('.ac-vnote [data-vblock=crate]'); return el ? el.textContent : null; }")
+    record("acell-vault-anchor", "[[Ship#^crate]] lands on the block, and ^crate isn't shown", blk is not None and "^crate" not in blk and "A crate of ice." in blk and page.evaluate(inview, ".ac-vnote [data-vblock=crate]") is True, repr(blk))
+    # 2026-12-06 (phone screenshot): an Index of bold, tab-indented [[#Heading]] links showed bare bullets.
+    page.evaluate("() => dgVault.save('T/Index.md', '# Index\\n\\n- **[[#Overview]]**\\n\\t- [[#Briefing (p.2)]]\\n\\t- [[#What can go wrong]]\\n- **[[#Timeline]]**\\n\\n" + filler + "\\n\\n## Overview\\n\\nA.\\n\\n### Briefing (p.2)\\n\\nB.\\n\\n" + filler + "\\n\\n### What can go wrong\\n\\nC.\\n\\n## Timeline\\n\\nD.')")
+    page.evaluate("() => window.dgAcLibrary.openNote('T/Index.md')")
+    wait_for_condition(lambda: "Index" in page.inner_text(".ac-vnote .vn-file"), timeout_ms=3000)
+    page.wait_for_selector(".ac-vnote .vn-link", timeout=4000)
+    labels = page.eval_on_selector_all(".ac-vnote .vn-link", "e => e.map(x => x.textContent)")
+    record("acell-vault-anchor", "an Index of bold, indented [[#Heading]] links reads the headings", labels == ["Overview", "Briefing (p.2)", "What can go wrong", "Timeline"], str(labels))
+    page.click(".ac-vnote .vn-link >> nth=2")
+    page.wait_for_timeout(900)
+    record("acell-vault-anchor", "…and [[#What can go wrong]] jumps to it", page.evaluate(inview, ".ac-vnote [data-vhead='what can go wrong']") is True, "")
+    record("acell-vault-anchor", "no JS errors (anchors)", not errs, str(errs))
+    page.close()
+    page, errs = open_phone(p)
+    wait_for_condition(lambda: page.evaluate("() => (window.dgTapes && dgTapes.operations().length) > 0"), timeout_ms=5000)
+    page.evaluate("() => Promise.all([dgVault.save('T/Map.md', '# Map\\n\\nGo to [[Ship#The Hold]].'), dgVault.save('T/Ship.md', '# Ship\\n\\n" + filler + "\\n\\n## The Hold\\n\\nCold.\\n\\n" + filler + "')])")
+    page.evaluate("() => window.dgAcmNotes.open('T/Map.md')")
+    page.wait_for_selector("#acm-view .vn-link", timeout=4000)
+    page.tap("#acm-view .vn-link")
+    page.wait_for_selector("#acm-view [data-vhead='the hold']", timeout=4000)
+    page.wait_for_timeout(900)
+    record("acell-vault-anchor", "on a phone too: the link opens the note at the heading", page.evaluate(inview, "#acm-view [data-vhead='the hold']") is True, str(page.evaluate(inview, "#acm-view [data-vhead='the hold']")))
+    record("acell-vault-anchor", "no JS errors (anchors, phone)", not errs, str(errs))
     page.close()
 
 def test_acell_cell_operations(p):
@@ -16168,6 +16309,9 @@ def main():
         safe(test_acell_play_evidence_viewer, browser, area="acell-play")
         safe(test_acell_vault_held_move, browser, area="acell-vault")
         safe(test_acell_vault_new_link, browser, area="acell-vault-link")
+        safe(test_acell_vault_anchor_links, browser, area="acell-vault-anchor")
+        safe(test_acell_html_upload_here, browser, area="acell-html-up")
+        safe(test_acell_sheet_cards_phone, browser, area="acell-sheet-phone")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")
         safe(test_acell_hear_here, browser, area="acell-hear")

@@ -37,6 +37,21 @@
 (function () {
   if (window.dgMat) return;
   var NS = 'http://www.w3.org/2000/svg';
+  // The dock's icons (2026-12-06): line drawings, the current colour.
+  function ic(d) { return '<svg class="mt-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>'; }
+  var ICON = {
+    select: ic('<path d="M6 3l12 8.5-6 1.2-3.2 5.8z"/>'),
+    marker: ic('<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'),
+    rect: ic('<rect x="4" y="6" width="16" height="12"/>'),
+    circle: ic('<circle cx="12" cy="12" r="7.5"/>'),
+    text: ic('<path d="M5 6h14M12 6v13"/>'),
+    ruler: ic('<path d="M3 16.5L16.5 3 21 7.5 7.5 21z"/><path d="M7 12.5l2 2M10 9.5l2 2M13 6.5l2 2"/>'),
+    eraser: ic('<path d="M4 16l9-9 6 6-6 6H8z"/><path d="M9 20h11"/>'),
+    tokens: ic('<rect x="4" y="8" width="16" height="11"/><path d="M8 8V5h8v3"/>'),
+    undo: ic('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>'),
+    redo: ic('<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/>'),
+    more: ic('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>')
+  };
   var COLORS = ['#2a2418', '#a3221c', '#2f6b8f', '#3f7a3a', '#c9a227', '#ffffff'];
   var WIDTHS = [0.12, 0.3, 0.9, 2.2];
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -401,28 +416,36 @@
   /* ── The Handler's editor ── */
   function editor(host, opts) {
     var cellId = opts.cellId;
-    host.innerHTML = '<div class="mt-ed' + (opts.phone ? ' mt-phone' : '') + '">' +
+    // 2026-12-06, the floating dock (the Handler's pick of five mock-ups):
+    // the map fills the panel; the name and Maps float top left, Shown and
+    // ⋯ (the rest: dots, the Agents' moves, Fit, Clear, the photo) top
+    // right; the tools, Tokens, the pen colour, Undo and Redo in a dock at
+    // the foot; the selection's settings float just above it.
+    host.innerHTML = '<div class="mt-ed mt-dock' + (opts.phone ? ' mt-phone' : '') + '">' +
       '<div class="mt-bar">' +
-        '<button type="button" class="mt-ph mt-exit" data-mt="exit">Exit</button>' +
-        '<span class="mt-lab">Map</span><input class="mt-name" type="text" maxlength="60" placeholder="Name this map">' +
-        '<span class="mt-sep"></span><label class="mt-sw"><input type="checkbox" data-mt="shown"> Shown to the Agents</label>' +
-        '<span class="mt-sep"></span><span class="mt-dots"><span class="mt-lab">Dots</span><span class="mt-seg"><button type="button" data-mt="dots" data-v="black">Black</button><button type="button" data-mt="dots" data-v="white">White</button></span></span>' +
-        '<label class="mt-sw mt-sw2"><input type="checkbox" data-mt="amove"> Agents move their own tokens</label>' +
-        '<span class="mt-sep"></span><button type="button" data-mt="undo">Undo</button><button type="button" class="mt-ph" data-mt="more" aria-label="More">⋯</button><button type="button" data-mt="redo">Redo</button>' +
-        '<button type="button" data-mt="fit">Fit</button><button type="button" data-mt="maps">Maps…</button><button type="button" class="mt-red" data-mt="clear">Clear the mat</button>' +
-        '<span class="mt-sep"></span><span class="mt-lab">Background</span><label class="mt-btn">Upload photo…<input type="file" accept="image/*" hidden data-mt="bgfile"></label>' +
-        '<span class="mt-bgctl" hidden><span class="mt-lab">Fade</span><input type="range" min="10" max="100" value="60" data-mt="bgop">' +
-        '<button type="button" data-mt="tool" data-tool="scale">Set the scale</button><button type="button" data-mt="tool" data-tool="bgmove">Move photo</button>' +
-        '<button type="button" data-mt="bglock">Lock</button><button type="button" data-mt="bgdel">Remove</button></span>' +
-        '<span class="mt-status"></span>' +
+        '<div class="mt-chip mt-cl"><button type="button" class="mt-ph mt-exit" data-mt="exit">Exit</button>' +
+          '<input class="mt-name" type="text" maxlength="60" placeholder="Name this map" aria-label="Map name"><button type="button" class="mt-cb" data-mt="maps">Maps</button></div>' +
+        '<div class="mt-chip mt-cr"><label class="mt-sw mt-shown"><input type="checkbox" data-mt="shown"><i class="mt-tg" aria-hidden="true"></i><span>Shown to the Agents</span></label>' +
+          '<button type="button" class="mt-cb" data-mt="more" aria-label="More">' + ICON.more + '</button></div>' +
+        '<div class="mt-morep">' +
+          '<span class="mt-dots"><span class="mt-lab">Dots</span><span class="mt-seg"><button type="button" data-mt="dots" data-v="black">Black</button><button type="button" data-mt="dots" data-v="white">White</button></span></span>' +
+          '<label class="mt-sw mt-sw2"><input type="checkbox" data-mt="amove"> Agents move their own tokens</label>' +
+          '<span class="mt-mrow2"><button type="button" data-mt="fit">Fit the map</button><button type="button" class="mt-red" data-mt="clear">Clear the mat</button></span>' +
+          '<span class="mt-lab">Background photo</span><span class="mt-mrow2"><label class="mt-btn">Upload photo…<input type="file" accept="image/*" hidden data-mt="bgfile"></label></span>' +
+          '<span class="mt-bgctl" hidden><span class="mt-lab">Fade</span><input type="range" min="10" max="100" value="60" data-mt="bgop">' +
+          '<button type="button" data-mt="tool" data-tool="scale">Set the scale</button><button type="button" data-mt="tool" data-tool="bgmove">Move photo</button>' +
+          '<button type="button" data-mt="bglock">Lock</button><button type="button" data-mt="bgdel">Remove</button></span>' +
+        '</div>' +
+        '<span class="mt-status" aria-live="polite"></span>' +
       '</div>' +
-      '<div class="mt-row"><div class="mt-tools">' +
-        '<span class="mt-lab">Tools</span>' +
+      '<div class="mt-row"><div class="mt-tools" role="toolbar" aria-label="Mat tools">' +
         [['select', 'Select / move'], ['marker', 'Marker'], ['rect', 'Rectangle'], ['circle', 'Circle'], ['text', 'Text label'], ['ruler', 'Ruler'], ['eraser', 'Eraser']].map(function (t) {
-          return '<button type="button" class="mt-tool" data-mt="tool" data-tool="' + t[0] + '">' + t[1] + '</button>';
+          return '<button type="button" class="mt-tool" data-mt="tool" data-tool="' + t[0] + '" title="' + t[1] + '" aria-label="' + t[1] + '">' + ICON[t[0]] + '</button>';
         }).join('') +
-        '<button type="button" class="mt-tool mt-ph" data-mt="kit">Tokens</button>' +
-        '<div class="mt-kit"><div class="mt-kith mt-ph"><b>Tokens &amp; pen</b><button type="button" data-mt="kit">✕</button></div>' +
+        '<span class="mt-dsep"></span><button type="button" class="mt-tool mt-kitb" data-mt="kit" title="Tokens, Agents and NPCs">' + ICON.tokens + '<span>Tokens</span></button>' +
+        '<span class="mt-dsep"></span><button type="button" class="mt-tool mt-penb" data-mt="pen" title="Pen colour and width" aria-label="Pen colour and width"><i class="mt-cur"></i></button>' +
+        '<button type="button" class="mt-tool" data-mt="undo" title="Undo" aria-label="Undo">' + ICON.undo + '</button><button type="button" class="mt-tool" data-mt="redo" title="Redo" aria-label="Redo">' + ICON.redo + '</button>' +
+        '<div class="mt-kit"><div class="mt-kith"><b>Tokens &amp; pen</b><button type="button" data-mt="kit" aria-label="Close">✕</button></div>' +
         '<span class="mt-lab">Colour</span><div class="mt-sws">' + COLORS.map(function (c, i) { return '<button type="button" class="mt-col" data-mt="col" data-i="' + i + '" style="background:' + c + '" aria-label="Colour ' + (i + 1) + '"></button>'; }).join('') + '</div>' +
         '<span class="mt-lab">Width</span><div class="mt-sws">' + WIDTHS.map(function (w, i) { return '<button type="button" class="mt-wid" data-mt="wid" data-i="' + i + '" aria-label="Width ' + (i + 1) + '"><i style="height:' + [2, 4, 8, 13][i] + 'px"></i></button>'; }).join('') + '</div>' +
         '<span class="mt-lab">Tokens</span><div class="mt-tray">' + Object.keys(TOKENS).map(function (k) {
@@ -439,8 +462,12 @@
     // 2026-12-06: on a phone the Tokens sheet sits outside the tool strip.
     // The strip scrolls sideways, and iPhone Safari can clip a sheet inside
     // it, so it opened unseen ("press Tokens, nothing happens").
-    if (opts.phone) root.appendChild(root.querySelector('.mt-kit'));
+    root.appendChild(root.querySelector('.mt-kit'));
     var b = new Board(stage, { uid: 'h' + Math.random().toString(36).slice(2, 6), editScale: true });
+    var drawBoard = b.draw;
+    b.draw = function () { drawBoard.apply(b, arguments); if (typeof placeSel === 'function') placeSel(); };
+    // A tap on the map closes the ⋯ panel.
+    stage.addEventListener('pointerdown', function () { root.classList.remove('mt-more'); });
     var st = { tool: 'select', col: 0, wid: 1, sel: '', drag: null, undo: [], redo: [], dirty: false, lastWrite: 0, fitted: false, pending: null };
     var unsub = null, unsubM = null, saveT = null, rulerT = null;
 
@@ -552,6 +579,7 @@
     function marks() {
       Array.prototype.forEach.call(root.querySelectorAll('[data-mt="tool"]'), function (x) { x.classList.toggle('on', x.getAttribute('data-tool') === st.tool); });
       Array.prototype.forEach.call(root.querySelectorAll('.mt-col'), function (x, i) { x.classList.toggle('on', i === st.col); });
+      var cur = root.querySelector('.mt-cur'); if (cur) cur.style.background = COLORS[st.col];
       Array.prototype.forEach.call(root.querySelectorAll('.mt-wid'), function (x, i) { x.classList.toggle('on', i === st.wid); });
       var bg = b.doc.bg;
       root.querySelector('.mt-bgctl').hidden = !(bg && bg.url);
@@ -586,6 +614,25 @@
         (it.t === 'token' || it.t === 'img' || it.t === 'rect' || it.t === 'text' ? '<button type="button" data-mt="rot" data-d="-90">⟲ 90°</button><button type="button" data-mt="rot" data-d="90">⟳ 90°</button>' : '') +
         (it.t !== 'agent' && it.t !== 'npc' && it.t !== 'img' ? '<button type="button" data-mt="recol">Use this colour</button>' : '') +
         '<button type="button" data-mt="front">Bring to front</button><button type="button" class="mt-red" data-mt="del">Delete</button>';
+      st.selBox = bb;
+      placeSel();
+    }
+    // The selection's bar floats just above the item (below it near the top),
+    // kept inside the mat; it follows the map as it pans and zooms.
+    function placeSel() {
+      var box = root.querySelector('.mt-sel'), bb = st.selBox;
+      if (!box || box.hidden || !bb || !b.svg.getScreenCTM) return;
+      var m = b.svg.getScreenCTM(), r = root.getBoundingClientRect();
+      if (!m) return;
+      var pt = b.svg.createSVGPoint();
+      pt.x = bb.x + bb.w / 2; pt.y = bb.y; var top = pt.matrixTransform(m);
+      pt.y = bb.y + bb.h; var bot = pt.matrixTransform(m);
+      var w = box.offsetWidth, h = box.offsetHeight, gap = 12;
+      var x = Math.max(8, Math.min(r.width - w - 8, top.x - r.left - w / 2));
+      var y = top.y - r.top - h - gap;
+      if (y < 56) y = bot.y - r.top + gap;
+      y = Math.max(56, Math.min(r.height - h - 70, y));
+      box.style.left = x.toFixed(0) + 'px'; box.style.top = y.toFixed(0) + 'px';
     }
     function bounds(pts) {
       var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
@@ -817,7 +864,7 @@
       else if (a === 'maps') { root.classList.remove('mt-more'); mapsOpen(!mapsOn); }
       else if (a === 'fit') { b.fit(); root.classList.remove('mt-more'); }
       else if (a === 'more') root.classList.toggle('mt-more');
-      else if (a === 'kit') root.classList.toggle('mt-kit-open');
+      else if (a === 'kit' || a === 'pen') { root.classList.toggle('mt-kit-open'); root.classList.remove('mt-more'); }
       else if (a === 'exit') { root.classList.add('mt-nofull'); setTimeout(function () { b.draw(); }, 50); }
       else if (a === 'clear') {
         // 2026-12-06: the map as it was stays in Maps… (kept as it changed);

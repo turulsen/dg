@@ -173,7 +173,7 @@
       .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, function (m, t, alias) {
         // A note that doesn't exist yet looks it (as in Obsidian): a tap makes it.
         var isNew = opts && opts.from && notes().length && !get(resolveLink(t.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'"), opts.from));
-        return '<a class="vn-link' + (isNew ? ' vn-link-new' : '') + '" data-vlink="' + t.replace(/"/g, '&quot;') + '">' + (alias || t.split('#')[0].split('/').pop()) + '</a>';
+        return '<a class="vn-link' + (isNew ? ' vn-link-new' : '') + '" data-vlink="' + t.replace(/"/g, '&quot;') + '">' + (alias || linkLabel(t)) + '</a>';
       })
       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
       .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
@@ -191,6 +191,41 @@
     });
     return out;
   }
+  // [[note#Heading]] reads "note › Heading", [[#Heading]] just "Heading",
+  // [[note#^block]] "note" (2026-12-06), as Obsidian shows them.
+  function linkLabel(t) {
+    var at = t.indexOf('#'), name = (at < 0 ? t : t.slice(0, at)).split('/').pop(), frag = at < 0 ? '' : t.slice(at + 1).split('#').pop();
+    if (/^\^/.test(frag)) frag = '';
+    return name && frag ? name + ' › ' + frag : (name || frag);
+  }
+  // Headings and blocks a [[note#…]] link lands on (2026-12-06): "#A#B" is
+  // heading B under A (the last counts), "#^id" the line ending " ^id".
+  function headKey(t) {
+    return String(t || '').replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2').replace(/\[\[([^\]]+)\]\]/g, '$1')
+      .replace(/[*_`~=\[\]]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function findAnchor(root, frag) {
+    frag = String(frag || '').split('#').filter(Boolean).pop() || '';
+    if (!frag) return null;
+    if (frag.charAt(0) === '^') {
+      var id = frag.slice(1).toLowerCase();
+      return [].filter.call(root.querySelectorAll('[data-vblock]'), function (el) { return el.getAttribute('data-vblock').toLowerCase() === id; })[0] || null;
+    }
+    var want = headKey(frag), hs = [].slice.call(root.querySelectorAll('[data-vhead]'));
+    return hs.filter(function (h) { return h.getAttribute('data-vhead') === want; })[0] ||
+      hs.filter(function (h) { return h.getAttribute('data-vhead').replace(/[^a-z0-9]+/g, '') === want.replace(/[^a-z0-9]+/g, ''); })[0] || null;
+  }
+  function jumpTo(root, frag) {
+    var el = findAnchor(root, frag);
+    if (!el) return false;
+    try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); }
+    el.classList.remove('vn-flash'); void el.offsetWidth; el.classList.add('vn-flash');
+    setTimeout(function () { el.classList.remove('vn-flash'); }, 1800);
+    return true;
+  }
+  // A link to another note's heading: the note opens wherever the caller
+  // opens it, and its editor jumps there on its first draw.
+  var pendingAnchor = null;
   // Render: opts.tasks (ticks are clickable: data-vline is the line number)
   function render(md, opts) {
     opts = opts || {};
@@ -218,7 +253,23 @@
         i = end + 1;
       }
     }
+    var blk = null;
+    function tagBlk() {
+      if (blk && html.length > blk.at) { var k = html.length - 1; html[k] = html[k].replace(/^<(\w+)/, '<$1 data-vblock="' + blk.id + '"'); }
+      blk = null;
+    }
     for (; i < lines.length; i++) {
+      tagBlk();
+      var bm = /(^|\s)\^([A-Za-z0-9-]+)\s*$/.exec(lines[i]);
+      if (bm && !/^```/.test(lines[i])) {
+        // A line that is only "^id" names the block above it (a list, a quote, a table).
+        if (!bm[1] && !lines[i].slice(0, bm.index).trim()) {
+          for (var k = html.length - 1; k >= 0; k--) if (!/^<(div class="vn-gap"|\/)/.test(html[k])) { html[k] = html[k].replace(/^<(\w+)/, '<$1 data-vblock="' + bm[2] + '"'); break; }
+          continue;
+        }
+        lines[i] = lines[i].slice(0, bm.index);
+        blk = { id: bm[2], at: html.length };
+      }
       var l = lines[i], m;
       if (/^```/.test(l)) {
         closeList();
@@ -229,7 +280,7 @@
       }
       if ((m = /^(#{1,6})\s+(.*)$/.exec(l))) {
         closeList(); olLast = 0;
-        html.push('<h' + m[1].length + ' class="vn-h" data-vline="' + i + '">' + inline(m[2], opts) + '</h' + m[1].length + '>');
+        html.push('<h' + m[1].length + ' class="vn-h" data-vline="' + i + '" data-vhead="' + esc(headKey(m[2])) + '">' + inline(m[2], opts) + '</h' + m[1].length + '>');
         continue;
       }
       if (/^\s*(---|\*\*\*|___)\s*$/.test(l)) { closeList(); html.push('<hr class="vn-hr">'); continue; }
@@ -287,6 +338,7 @@
       if (!l.trim()) { html.push('<div class="vn-gap"></div>'); continue; }
       html.push('<p class="vn-p">' + inline(l, opts) + '</p>');
     }
+    tagBlk();
     closeList();
     return html.join('');
   }
@@ -362,6 +414,11 @@
       if (mode === 'edit') body = tbHtml() + '<textarea class="vn-ta" spellcheck="true">' + esc(shown()) + '</textarea>';
       else body = '<div class="vn-body">' + (shown().trim() ? render(shown(), Object.assign({}, opts, { from: path })) : '<p class="vn-empty">' + esc(opts.emptyText || 'Nothing here yet — ✎ Edit to write.') + '</p>') + '</div>';
       host.innerHTML = head + body;
+      if (mode !== 'edit' && pendingAnchor && pendingAnchor.path === path && Date.now() - pendingAnchor.t < 10000) {
+        var pa = pendingAnchor;
+        pendingAnchor = null;
+        requestAnimationFrame(function () { jumpTo(host, pa.frag); });
+      }
       var ta = host.querySelector('.vn-ta');
       if (ta) {
         var grow = function () { if (opts.grow) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 4) + 'px'; } };
@@ -433,11 +490,19 @@
         return;
       }
       var lk = e.target.closest('[data-vlink]');
-      if (lk && opts.onLink) {
+      if (lk) {
+        var target = lk.getAttribute('data-vlink'), to = resolveLink(target, path);
+        var frag = target.indexOf('#') >= 0 ? target.slice(target.indexOf('#') + 1) : '';
+        // [[#Heading]], [[this note#^id]]: jump within this note (2026-12-06).
+        if (to === path) {
+          // In one scene's view the heading may be in another: show the whole note.
+          if (frag && !jumpTo(host, frag) && opts.scene && mode !== 'edit') { opts.scene = null; pendingAnchor = { path: path, frag: frag, t: Date.now() }; draw(); }
+          return;
+        }
+        if (!opts.onLink) return;
+        if (get(to)) { pendingAnchor = frag ? { path: to, frag: frag, t: Date.now() } : null; opts.onLink(to); return; }
         // A link to a note that doesn't exist yet makes it, as Obsidian
         // does (2026-11-02): in the operation's folder, then opens it.
-        var target = lk.getAttribute('data-vlink'), to = resolveLink(target, path);
-        if (get(to)) { opts.onLink(to); return; }
         var made = newLinkPath(target, path), name = made.split('/').pop().replace(/\.md$/i, '');
         // The Handler's layout: the operation's folder (the phase it's in) and its properties.
         var lay = window.dgAcm && window.dgAcm.layout && name.indexOf('/') < 0 && String(target).split('#')[0].indexOf('/') < 0 ? window.dgAcm.layout.forLink(name, path) : null;
@@ -640,7 +705,10 @@
     var w = modal('<div class="vn-mh"><b>' + esc(opts.title || 'Pick a note') + '</b><button type="button" data-vclose>✕</button></div>' +
       '<input class="vn-search" placeholder="Search notes…" type="search">' +
       '<div class="vn-plist"><div class="vn-empty">Loading…</div></div>' +
-      '<div class="vn-new"><input class="vn-newpath" placeholder="New note: Folder/Name" value="' + esc(opts.newPath || '') + '"><button type="button" class="vn-btn p" data-vnew>+ New note</button></div>');
+      '<div class="vn-new"><input class="vn-newpath" placeholder="New note: Folder/Name" value="' + esc(opts.newPath || '') + '"><button type="button" class="vn-btn p" data-vnew>+ New note</button></div>' +
+      // 2026-12-06: an HTML page uploaded from here, straight onto the session.
+      (opts.onUploadHtml ? '<div class="vn-new"><label class="vn-btn">⇪ Upload an HTML page…<input type="file" accept=".html,.htm,text/html" hidden data-vhup></label>' +
+        '<select class="vn-search" data-vhlang style="width:auto"><option value="en">English</option><option value="hu">Magyar</option></select><span class="vn-small" data-vhmsg></span></div>' : ''));
     var q = w.querySelector('.vn-search'), list = w.querySelector('.vn-plist');
     function draw() {
       var term = q.value.trim().toLowerCase();
@@ -657,6 +725,13 @@
       list.innerHTML = html || '<div class="vn-empty">' + (notes().length ? 'Nothing matches.' : 'No notes yet. Set up the iCloud sync (Notes vault) or make a new note below.') + '</div>';
     }
     q.addEventListener('input', draw);
+    var up = w.querySelector('[data-vhup]');
+    if (up) up.addEventListener('change', function () {
+      var f = up.files && up.files[0], msg = w.querySelector('[data-vhmsg]');
+      if (!f) return;
+      msg.textContent = 'Uploading…';
+      opts.onUploadHtml(f, w.querySelector('[data-vhlang]').value).then(function () { w.remove(); }, function (err) { msg.textContent = 'Not uploaded: ' + ((err && err.message) || err); up.value = ''; });
+    });
     load().then(draw, function (e) { list.innerHTML = '<div class="vn-empty">Could not load the vault: ' + esc((e && e.message) || e) + '</div>'; });
     w.addEventListener('click', function (e) {
       var p = e.target.closest('[data-vpath]');
