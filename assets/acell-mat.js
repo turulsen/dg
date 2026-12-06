@@ -660,6 +660,7 @@
       clearTimeout(saveT);
       saveT = setTimeout(function () {
         var d = b.doc, now = Date.now();
+        if (!cellId) { status('Not saved: this session has no Cell. Choose its Cell in the session\'s Edit.'); return; }
         st.lastWrite = now;
         if (!d.map_id) d.map_id = newMapId();
         var out = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: d.items || [], bg: d.bg || null, dots: d.dots || 'black', agents_move: d.agents_move !== false, map_id: d.map_id, updated_at: now };
@@ -681,6 +682,7 @@
       if (!o || !o.map_id || (!(o.items || []).length && !(o.bg && o.bg.url))) return Promise.resolve();
       var toks = (o.items || []).filter(function (x) { return /^(token|img|agent|npc)$/.test(x.t); }).length;
       var rec = { title: o.title || '', scale: o.scale, items: o.items, bg: o.bg, dots: o.dots, n: (o.items || []).length, toks: toks, updated_at: o.updated_at };
+      if (!cellId) return Promise.resolve();
       var ref = savedRef(cellId).doc(o.map_id);
       return signedIn().then(function () { return ref.get(); })
         .then(function (s) { if (!s.exists) rec.created_at = o.updated_at; return ref.set(rec, { merge: true }); })
@@ -1041,7 +1043,12 @@
       drawScale();
       if (!st.fitted) { st.fitted = true; setTimeout(function () { b.fit(); redraw(); }, 0); } else redraw();
     }
-    signedIn().then(function () {
+    // 2026-12-06: a session saved without a Cell (its operation's is used
+    // when it has one) gave "doc() cannot be called with an empty path".
+    if (!cellId) {
+      apply(null);
+      status('This session has no Cell, so there is no mat to open. Choose its Cell in the session\'s Edit.');
+    } else signedIn().then(function () {
       unsub = matRef(cellId).onSnapshot(function (snap) { apply(snap.exists ? snap.data() : null); }, function (e) { status('Could not load the mat: ' + ((e && e.message) || e)); });
       unsubL = libRef().onSnapshot(function (snap) {
         var out = [];
@@ -1080,5 +1087,12 @@
         hidden: !!n.hidden, out: n.init === false, down: n.hp != null && n.hp !== '' && +n.hp <= 0 };
     });
   }
-  window.dgMat = { editor: editor, view: view, tokens: TOKENS, itemSvg: itemSvg, npcsOf: npcsOf, tidyName: tidyName };
+  // The Cell whose mat a session uses: its own, else its operation's.
+  function cellOf(s) {
+    if (!s) return '';
+    if (s.cell_id) return s.cell_id;
+    var op = (window.dgTapes && window.dgTapes.operations ? window.dgTapes.operations() : []).filter(function (o) { return o.operation_id === s.operation_id; })[0];
+    return (op && op.cell_id) || '';
+  }
+  window.dgMat = { editor: editor, view: view, tokens: TOKENS, itemSvg: itemSvg, npcsOf: npcsOf, tidyName: tidyName, cellOf: cellOf };
 })();

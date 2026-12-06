@@ -1299,6 +1299,11 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   `note › Heading`. Tests `test_acell_vault_anchor_links`,
   `test_acell_html_upload_here`.
 
+  v3.32.1: the mat's Cell is `dgMat.cellOf(session)` -- the session's
+  `cell_id`, else its operation's; with neither the editor shows a
+  message and never reads or writes `mats/`. Mat text boxes are 16px on
+  `pointer:coarse` screens (iPhone Safari's zoom on focus).
+
 ## 7. Table Radio (shared music widget)
 
 **What it's for:** keeps every player "tuned in" to whatever the

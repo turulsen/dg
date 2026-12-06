@@ -7908,3 +7908,23 @@ hidden checkbox, and draw the ruler and scale line on open map.
   details when the card is narrow (`.sheet-card-b` flex-basis 240px).
   Test `test_acell_sheet_cards_phone`. `sw.js` `CACHE_NAME` v355.
 
+## The mat in a session with no Cell, and the iPhone zoom (v3.32.1, PR #125)
+
+Phone screenshot, 2026-12-06, in Play on the Mat tab: "Not signed in as
+Handler: Function CollectionReference.doc() cannot be called with an
+empty path", and the mat's bars running off both edges of the screen.
+
+- The session had been saved without a Cell (the New session form lets
+  the Cell be left empty), so the mat asked Firestore for `mats/` + an
+  empty id; the sign-in step's catch labelled every failure "Not signed
+  in". The mat now uses the session's Cell, else its operation's
+  (`dgMat.cellOf`, on the phone and the Play desk, the Agents tray too);
+  with neither it says to choose the Cell in the session's Edit, and
+  never writes. A new session with an operation and no Cell takes the
+  operation's.
+- The bars weren't too wide: iPhone Safari zooms into a text box whose
+  text is under 16px (the map's name, the scale) and stays zoomed. On
+  touch screens the mat's text boxes are 16px.
+
+Test `test_acell_mat_no_cell`. `sw.js` `CACHE_NAME` v356.
+

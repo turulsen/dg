@@ -4976,6 +4976,33 @@ def test_acell_sheet_cards_phone(p):
     record("acell-sheet-phone", "no JS errors (sheet on a phone)", not errs, str(errs))
     page.close()
 
+def test_acell_mat_no_cell(p):
+    """2026-12-06 (phone screenshot): a session saved without a Cell gave the
+    mat "doc() cannot be called with an empty path". It uses its operation's
+    Cell; with neither it says so; a new session with an operation and no
+    Cell takes the operation's. The mat's text boxes are 16px on a phone
+    (iPhone Safari zooms into smaller ones and stays zoomed)."""
+    docs = acell_cell_fixture()
+    docs["sessions/sess_4"] = dict(docs["sessions/sess_4"], cell_id="")
+    page, errs = open_phone(p, docs=docs, mode="play")
+    page.click("#acm-tabs .acm-tab:has-text('Mat')")
+    ok = wait_for_condition(lambda: any(l.get("path") == "mats/cell_osiris" for l in page.evaluate("() => window.__dgFirestoreListeners || []")) or None, timeout_ms=6000)
+    st = page.inner_text(".mt-status") if page.locator(".mt-status").count() else ""
+    record("acell-mat-cell", "no Cell on the session: the mat is its operation's Cell's (no empty-path error)", bool(ok) and "empty path" not in st and "OSIRIS" in page.inner_text("#acm-bar").upper(), f"{ok} {st!r} {page.inner_text('#acm-bar')!r} {page.evaluate('() => dgTapes.operations().length')}")
+    fs = page.evaluate("() => { const e = document.querySelector('.mt-ed .mt-name'); return e ? getComputedStyle(e).fontSize : ''; }")
+    record("acell-mat-cell", "the mat's name box is 16px on a phone (no iPhone zoom)", fs == "16px", fs)
+    record("acell-mat-cell", "no JS errors (mat, no Cell)", not errs, str(errs))
+    page.close()
+    docs = acell_cell_fixture()
+    docs["sessions/sess_4"] = dict(docs["sessions/sess_4"], cell_id="", operation_id="")
+    page, errs = open_phone(p, docs=docs, mode="play")
+    page.click("#acm-tabs .acm-tab:has-text('Mat')")
+    page.wait_for_timeout(1200)
+    st = page.inner_text(".mt-status") if page.locator(".mt-status").count() else ""
+    record("acell-mat-cell", "neither a Cell nor an operation: the mat says so", "has no Cell" in st and "empty path" not in st, st)
+    record("acell-mat-cell", "no JS errors (mat, nothing)", not errs, str(errs))
+    page.close()
+
 def test_acell_handover(p):
     """2026-12-06, Hand over (A-Cell, Handler only): an Agent to another
     player (the sheet, the Agent File and the sheet's own Player line;
@@ -16312,6 +16339,7 @@ def main():
         safe(test_acell_vault_anchor_links, browser, area="acell-vault-anchor")
         safe(test_acell_html_upload_here, browser, area="acell-html-up")
         safe(test_acell_sheet_cards_phone, browser, area="acell-sheet-phone")
+        safe(test_acell_mat_no_cell, browser, area="acell-mat-cell")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")
         safe(test_acell_hear_here, browser, area="acell-hear")

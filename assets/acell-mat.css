@@ -209,3 +209,9 @@
 .mt-dock.mt-phone > .mt-kit, .mt-dock.mt-phone .mt-morep{ position:absolute; left:0; right:0; bottom:60px; top:auto; transform:none; width:auto; max-width:none; max-height:62%; }
 .mt-dock.mt-phone .mt-scale{ bottom:60px; right:8px; }
 .mt-dock.mt-phone .mt-sel{ font-size:11px; }
+/* 2026-12-06: iPhone Safari zooms the page into a text box whose text is
+   under 16px and leaves it zoomed (the mat's bars ran off both edges). */
+@media (pointer:coarse){
+  .mt-ed input, .mt-ed select, .mt-ed textarea{ font-size:16px !important; }
+  .mt-dock.mt-phone .mt-name{ width:120px; }
+}
