@@ -111,6 +111,8 @@ def skip_acell_gate(page):
     # v3.12.0: the classic broadcast desk is folded under the Music tab's
     # control center; the older radio tests drive its controls, so unfold it.
     page.add_init_script("try { if (localStorage.getItem('dg_acell_classic_open') === null) localStorage.setItem('dg_acell_classic_open', '1'); } catch (e) {}")
+    # 2026-12-06: the desk is hidden from the Handler; the tests that drive it unhide it.
+    page.add_init_script("try { if (localStorage.getItem('dg_acell_classic') === null) localStorage.setItem('dg_acell_classic', 'show'); } catch (e) {}")
 
 def route_apps_script_ok(page):
     """A catch-all "**/script.google.com/** always says OK" mock for
@@ -4110,8 +4112,8 @@ def acell_cell_fixture():
         "vault/" + "UGFsZSBMYW50ZXJuL1Nlc3Npb24gNC5tZA": {"path": "Pale Lantern/Session 4.md", "content":
             "# Session 4 — The lighthouse\n\nOpening: the causeway at low tide.\n\n## Scene 3 · The harbour\n\n- [x] Meet [[Ruth Ainsley]]\n\n## Scene 4 · The keeper's log\n\n- [x] Agents reach the lighthouse before high tide\n- [ ] The log's last entry is dated after his death\n> [!danger] Handler only\n> The Keeper is still in the lamp room.\n- [ ] SAN 0/1D4 on the final page\n- [ ] The lamp lights itself `⚡ Whispers`\n\n## Scene 5 · The lamp room\n\n- [ ] \n", "synced": None, "pending": None},
         "evidence/ev_log": {"evidence_id": "ev_log", "title": "Keeper's log", "body": "14 March. Fog again.", "cell_id": "cell_osiris", "operation_id": "", "released": False, "restricted_to": []},
-        "evidence/ev_tide": {"evidence_id": "ev_tide", "title": "Tide chart", "body": "", "cell_id": "cell_osiris", "operation_id": "", "released": True, "restricted_to": []},
-        "evidence/ev_ledger": {"evidence_id": "ev_ledger", "title": "Ainsley's ledger", "body": "", "cell_id": "cell_osiris", "operation_id": "", "released": False, "restricted_to": []},
+        "evidence/ev_tide": {"evidence_id": "ev_tide", "title": "Tide chart", "body": "", "cell_id": "cell_osiris", "operation_id": "op_pl", "released": True, "restricted_to": []},
+        "evidence/ev_ledger": {"evidence_id": "ev_ledger", "title": "Ainsley's ledger", "body": "", "cell_id": "cell_osiris", "operation_id": "op_pl", "released": False, "restricted_to": []},
         "evidence_seen/MARA-KS01_ev_tide": {"agent_code": "MARA-KS01", "evidence_id": "ev_tide", "seen_at": 1},
         "tracks/trk_1": {"track_id": "trk_1", "title": "Tension Rising", "url": "https://example.invalid/t.mp3", "uploaded_at": 1, "duration": 182},
         "tracks/trk_2": {"track_id": "trk_2", "title": "Lighthouse at Dusk", "url": "https://example.invalid/d.mp3", "uploaded_at": 2, "duration": 381},
@@ -4214,10 +4216,13 @@ def test_acell_shell(p):
     record("acell-shell", "Evidence: the session's item, not released yet (ready), and more to load in from the Cell",
            "Keeper's log" in ev and "ready" in ev and "Ainsley's ledger" in ev, ev[:300])
     # 2026-11-18: never another operation's evidence (a new, empty operation showed them all).
-    page.evaluate("""() => { window.__dgFirestoreDocs['evidence/ev_other'] = { evidence_id: 'ev_other', title: 'Other op memo', body: '', cell_id: 'cell_osiris', operation_id: 'op_other', released: false, restricted_to: [] }; }""")
+    page.evaluate("""() => { window.__dgFirestoreDocs['evidence/ev_other'] = { evidence_id: 'ev_other', title: 'Other op memo', body: '', cell_id: 'cell_osiris', operation_id: 'op_other', released: false, restricted_to: [] };
+      window.__dgFirestoreDocs['evidence/ev_old'] = { evidence_id: 'ev_old', title: 'Old case file', body: '', cell_id: '', operation_id: '', released: false, restricted_to: [] }; }""")
     acell_feed_evidence(page)
     page.wait_for_timeout(300)
     record("acell-shell", "...but not another operation's", "Other op memo" not in page.inner_text("[data-pb=evidence]") and "Ainsley's ledger" in page.inner_text("[data-pb=evidence]"), page.inner_text("[data-pb=evidence]")[:300])
+    # 2026-12-06: nor older evidence filed under no operation (and no Cell).
+    record("acell-shell", "...nor older evidence filed under no operation", "Old case file" not in page.inner_text("[data-pb=evidence]"), page.inner_text("[data-pb=evidence]")[:300])
     page.click("[data-pb=evidence] .ac-row[data-ev=ev_ledger] [data-ac=ev]")
     wait_for_condition(lambda: "ev_ledger" in (_sess(page).get("evidence") or []), timeout_ms=4000)
     record("acell-shell", "ticking a suggestion adds it to the session", _sess(page).get("evidence") == ["ev_log", "ev_ledger"], str(_sess(page).get("evidence")))
@@ -4930,6 +4935,30 @@ def test_acell_token_library(p):
     wait_for_condition(lambda: fs_doc(page, "token_library/tl1") is None, timeout_ms=3000)
     record("token-library", "Manage: removed from the library, still on the mat", fs_doc(page, "token_library/tl1") is None and tok().get("lib") == "tl1" and page.locator(".mt-libr").count() == 1, "")
     record("token-library", "no JS errors (token library)", not errs, str(errs))
+    page.close()
+
+def test_acell_tape_edit_reaches_deck(p):
+    """2026-12-06: "I added SoundCloud links but they don't show up on the
+    media player" -- the cue list was the tape's tracks as they were when it
+    went into the deck. A tape changed while in the deck now updates it.
+    And the classic broadcast desk is gone from view."""
+    page, errs = open_acell_shell(p, storage={"dg_acell_classic": "hide"})
+    page.evaluate("() => window.dgAcellTab && window.dgAcellTab('music')")
+    page.wait_for_timeout(400)
+    record("tape-deck", "the classic broadcast desk is hidden", page.evaluate("() => { const d = document.getElementById('ac-classic'); return !!d && d.hidden && getComputedStyle(d).display === 'none'; }"), "")
+    wait_for_condition(lambda: page.evaluate("() => !!(window.dgTapes && window.dgTapes.get && window.dgTapes.get('tape_dread'))"), timeout_ms=5000)
+    if wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'tracks')"), timeout_ms=4000):
+        push_collection(page, "tracks")
+    wait_for_condition(lambda: page.evaluate("() => window.dgAcellMusic.tracks().length") >= 2, timeout_ms=4000)
+    page.evaluate("() => window.dgTapes.insert('tape_dread')")
+    pl = lambda: [c.get("url") for c in ((fs_doc(page, "playlists/" + page.evaluate("() => window.dgAcellMusic.channel()")) or {}).get("playlist") or [])]
+    wait_for_condition(lambda: len(pl()) == 2, timeout_ms=5000)
+    before = pl()
+    page.evaluate("() => { const t = window.dgTapes.get('tape_dread'); return window.dgTapes.update('tape_dread', { tracks: t.tracks.concat([{ kind: 'link', ref: 'https://soundcloud.com/someone/ice-wind', title: 'Ice wind', dur: 0 }]) }); }")
+    wait_for_condition(lambda: len(pl()) == 3, timeout_ms=5000)
+    record("tape-deck", "a SoundCloud link added to the tape in the deck reaches its cue list, after the others",
+           pl()[:2] == before and pl()[-1] == "https://soundcloud.com/someone/ice-wind", str(pl()))
+    record("tape-deck", "no JS errors (tape in the deck)", not errs, str(errs))
     page.close()
 
 def test_acell_mat_previous_maps(p):
@@ -6025,6 +6054,8 @@ def test_acell_mobile_waiting(p):
     wait_for_condition(lambda: "wounded" in page.inner_text("#acm-view"), timeout_ms=5000)
     txt = page.inner_text("#acm-view")
     record("acell-mobile", "Waiting on you: a wounded Agent, but not one at HP 0 (KIA)", "Reyes is wounded" in txt and "Kessler is wounded" not in txt, txt[:300])
+    # 2026-12-06: the session's tape opens for editing in prep, never plays from here.
+    record("acell-mobile", "Waiting on you: the session's tape has Open, not Play", "The session's tape" in txt and page.evaluate("() => { const r = [...document.querySelectorAll('#acm-view .acm-row')].find(e => /The session's tape/.test(e.textContent)); return !!r && /Open/i.test(r.textContent) && !/Play/i.test(r.textContent); }"), txt[:300])
     page.click("[data-acm=w-x][data-k^='agent:TOMA']")
     page.wait_for_timeout(300)
     record("acell-mobile", "…x dismisses a row for this session", "Reyes is wounded" not in page.inner_text("#acm-view"), "")
@@ -16003,6 +16034,7 @@ def main():
         safe(test_acell_combat_mat, browser, area="acell-mat")
         safe(test_acell_token_library, browser, area="token-library")
         safe(test_acell_mat_previous_maps, browser, area="mat-maps")
+        safe(test_acell_tape_edit_reaches_deck, browser, area="tape-deck")
         safe(test_acell_mobile_cells_add, browser, area="acell-mobile")
         safe(test_acell_mobile_mat, browser, area="acell-mobile")
         safe(test_notebook_mat_phone, browser, area="notebook-mat")

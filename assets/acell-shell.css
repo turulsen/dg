@@ -277,6 +277,7 @@ body[data-ac-mode="debrief"] .folder-body{ background:none; padding:0; }
 .ac-upf input{ flex:1 1 140px; font:inherit; font-size:12.5px; padding:6px 8px; }
 .ac-upst{ color:#f2d98a; font-size:12px; margin-top:6px; }
 .ac-classic{ margin-top:8px; }
+.ac-classic[hidden]{ display:none !important; }
 .ac-classic > summary{ cursor:pointer; font-family:'Courier Prime',monospace; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--ac-ink3); padding:8px 0; }
 @media (max-width:980px){ .cc{ grid-template-columns:minmax(0,1fr); } }
 .ac-paperpic{ width:100%; height:100%; }

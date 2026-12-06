@@ -1126,7 +1126,8 @@
         var D = T(), m = M();
         if (s && D && m && !m.state().tape) {
           var list = D.forOperation(s.operation_id).concat(D.forCell(s.cell_id));
-          if (list.length) rows.push(['tape:' + list[0].id, 'No tape in CH ' + m.channel(), list[0].name + ' · ' + D.fmt(D.runtime(list[0])), 'Play']);
+          // 2026-12-06: in prep, open the tape to work on it, not play it.
+          if (list.length) rows.push(['tape:' + list[0].id, 'The session\'s tape', list[0].name + ' · ' + D.fmt(D.runtime(list[0])), 'Open']);
         }
         if (s && !S().notesOf(s).length) rows.push(['desk', 'No notes for this session yet', '', 'Add']);
         // x dismisses a row for this session, until what it says changes.
@@ -1290,12 +1291,12 @@
         var have = {};
         s.evidence.forEach(function (id) { have[id] = 1; });
         // The session's operation's (or, with none, the Cell's): not other operations' (2026-11-18).
-        var cand = items.filter(function (h) { return !have[h.evidence_id] && !h.released && (!s.operation_id || !h.operation_id || h.operation_id === s.operation_id) && (!s.cell_id || h.cell_id === s.cell_id); }).slice(0, 10);
+        var cand = items.filter(function (h) { return !have[h.evidence_id] && !h.released && (!s.operation_id || h.operation_id === s.operation_id) && (!s.cell_id || h.cell_id === s.cell_id); }).slice(0, 10);
         body += (cand.length ? lab('Not released yet · add to the session') + '<div class="acm-card">' + cand.map(function (h) { return '<div class="acm-row"><span class="acm-g"><b>' + esc(h.title || 'Untitled') + '</b></span>' + btn('Add', 'ev-in', 's', 'data-id="' + esc(h.evidence_id) + '"') + '</div>'; }).join('') + '</div>' : '') + btn('New evidence', 'add:ev', 'k w');
       } else {
         var D = T(), list = D ? D.forOperation(s.operation_id).concat(D.forCell(s.cell_id)) : [], deck = M() && M().state().tape;
         body = (list.length ? '<div class="acm-tapes">' + list.map(function (t) {
-          return '<div class="acm-tapec"><button type="button" class="acm-tapebtn" data-acm="tape-open" data-id="' + esc(t.id) + '">' + window.dgAcmCass(t) + '</button><div class="acm-tapecap"><span>' + (deck && deck.id === t.id ? 'IN THE DECK' : '') + '</span>' + btn('Play tape', 'tape-play', 's', 'data-id="' + esc(t.id) + '"') + '</div></div>';
+          return '<div class="acm-tapec"><button type="button" class="acm-tapebtn" data-acm="tape-open" data-id="' + esc(t.id) + '">' + window.dgAcmCass(t) + '</button><div class="acm-tapecap"><span>' + (deck && deck.id === t.id ? 'IN THE DECK' : '') + '</span>' + btn('Edit', 'tape-open', 's', 'data-id="' + esc(t.id) + '"') + '</div></div>';
         }).join('') + '</div>' : '<p class="acm-none">' + (op ? 'No tapes for ' + esc(op.name) + ' yet.' : 'Pick the session\'s operation to use its tapes.') + '</p>') + btn('New tape', 'add:tape', 'k w');
       }
       return {
@@ -1532,7 +1533,7 @@
       if (w === 'ev') go('desk', { seg: 'evidence' });
       else if (w === 'desk') go('desk');
       else if (w.indexOf('agent:') === 0) go('agent', w.slice(6));
-      else if (w.indexOf('tape:') === 0) T().insert(w.slice(5)).then(function () { toast('Playing on CH ' + M().channel() + '.'); });
+      else if (w.indexOf('tape:') === 0) { var tid = w.slice(5); go('music'); setTimeout(function () { if (window.dgAcLibrary) window.dgAcLibrary.openTape(tid); }, 60); }
       return;
     }
     switch (a) {

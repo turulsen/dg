@@ -7789,3 +7789,39 @@ phone the editor now moves the sheet out of the strip, onto the mat's
 own root, and raises it above the stage. A check in
 `test_acell_mobile_mat`. To confirm on the Handler's iPhone.
 `sw.js` `CACHE_NAME` v349.
+
+## Prepping "Lover in the Ice": tape links, the old desk, evidence (v3.30.2, PR #123)
+
+Reported 2026-12-06 while prepping a session on the phone.
+
+- **SoundCloud links added to the tape didn't show up on the player.**
+  A tape's tracks are copied into the deck's cue list when it goes into
+  the deck (`dgTapes.insert`); edits after that never reached it, and
+  the Handler had put the tape in from "Waiting on you" before adding
+  the links. `dgTapes.update` now gives the deck the tape's new track
+  list when that tape is in this channel's deck (what's playing carries
+  on: the next cue is found by its address). Not while the library isn't
+  read yet, so its tracks can't fall out of the deck. Only the dialed
+  channel's deck; a tape in another channel's deck updates when dialed
+  and edited, or put in again. Test `test_acell_tape_edit_reaches_deck`
+  (fails on the old code).
+- **The old media player was still at the bottom of the Music tab.**
+  The classic broadcast desk (`#ac-classic`) is hidden. Its controls
+  stay in the page because the console's engine draws into them; only
+  the tests unhide it (`localStorage dg_acell_classic = 'show'`).
+- **Evidence from other operations was offered again.** This finishes
+  v3.25.0 ("A session in a new operation offered other operations'
+  evidence", above): that fix left out items filed under a different
+  operation but kept those filed under none, and older evidence is
+  usually filed under no operation (and often no Cell), so it still came
+  up for a new operation. With an operation picked, only that
+  operation's evidence is suggested now, on the desktop's Session prep,
+  the phone's prep Evidence and Play's Release evidence; the rest is
+  under All evidence. Check in `test_acell_shell`.
+- **A tape in prep only had Play.** "Waiting on you" listed "No tape in
+  CH n" with Play, and the session's tapes on the phone had Play tape.
+  In prep they now open the tape on the Music tab to work on it
+  ("The session's tape" … Open; Edit). Check in
+  `test_acell_mobile_waiting`.
+
+`sw.js` `CACHE_NAME` v350.

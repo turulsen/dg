@@ -299,8 +299,15 @@
   ['dg-acell-music', 'dg-sessions', 'dg-acell-roster', 'dg-tapes'].forEach(function (ev) { document.addEventListener(ev, soon); });
 
   // The classic desk, folded or not, as this device left it.
+  // 2026-12-06: gone from view ("the old media player is still there at the
+  // bottom; that should be gone now"). Its controls stay in the page because
+  // the engine behind this console draws into them; only the automated
+  // tests unhide it (localStorage dg_acell_classic = 'show').
   var classic = document.getElementById('ac-classic');
   if (classic) {
+    var showClassic = false;
+    try { showClassic = localStorage.getItem('dg_acell_classic') === 'show'; } catch (e) { /* hidden */ }
+    classic.hidden = !showClassic;
     try { classic.open = localStorage.getItem('dg_acell_classic_open') === '1'; } catch (e) { /* folded */ }
     classic.addEventListener('toggle', function () { try { localStorage.setItem('dg_acell_classic_open', classic.open ? '1' : '0'); } catch (e) { /* this time only */ } });
   }

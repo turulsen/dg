@@ -78,7 +78,23 @@
     var n = list().length;
     return write(id, Object.assign({ name: 'New tape', color: COLORS[n % COLORS.length], tracks: [], loops: [], pads: [], created_at: Date.now() }, fields || {}));
   }
-  function update(id, patch) { return write(id, Object.assign({}, patch)); }
+  // 2026-12-06: "I added SoundCloud links but they don't show up on the
+  // media player." The cue list is the tape's tracks as they were when it
+  // went into the deck; a tape changed while it's in this channel's deck
+  // now gives the deck its new track list (what's playing carries on).
+  function update(id, patch) {
+    var p = write(id, Object.assign({}, patch));
+    if (patch.tracks || patch.name || patch.color) refreshDeck(id);
+    return p;
+  }
+  function refreshDeck(id) {
+    var m = M(), d = m && m.state().tape, t = get(id);
+    if (!m || !d || d.id !== id || !t) return;
+    // Not while the library isn't read yet: its tracks would have no
+    // address and fall out of the deck.
+    if ((t.tracks || []).some(function (x) { return !urlOf(x); })) return;
+    m.setTape({ id: t.id, name: t.name, color: t.color }, cuesOf(t));
+  }
   function remove(id) {
     delete byId[id];
     emit();
@@ -93,6 +109,7 @@
   /* ── In the deck ── */
   function M() { return window.dgAcellMusic; }
   function inDeck() { var m = M(); var t = m && m.state().tape; return t && t.id ? (get(t.id) || t) : null; }
+  function cuesOf(t) { return (t.tracks || []).map(function (x) { return { url: urlOf(x), title: x.title, kind: x.kind === 'track' ? 'audio' : '', dur: +x.dur || 0 }; }).filter(function (c) { return c.url; }); }
   function urlOf(x) { if (x.kind === 'track') { var t = (M().tracks() || []).filter(function (y) { return y.track_id === x.ref; })[0]; return t ? t.url : ''; } return x.ref; }
   // Puts the tape into the dialed channel: its tracks become the cue list
   // (auto-advance on, round to the first), track 1 plays, its loops come
@@ -100,7 +117,7 @@
   function insert(id) {
     var t = get(id), m = M();
     if (!t || !m) return Promise.reject(new Error('No such tape.'));
-    var cues = t.tracks.map(function (x) { return { url: urlOf(x), title: x.title, kind: x.kind === 'track' ? 'audio' : '', dur: +x.dur || 0 }; }).filter(function (c) { return c.url; });
+    var cues = cuesOf(t);
     m.setTape({ id: t.id, name: t.name, color: t.color }, cues);
     m.autoAdvance(true);
     var want = {}; t.loops.forEach(function (l) { want[l] = true; });
