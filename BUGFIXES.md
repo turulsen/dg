@@ -7775,3 +7775,17 @@ Cell's maps newest first with a small picture, opens one onto the mat,
 renames or deletes it. Undo is map-aware: the snapshot carries the map
 id, name, scale and dots. Test `test_acell_mat_previous_maps`. Deploy:
 `firestore:rules` (the new `saved` rule). `sw.js` `CACHE_NAME` v348.
+
+## Tokens did nothing on the phone mat (v3.30.1, PR #122)
+
+Reported 2026-12-06: "If I'm in Play, in a session, on Mat, and on the
+bottom bar press Tokens, nothing happens." Not reproduced in Chromium's
+phone emulation, where the sheet opens; the likely cause is iPhone
+Safari only. The sheet (`.mt-kit`) was a child of the tool strip
+(`.mt-tools`), which scrolls sideways (`overflow-x:auto`,
+`-webkit-overflow-scrolling:touch`); Safari can clip an absolutely
+placed descendant to such a scroller, so the sheet opened unseen. On a
+phone the editor now moves the sheet out of the strip, onto the mat's
+own root, and raises it above the stage. A check in
+`test_acell_mobile_mat`. To confirm on the Handler's iPhone.
+`sw.js` `CACHE_NAME` v349.

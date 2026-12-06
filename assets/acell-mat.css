@@ -83,7 +83,7 @@
 .mt-phone .mt-tools{ order:2; width:auto; flex:none; flex-direction:row; overflow-x:auto; overflow-y:hidden; border-right:0; border-top:1px solid #6b5a3a; padding:5px 6px; gap:4px; -webkit-overflow-scrolling:touch; }
 .mt-phone .mt-tools > .mt-lab{ display:none; }
 .mt-phone .mt-tools .mt-tool{ flex:none; white-space:nowrap; padding:7px 9px; }
-.mt-phone .mt-kit{ display:none; position:absolute; left:0; right:0; bottom:44px; z-index:3; background:#2a1c10; border-top:2px solid #b8a878; padding:8px; max-height:60%; overflow:auto; flex-direction:column; gap:5px; }
+.mt-phone .mt-kit{ display:none; position:absolute; left:0; right:0; bottom:44px; z-index:6; background:#2a1c10; border-top:2px solid #b8a878; padding:8px; max-height:60%; overflow:auto; flex-direction:column; gap:5px; }
 .mt-phone.mt-kit-open .mt-kit{ display:flex; }
 .mt-kith{ display:flex; justify-content:space-between; align-items:center; }
 .mt-kith b{ font-family:'Special Elite',monospace; font-weight:400; color:#f2d98a; font-size:15px; }

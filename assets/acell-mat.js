@@ -436,6 +436,10 @@
       '</div><div class="mt-stage"></div></div>' +
       '<div class="mt-sel" hidden></div><div class="mt-ask" hidden></div><div class="mt-maps" hidden></div></div>';
     var root = host.firstChild, stage = root.querySelector('.mt-stage');
+    // 2026-12-06: on a phone the Tokens sheet sits outside the tool strip.
+    // The strip scrolls sideways, and iPhone Safari can clip a sheet inside
+    // it, so it opened unseen ("press Tokens, nothing happens").
+    if (opts.phone) root.appendChild(root.querySelector('.mt-kit'));
     var b = new Board(stage, { uid: 'h' + Math.random().toString(36).slice(2, 6), editScale: true });
     var st = { tool: 'select', col: 0, wid: 1, sel: '', drag: null, undo: [], redo: [], dirty: false, lastWrite: 0, fitted: false, pending: null };
     var unsub = null, unsubM = null, saveT = null, rulerT = null;
