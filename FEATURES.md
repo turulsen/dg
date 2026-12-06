@@ -1299,6 +1299,28 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   `note › Heading`. Tests `test_acell_vault_anchor_links`,
   `test_acell_html_upload_here`.
 
+  v3.32.1: the mat's Cell is `dgMat.cellOf(session)` -- the session's
+  `cell_id`, else its operation's; with neither the editor shows a
+  message and never reads or writes `mats/`. Mat text boxes are 16px on
+  `pointer:coarse` screens (iPhone Safari's zoom on focus).
+
+  v3.33.0 (the Handler's mock-up, option A): the drawn `TOKENS` are no
+  longer offered (kept only so `tok:` items already on a map still draw).
+  The dock's pen square opens `.mt-penp` (colour, width; `mt-pen-open`,
+  closed by a tap on the map); Tokens opens `.mt-kit` with three
+  `.mt-ks` parts, Agents, NPCs, Your tokens (on a phone, tabs: the
+  editor's `data-kt`). The library has groups: `token_library/{id}.group`,
+  chips (All, each group with its count, Ungrouped, + Group; a group made
+  with + Group lives in the editor until a token is put in it), Upload
+  into, and a group drop-down per token in Manage. ◫ beside an Agent or
+  NPC opens `.mt-look`: one of the library's tokens becomes their look,
+  `mats/{cell}.looks['ag:CODE' | 'npc:name'] = url`, kept with the Cell
+  (not the map, so Clear and Maps… keep it). `Board.draw` applies it
+  (`withLook`), so the Agents' view shows it too; the token art is drawn
+  in a thin ring of the side's colour. Panels sit above the selection's
+  bar. Test `test_acell_mat_tokens_panel`; the mat tests now place
+  library tokens (`_mt_seed_lib`).
+
 ## 7. Table Radio (shared music widget)
 
 **What it's for:** keeps every player "tuned in" to whatever the

@@ -908,6 +908,8 @@
             e.preventDefault();
             var h = f.getAttribute('data-how'), name = f.elements['name'].value.trim() || 'Untitled session';
             var fields = { name: name, date: f.date.value, cell_id: newVal(f.cell), operation_id: newVal(f.op), phase: f.phase && f.phase.value !== '__new' ? f.phase.value : '' };
+            // 2026-12-06: a session with an operation but no Cell takes the operation's (the mat had no Cell to open).
+            if (!fields.cell_id && fields.operation_id) { var fop = opById(fields.operation_id); if (fop && fop.cell_id) fields.cell_id = fop.cell_id; }
             var src = h === 'copy' ? S().get(f.from.value) : null;
             if (src) ['evidence', 'npcs', 'pads', 'tracks'].forEach(function (k) { fields[k] = JSON.parse(JSON.stringify(src[k] || [])); });
             f.querySelector('button.k').disabled = true;

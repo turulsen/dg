@@ -194,7 +194,7 @@
      seen live in the Agents' notebooks. Mounted once per desk build. ── */
   function matMembers() {
     var s = A.session(), R = window.dgAcellRoster;
-    return (s ? A.members(s.cell_id) : []).map(function (a) {
+    return (s ? A.members(window.dgMat.cellOf(s)) : []).map(function (a) {
       var brief = (R && R.briefs && R.briefs()[a.code]) || {};
       var url = (window.dgMainPhoto ? window.dgMainPhoto(brief) : '') || brief.face_plate_url || '';
       return { code: a.code, name: a.name, photo: /^(https?:|data:)/.test(url) ? url : '' };
@@ -203,10 +203,11 @@
   function drawMat(s) {
     var host = panel.querySelector('[data-ob="mat"]');
     if (!host || !window.dgMat) { if (st.mat) { st.mat.destroy(); st.mat = null; } return; }
-    if (st.mat && st.matHost === host && st.matCell === s.cell_id) { st.mat.refreshAgents(); return; }
+    var cid = window.dgMat.cellOf(s);
+    if (st.mat && st.matHost === host && st.matCell === cid) { st.mat.refreshAgents(); return; }
     if (st.mat) st.mat.destroy();
-    st.matHost = host; st.matCell = s.cell_id;
-    st.mat = window.dgMat.editor(host, { cellId: s.cell_id, members: matMembers, npcs: function () { return window.dgMat.npcsOf(A.session()); } });
+    st.matHost = host; st.matCell = cid;
+    st.mat = window.dgMat.editor(host, { cellId: cid, members: matMembers, npcs: function () { return window.dgMat.npcsOf(A.session()); } });
   }
 
   /* ── Initiative: the phone's post-its on the desk (2026-11-02, replacing

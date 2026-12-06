@@ -4700,14 +4700,16 @@ def test_acell_mobile_mat(p):
     record("acell-mobile", "⋯ shows the rest (Fit, Clear, the photo, the name)", page.is_visible(".mt-bar [data-mt=clear]") and page.is_visible(".mt-bar .mt-name"), "")
     page.click(".mt-bar [data-mt=more]")
     page.click(".mt-tools [data-mt=kit]")
-    record("acell-mobile", "Tokens opens the tokens, Agents, colour and width as a sheet", page.is_visible(".mt-kit .mt-tok[data-tool='tok:crate']") and page.is_visible(".mt-kit .mt-agents"), "")
+    record("acell-mobile", "Tokens opens a sheet: Agents first, tabs for NPCs and Tokens", page.is_visible(".mt-kit .mt-agents") and page.is_visible(".mt-kit .mt-ktabs [data-k=lib]") and not page.is_visible(".mt-kit .mt-lib"), "")
+    _mt_seed_lib(page)
+    page.click(".mt-kit .mt-ktabs [data-k=lib]")
     # 2026-12-06: outside the sideways-scrolling tool strip, which iPhone Safari can clip it to.
     record("acell-mobile", "the Tokens sheet is not inside the scrolling tool strip", page.evaluate("() => !document.querySelector('.mt-tools .mt-kit') && !!document.querySelector('.mt-ed > .mt-kit')"), "")
-    page.click(".mt-kit .mt-tok[data-tool='tok:crate']")
+    page.click(".mt-kit .mt-lt[data-tool='lib:tl3']")
     box = page.locator(".mt-stage").bounding_box()
     page.mouse.click(box["x"] + box["width"] * .5, box["y"] + 40)
-    wait_for_condition(lambda: any(i.get("tok") == "crate" for i in (fs_doc(page, "mats/cell_osiris") or {}).get("items") or []), timeout_ms=4000)
-    record("acell-mobile", "a token is placed with two taps, the sheet still open for the next", any(i.get("tok") == "crate" for i in (fs_doc(page, "mats/cell_osiris") or {}).get("items") or []) and page.is_visible(".mt-kit"), "")
+    wait_for_condition(lambda: any(i.get("lib") == "tl3" for i in (fs_doc(page, "mats/cell_osiris") or {}).get("items") or []), timeout_ms=4000)
+    record("acell-mobile", "a token is placed with two taps, the sheet still open for the next", any(i.get("lib") == "tl3" for i in (fs_doc(page, "mats/cell_osiris") or {}).get("items") or []) and page.is_visible(".mt-kit"), "")
     page.click(".mt-kit .mt-kith [data-mt=kit]")
     w0 = page.evaluate("() => +document.querySelector('.acm-mat .mt-svg').getAttribute('viewBox').split(' ')[2]")
     _pinch(page, ".acm-mat .mt-svg", 80)
@@ -4764,8 +4766,22 @@ def _mt_more(page):
     page.evaluate("() => document.querySelectorAll('.mt-ed').forEach(e => e.classList.add('mt-more'))")
 
 def _mt_kit(page):
-    """The mat's Tokens panel (the floating dock): tokens, the library, Agents, NPCs, colour and width."""
+    """The mat's Tokens panel (the floating dock): Agents, NPCs and the Handler's own tokens."""
     page.evaluate("() => document.querySelectorAll('.mt-ed').forEach(e => e.classList.add('mt-kit-open'))")
+
+MT_IMG = "data:image/svg+xml;utf8," + "%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect x='14' y='4' width='12' height='32' fill='navy'/%3E%3C/svg%3E"
+MT_LIB = [{"id": "tl1", "name": "Sedan Police", "url": MT_IMG, "path": "tokens/tl1.png", "sw": 4, "sh": 4, "created_at": 1, "group": "Vehicles"},
+          {"id": "tl2", "name": "Van White", "url": MT_IMG, "path": "tokens/tl2.png", "sw": 5, "sh": 5, "created_at": 2, "group": "Vehicles"},
+          {"id": "tl3", "name": "Hound", "url": MT_IMG, "path": "tokens/tl3.png", "sw": 1, "sh": 1, "created_at": 3}]
+
+def _mt_seed_lib(page, lib=None):
+    """2026-12-06: the drawn tokens are gone; the tests place the Handler's own (token_library)."""
+    lib = MT_LIB if lib is None else lib
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'token_library')"), timeout_ms=5000)
+    for d in lib:
+        page.evaluate("(a) => { window.__dgFirestoreDocs['token_library/' + a.id] = Object.assign({}, a); delete window.__dgFirestoreDocs['token_library/' + a.id].id; }", d)
+    push_firestore_snapshot(page, "token_library", [], lib)
+    page.wait_for_timeout(150)
 
 def test_acell_combat_mat(p):
     """2026-11-17, the combat mat on the Play desk (assets/acell-mat.js):
@@ -4793,14 +4809,15 @@ def test_acell_combat_mat(p):
     page.mouse.up()
     page.click(".mt-tool[data-tool=rect]")
     page.mouse.move(*at(.1, .5)); page.mouse.down(); page.mouse.move(*at(.3, .75), steps=5); page.mouse.up()
+    _mt_seed_lib(page)
     _mt_kit(page)
-    page.click(".mt-tok[data-tool='tok:sedan']"); page.mouse.click(*at(.5, .2))
+    page.click(".mt-lt[data-tool='lib:tl1']"); page.mouse.click(*at(.5, .2))
     _mt_kit(page)
     page.click(".mt-ag >> nth=0"); page.mouse.click(*at(.8, .25))
-    wait_for_condition(lambda: kinds() == ["path", "rect", "token", "agent"], timeout_ms=4000)
+    wait_for_condition(lambda: kinds() == ["path", "rect", "img", "agent"], timeout_ms=4000)
     it = mat().get("items") or []
-    record("acell-mat", "marker, rectangle, a token and an Agent go on the Cell's mat (mats/{cell})", kinds() == ["path", "rect", "token", "agent"], str(kinds()))
-    record("acell-mat", "a sedan is placed at its real size (2 x 4.5 m at 1 dot = 1 m)", it[2].get("tok") == "sedan" and it[2].get("w") == 2 and it[2].get("h") == 4.5, str(it[2]))
+    record("acell-mat", "marker, rectangle, a token and an Agent go on the Cell's mat (mats/{cell})", kinds() == ["path", "rect", "img", "agent"], str(kinds()))
+    record("acell-mat", "a token is placed at its size (4 squares of 1.5 m = 6 dots at 1 dot = 1 m)", it[2].get("lib") == "tl1" and it[2].get("w") == 6 and it[2].get("h") == 6, str(it[2]))
     record("acell-mat", "an Agent's token carries their code and name", it[3].get("code") == "MARA-KS01" and "Mara" in it[3].get("name", ""), str(it[3]))
     # The scale, bottom right.
     page.fill(".mt-scale input[data-mt=scale]", "2")
@@ -4818,8 +4835,8 @@ def test_acell_combat_mat(p):
     wait_for_condition(lambda: mat().get("ruler") is None, timeout_ms=3000)
     record("acell-mat", "...and cleared when let go", mat().get("ruler") is None, str(mat().get("ruler")))
     page.click(".mt-tools [data-mt=undo]")
-    wait_for_condition(lambda: kinds() == ["path", "rect", "token"], timeout_ms=3000)
-    record("acell-mat", "Undo takes the last thing back off", kinds() == ["path", "rect", "token"], str(kinds()))
+    wait_for_condition(lambda: kinds() == ["path", "rect", "img"], timeout_ms=3000)
+    record("acell-mat", "Undo takes the last thing back off", kinds() == ["path", "rect", "img"], str(kinds()))
     page.click(".mt-bar .mt-shown")
     wait_for_condition(lambda: mat().get("shown") is True, timeout_ms=3000)
     record("acell-mat", "Shown to the Agents", mat().get("shown") is True, "")
@@ -4974,6 +4991,109 @@ def test_acell_sheet_cards_phone(p):
       return { body: Math.round(b.width), card: Math.round(cr.width), below: a.top >= b.bottom - 1 }; }""")
     record("acell-sheet-phone", "a card's details take its width; Hand over and Delete sit below them", g["below"] and g["body"] >= g["card"] - 40, str(g))
     record("acell-sheet-phone", "no JS errors (sheet on a phone)", not errs, str(errs))
+    page.close()
+
+def test_acell_mat_no_cell(p):
+    """2026-12-06 (phone screenshot): a session saved without a Cell gave the
+    mat "doc() cannot be called with an empty path". It uses its operation's
+    Cell; with neither it says so; a new session with an operation and no
+    Cell takes the operation's. The mat's text boxes are 16px on a phone
+    (iPhone Safari zooms into smaller ones and stays zoomed)."""
+    docs = acell_cell_fixture()
+    docs["sessions/sess_4"] = dict(docs["sessions/sess_4"], cell_id="")
+    page, errs = open_phone(p, docs=docs, mode="play")
+    page.click("#acm-tabs .acm-tab:has-text('Mat')")
+    ok = wait_for_condition(lambda: any(l.get("path") == "mats/cell_osiris" for l in page.evaluate("() => window.__dgFirestoreListeners || []")) or None, timeout_ms=6000)
+    st = page.inner_text(".mt-status") if page.locator(".mt-status").count() else ""
+    record("acell-mat-cell", "no Cell on the session: the mat is its operation's Cell's (no empty-path error)", bool(ok) and "empty path" not in st and "OSIRIS" in page.inner_text("#acm-bar").upper(), f"{ok} {st!r} {page.inner_text('#acm-bar')!r} {page.evaluate('() => dgTapes.operations().length')}")
+    fs = page.evaluate("() => { const e = document.querySelector('.mt-ed .mt-name'); return e ? getComputedStyle(e).fontSize : ''; }")
+    record("acell-mat-cell", "the mat's name box is 16px on a phone (no iPhone zoom)", fs == "16px", fs)
+    record("acell-mat-cell", "no JS errors (mat, no Cell)", not errs, str(errs))
+    page.close()
+    docs = acell_cell_fixture()
+    docs["sessions/sess_4"] = dict(docs["sessions/sess_4"], cell_id="", operation_id="")
+    page, errs = open_phone(p, docs=docs, mode="play")
+    page.click("#acm-tabs .acm-tab:has-text('Mat')")
+    page.wait_for_timeout(1200)
+    st = page.inner_text(".mt-status") if page.locator(".mt-status").count() else ""
+    record("acell-mat-cell", "neither a Cell nor an operation: the mat says so", "has no Cell" in st and "empty path" not in st, st)
+    record("acell-mat-cell", "no JS errors (mat, nothing)", not errs, str(errs))
+    page.close()
+
+def test_acell_mat_tokens_panel(p):
+    """2026-12-06, the Handler's mock-up (A): the drawn tokens are gone; the
+    pen's colour and width are a pop-up on the dock's pen square; the Tokens
+    panel is Agents, NPCs, then the Handler's own tokens with groups (chips,
+    + Group, upload into one, Manage moves one); an Agent or NPC can take one
+    of those tokens as their look on the mat (mats/{cell}.looks), which the
+    Agents' view shows too."""
+    page, errs = open_acell_shell(p, width=1440, height=1000)
+    page.click("#ac-modes [data-mode=play]")
+    page.wait_for_selector(".pd-o[data-o=notebook]", timeout=6000)
+    page.click("#ac-tools [data-tool=arrange]")
+    page.click(".pd-drawer [data-pd=preset][data-n=Combat]")
+    page.click("#ac-tools [data-tool=arrange]")
+    page.wait_for_selector(".pd-o[data-o=mat] .mt-svg", timeout=5000)
+    wait_for_condition(lambda: any(l.get("path") == "mats/cell_osiris" for l in page.evaluate("() => window.__dgFirestoreListeners || []")) or None, timeout_ms=6000)
+    push_firestore_doc_snapshot(page, "mats/cell_osiris", True, {"title": "", "scale": 1, "shown": True, "items": []})
+    _mt_seed_lib(page)
+    record("mat-tokens", "the drawn tokens are gone", page.locator(".mt-tok, [data-tool^='tok:']").count() == 0, "")
+    page.click(".mt-tools [data-mt=pen]")
+    record("mat-tokens", "the dock's pen square opens colour and width on their own; Tokens stays shut",
+           page.is_visible(".mt-penp .mt-col") and page.is_visible(".mt-penp .mt-wid") and not page.is_visible(".mt-ed > .mt-kit") and page.locator(".mt-kit .mt-col").count() == 0, "")
+    page.click(".mt-penp .mt-col[data-i='1']")
+    stage = page.locator(".mt-stage").bounding_box()
+    page.mouse.click(stage["x"] + stage["width"] * .6, stage["y"] + stage["height"] * .5)
+    record("mat-tokens", "a tap on the map closes the pen pop-up", not page.is_visible(".mt-penp"), "")
+    page.click(".mt-tools [data-mt=kit]")
+    order = page.eval_on_selector_all(".mt-ed > .mt-kit .mt-ks", "els => els.map(e => e.getAttribute('data-k'))")
+    record("mat-tokens", "the Tokens panel: Agents, NPCs, your tokens, in that order", order == ["ag", "npc", "lib"], str(order))
+    chips = page.eval_on_selector_all(".mt-kit .mt-chips button", "els => els.map(e => e.textContent.trim())")
+    record("mat-tokens", "group chips: All, each group with its count, Ungrouped, + Group", chips == ["All", "Vehicles 2", "Ungrouped 1", "+ Group"], str(chips))
+    page.click(".mt-kit .mt-chips button:has-text('Vehicles')")
+    record("mat-tokens", "a chip shows just that group", page.eval_on_selector_all(".mt-kit .mt-lib .mt-lt", "els => els.map(e => e.getAttribute('data-tool'))") == ["lib:tl1", "lib:tl2"], "")
+    page.click(".mt-kit .mt-chips button:has-text('All')")
+    page.click(".mt-kit [data-mt=libman]")
+    page.select_option(".mt-libr[data-lib=tl3] [data-mt=libgroup]", "Vehicles")
+    wait_for_condition(lambda: (fs_doc(page, "token_library/tl3") or {}).get("group") == "Vehicles", timeout_ms=3000)
+    record("mat-tokens", "Manage puts a token in a group (saved in the library)", (fs_doc(page, "token_library/tl3") or {}).get("group") == "Vehicles", str(fs_doc(page, "token_library/tl3")))
+    page.select_option(".mt-libr[data-lib=tl3] [data-mt=libgroup]", "")
+    page.click(".mt-kit [data-mt=libman]")
+    page.once("dialog", lambda d: d.accept("Creatures"))
+    page.click(".mt-kit [data-mt=libnewgrp]")
+    page.wait_for_timeout(200)
+    record("mat-tokens", "+ Group makes a group, chosen, and uploads go into it", page.locator(".mt-kit .mt-chips button.on:has-text('Creatures')").count() == 1 and page.input_value(".mt-kit [data-mt=libgrp]") == "Creatures", page.inner_text(".mt-kit .mt-chips"))
+    # A token as an Agent's look.
+    page.click(".mt-kit .mt-agw:first-child [data-mt=look]")
+    page.wait_for_selector(".mt-look .mt-lt[data-id=tl3]", timeout=3000)
+    page.click(".mt-look .mt-lt[data-id=tl3]")
+    wait_for_condition(lambda: ((fs_doc(page, "mats/cell_osiris") or {}).get("looks") or {}).get("ag:MARA-KS01") == MT_IMG, timeout_ms=4000)
+    record("mat-tokens", "◫ on an Agent gives them a token (mats/{cell}.looks)", ((fs_doc(page, "mats/cell_osiris") or {}).get("looks") or {}).get("ag:MARA-KS01") == MT_IMG and page.locator(".mt-kit .mt-agw:first-child .mt-lkimg").count() == 1, str((fs_doc(page, "mats/cell_osiris") or {}).get("looks")))
+    _mt_kit(page)
+    page.click(".mt-kit .mt-agw:first-child .mt-ag")
+    page.mouse.click(stage["x"] + stage["width"] * .7, stage["y"] + stage["height"] * .3)
+    wait_for_condition(lambda: page.locator(".mt-svg .mt-agent.mt-looked image").count() == 1, timeout_ms=3000)
+    record("mat-tokens", "on the mat the Agent shows the token art", page.locator(".mt-svg .mt-agent.mt-looked image").count() == 1, "")
+    m = fs_doc(page, "mats/cell_osiris") or {}
+    page.evaluate("() => { const h = document.createElement('div'); h.id = 'pv'; h.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px'; document.body.appendChild(h); window.__pv = window.dgMat.view(h, { cellId: 'cell_osiris', code: 'MARA-KS01' }); }")
+    page.wait_for_timeout(300)
+    push_firestore_doc_snapshot(page, "mats/cell_osiris", True, m)
+    page.wait_for_timeout(400)
+    record("mat-tokens", "the Agents' view shows the same art", page.locator("#pv .mt-agent.mt-looked image").count() == 1, "")
+    page.evaluate("() => { window.__pv && window.__pv.destroy && window.__pv.destroy(); document.getElementById('pv').remove(); }")
+    _mt_kit(page)
+    page.click(".mt-kit .mt-agw:first-child [data-mt=look]")
+    page.click(".mt-look [data-mt=lookdel]")
+    wait_for_condition(lambda: "ag:MARA-KS01" not in ((fs_doc(page, "mats/cell_osiris") or {}).get("looks") or {}), timeout_ms=3000)
+    record("mat-tokens", "Take it off gives the photo back", page.locator(".mt-svg .mt-agent.mt-looked").count() == 0, "")
+    _mt_kit(page)
+    npc = page.locator(".mt-kit .mt-npcw [data-mt=look]")
+    if npc.count():
+        npc.first.click()
+        page.click(".mt-look .mt-lt[data-id=tl3]")
+        wait_for_condition(lambda: any(k.startswith("npc:") for k in ((fs_doc(page, "mats/cell_osiris") or {}).get("looks") or {})), timeout_ms=3000)
+    record("mat-tokens", "◫ on an NPC gives it a token too", any(k.startswith("npc:") for k in ((fs_doc(page, "mats/cell_osiris") or {}).get("looks") or {})), str((fs_doc(page, "mats/cell_osiris") or {}).get("looks")))
+    record("mat-tokens", "no JS errors (tokens panel)", not errs, str(errs))
     page.close()
 
 def test_acell_handover(p):
@@ -5160,9 +5280,10 @@ def test_acell_mat_previous_maps(p):
     mat = lambda: fs_doc(page, "mats/cell_osiris") or {}
     saved = lambda mid: fs_doc(page, "mats/cell_osiris/saved/" + mid) if mid else None
     box = page.locator(".mt-stage").bounding_box()
+    _mt_seed_lib(page)
     def place(tok, fx):
         _mt_kit(page)
-        page.click(f".mt-tok[data-tool='tok:{tok}']")
+        page.click(f".mt-lt[data-tool='lib:{ {'sedan': 'tl1', 'van': 'tl2'}[tok] }']")
         page.mouse.click(box["x"] + box["width"] * fx, box["y"] + box["height"] * .5)
     page.fill(".mt-name", "Ferry car deck")
     place("sedan", .4)
@@ -5194,10 +5315,10 @@ def test_acell_mat_previous_maps(p):
     wait_for_condition(lambda: mat().get("map_id") == first, timeout_ms=4000)
     m = mat()
     record("mat-maps", "Open puts the older map back on the mat, its name and tokens too",
-           m.get("title") == "Ferry car deck" and [i.get("tok") for i in m.get("items") or []] == ["sedan"] and page.locator(".mt-maps").is_hidden(), str({k: m.get(k) for k in ("title", "map_id")}))
+           m.get("title") == "Ferry car deck" and [i.get("lib") for i in m.get("items") or []] == ["tl1"] and page.locator(".mt-maps").is_hidden(), str({k: m.get(k) for k in ("title", "map_id")}))
     page.click(".mt-tools [data-mt=undo]")
     wait_for_condition(lambda: mat().get("map_id") == second, timeout_ms=4000)
-    record("mat-maps", "Undo brings back the map that was on before", [i.get("tok") for i in mat().get("items") or []] == ["van"], str(mat().get("items")))
+    record("mat-maps", "Undo brings back the map that was on before", [i.get("lib") for i in mat().get("items") or []] == ["tl2"], str(mat().get("items")))
     record("mat-maps", "no JS errors (previous maps)", not errs, str(errs))
     page.close()
 
@@ -16201,7 +16322,7 @@ def main():
             try:
                 return fn(*args)
             except Exception as e:
-                record(area, f"{fn.__name__} crashed", False, str(e)[:200])
+                record(area, f"{fn.__name__} crashed", False, str(e)[:900])
                 return None
 
 
@@ -16312,6 +16433,8 @@ def main():
         safe(test_acell_vault_anchor_links, browser, area="acell-vault-anchor")
         safe(test_acell_html_upload_here, browser, area="acell-html-up")
         safe(test_acell_sheet_cards_phone, browser, area="acell-sheet-phone")
+        safe(test_acell_mat_no_cell, browser, area="acell-mat-cell")
+        safe(test_acell_mat_tokens_panel, browser, area="mat-tokens")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")
         safe(test_acell_hear_here, browser, area="acell-hear")
