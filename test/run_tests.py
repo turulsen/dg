@@ -4696,6 +4696,8 @@ def test_acell_mobile_mat(p):
     page.click(".mt-bar [data-mt=more]")
     page.click(".mt-tools [data-mt=kit]")
     record("acell-mobile", "Tokens opens the tokens, Agents, colour and width as a sheet", page.is_visible(".mt-kit .mt-tok[data-tool='tok:crate']") and page.is_visible(".mt-kit .mt-agents"), "")
+    # 2026-12-06: outside the sideways-scrolling tool strip, which iPhone Safari can clip it to.
+    record("acell-mobile", "the Tokens sheet is not inside the scrolling tool strip", page.evaluate("() => !document.querySelector('.mt-tools .mt-kit') && !!document.querySelector('.mt-ed > .mt-kit')"), "")
     page.click(".mt-kit .mt-tok[data-tool='tok:crate']")
     box = page.locator(".mt-stage").bounding_box()
     page.mouse.click(box["x"] + box["width"] * .5, box["y"] + 40)
