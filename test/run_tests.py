@@ -5730,7 +5730,7 @@ def test_acell_mobile_decks(p):
     with a tape in its deck (not only the dialed one), each as its own
     cassette in its colour, with an x that takes it out of that deck."""
     page, errs = open_phone(p)
-    page.evaluate("() => { dgTapes.create({ name: 'Spooner Ave', scope: 'cell', cell_id: 'cell_osiris', color: '#7a2a24' }).then(function (t) { window.__t2 = t.id; }); }")
+    page.evaluate("() => { dgTapes.create({ name: 'Spooner Ave', scope: 'operation', operation_id: 'op_other', cell_id: 'cell_osiris', color: '#7a2a24' }).then(function (t) { window.__t2 = t.id; }); }")
     page.wait_for_timeout(300)
     page.evaluate("() => dgTapes.decks()")
     wait_for_condition(lambda: sum(1 for l in page.evaluate("() => window.__dgFirestoreListeners || []") if l.get("isDoc") and l["path"].startswith("radio/")) >= 5, timeout_ms=5000)
@@ -5746,6 +5746,8 @@ def test_acell_mobile_decks(p):
     fills = page.eval_on_selector_all(".acm-deckrow .acm-deckmini svg", "els => els.map(e => e.innerHTML.indexOf('#7a2a24') >= 0)")
     record("acell-mobile", "Tapes in the decks: every channel's tape (CH 1 and CH 3), not only the dialed one", len(rows) == 2 and "Spooner Ave" in rows[0] and "CH 1" in rows[0] and "CH 3" in rows[1], str(rows))
     record("acell-mobile", "…each drawn as its cassette, in its own colour", len(fills) == 2 and fills[0] is True, str(fills))
+    # 2026-12-06: a tape left in from another operation says so; this session's doesn't.
+    record("acell-mobile", "…a tape left in from another operation is marked, this session's isn't", "Left in from" in rows[0] and "Left in from" not in rows[1], str(rows))
     page.click(".acm-deckrow [data-acm=deck-out][data-ch='1']")
     wait_for_condition(lambda: (fs_doc(page, "radio/1") or {}).get("tape", 1) is None, timeout_ms=3000)
     wait_for_condition(lambda: page.locator(".acm-deckrow").count() == 1, timeout_ms=3000)

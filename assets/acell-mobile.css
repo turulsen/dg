@@ -331,6 +331,8 @@ body.acm .acm-deckmini{ width:64px; flex:none; display:block; }
 body.acm .acm-deckmini svg{ display:block; width:100%; height:auto; }
 body.acm .acm-deckrow .acm-btn{ flex:none; }
 body.acm .acm-deckrow .acm-btn.red{ min-width:38px; padding:0 8px; }
+body.acm .acm-deckrow .acm-otherop{ color:#a3221c; font-weight:700; }
+body.acm .acm-deckrow.acm-other .acm-deckmini{ opacity:.6; }
 body.acm .acm-deckgo{ display:flex; align-items:center; gap:10px; flex:1; min-width:0; background:none; border:0; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer; }
 body.acm .acm-deckgo .acm-g b{ overflow-wrap:normal; word-break:normal; }
 /* Pads (2026-10-30): the session's tapes on top, the player, then the pads */

@@ -1088,7 +1088,7 @@
   var BLOCKS = [
     ['waiting', 'Waiting on you', 'what needs you before the game', true], ['cell', 'The Cell', 'the Agents, by DEX', true],
     ['session', 'This session', 'its checklist and scenes', true], ['shortcuts', 'Shortcuts', 'four buttons you choose', true],
-    ['tape', 'Tapes in the decks', 'what each channel is playing', false], ['evidence', 'Evidence not released', 'release from here', false],
+    ['tape', 'In the decks now', 'what each channel has loaded', false], ['evidence', 'Evidence not released', 'release from here', false],
     ['notes', 'Recent notes', 'the last vault notes you touched', false], ['quick', 'Quick notes', 'from the last game', false],
     ['rolls', 'Live rolls', 'the Cell\'s dice', false], ['next', 'Next session', 'date and what\'s left to prep', false]
   ];
@@ -1159,13 +1159,19 @@
         var ds = D.decks();
         return '<div class="acm-card">' + (ds.length ? ds.map(function (d) {
           // Tap the tape for that channel's console; x takes it out of the deck.
-          return '<div class="acm-row acm-deckrow"><button type="button" class="acm-deckgo" data-acm="deck-console" data-ch="' + esc(d.ch) + '"><span class="acm-deckmini" aria-hidden="true">' + D.svg(d.tape, { meta: '' }) + '</span><span class="acm-g"><b>' + esc(d.tape.name || 'Tape') + '</b><small>CH ' + esc(d.ch) + (d.track ? ' · ' + esc(d.track) : '') + (d.paused ? ' · paused' : '') + '</small></span></button>' +
+          // 2026-12-06: a tape left in from another operation is said so
+          // ("another tape from another session was in the decks").
+          var full = D.get(d.tape.id) || d.tape, other = s && s.operation_id && full.operation_id && full.operation_id !== s.operation_id;
+          var otherOp = other ? D.operation(full.operation_id) : null;
+          return '<div class="acm-row acm-deckrow' + (other ? ' acm-other' : '') + '"><button type="button" class="acm-deckgo" data-acm="deck-console" data-ch="' + esc(d.ch) + '"><span class="acm-deckmini" aria-hidden="true">' + D.svg(d.tape, { meta: '' }) + '</span><span class="acm-g"><b>' + esc(d.tape.name || 'Tape') + '</b><small>CH ' + esc(d.ch) + (d.track ? ' · ' + esc(d.track) : '') + (d.paused ? ' · paused' : '') + '</small>' +
+            (other ? '<small class="acm-otherop">Left in from ' + esc(otherOp ? otherOp.name : 'another operation') + ', not this session\'s</small>' : '') + '</span></button>' +
             btn(I('close'), 'deck-out', 's red', 'data-ch="' + esc(d.ch) + '" aria-label="Take the tape out of CH ' + esc(d.ch) + '"') + '</div>';
         }).join('') : '<p class="acm-none">No tape in any deck.</p>') + '</div>';
       },
       evidence: function () {
         if (!E()) return '';
-        var items = E().items().filter(function (h) { return !h.released && (!s || !s.cell_id || h.cell_id === s.cell_id); }).slice(0, 5);
+        // 2026-12-06: the session's operation's only, when it has one.
+        var items = E().items().filter(function (h) { return !h.released && (!s || ((!s.operation_id || h.operation_id === s.operation_id) && (!s.cell_id || h.cell_id === s.cell_id))); }).slice(0, 5);
         return items.length ? '<div class="acm-card">' + items.map(function (h) { return '<div class="acm-row"><span class="acm-g"><b>' + esc(h.title || 'Untitled') + '</b><small>' + esc(E().opName ? E().opName(h.operation_id) || '' : '') + '</small></span>' + sw(false, 'data-acm="release" data-id="' + esc(h.evidence_id) + '"') + '</div>'; }).join('') + '</div>'
           : '<p class="acm-none">Everything is released.</p>';
       },
