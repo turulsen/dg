@@ -711,7 +711,9 @@
       var prof = (ctx.professionLabel ? ctx.professionLabel(b.profession) : b.profession) || br.profession || '';
       var f = [['profession', 'Profession', prof], ['employer', 'Employer', b.employer || br.employer || ''], ['nationality', 'Nationality', b.nationality],
         ['sex', 'Sex', b.sex], ['age', 'Age', b.age], ['education', 'Education', b.education]];
-      return '<div class="ap-pdata">' + f.map(function (r) {
+      // 2026-12-06: the cover name, kept on the Agent File (briefs.codename),
+      // saved with the sheet ("I cannot see an easy way to change the cover name").
+      return '<div class="ap-pdata"><label>Cover name<input class="ap-in" data-cover maxlength="40" value="' + esc(ctx.codename || br.codename || '') + '"></label>' + f.map(function (r) {
         // Employer: the agencies with a Field ID card on file, or Other.
         if (r[0] === 'employer' && window.dgAgencies) return window.dgAgencies.pickerHtml(r[2] || '', 'ap-in', 'data-e="bio.employer"');
         return '<label>' + r[1] + '<input class="ap-in" data-e="bio.' + r[0] + '" value="' + esc(r[2] == null ? '' : r[2]) + '"></label>';
@@ -980,7 +982,16 @@
           var oath = ctx.confirmSave ? ctx.confirmSave(who)
             : window.dgFieldNotes && window.dgFieldNotes.oath ? window.dgFieldNotes.oath(who)
             : Promise.resolve(window.confirm('Save these edits?'));
-          oath.then(function (yes) { if (yes) { ui.pop = ''; s.commitEdit(); } });
+          var cov = el.querySelector('[data-cover]'), cover = cov ? cov.value.trim() : null;
+          oath.then(function (yes) {
+            if (!yes) return;
+            ui.pop = '';
+            if (cover != null && cover !== (ctx.codename || '') && window.dgStore && window.dgStore.updateBrief) {
+              ctx.codename = cover; if (ctx.brief) ctx.brief.codename = cover;
+              window.dgStore.updateBrief(s.code, { codename: cover }).then(function () { if (ctx.onCover) ctx.onCover(cover); }, function () { /* the sheet still saves */ });
+            }
+            s.commitEdit();
+          });
           return;
         }
         case 'mark': { var sk = R().findSkill(s.edit, b.getAttribute('data-id')); if (sk) { R().toggleMark(s.edit, sk); render(); } return; }

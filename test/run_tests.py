@@ -111,6 +111,8 @@ def skip_acell_gate(page):
     # v3.12.0: the classic broadcast desk is folded under the Music tab's
     # control center; the older radio tests drive its controls, so unfold it.
     page.add_init_script("try { if (localStorage.getItem('dg_acell_classic_open') === null) localStorage.setItem('dg_acell_classic_open', '1'); } catch (e) {}")
+    # 2026-12-06: the desk is hidden from the Handler; the tests that drive it unhide it.
+    page.add_init_script("try { if (localStorage.getItem('dg_acell_classic') === null) localStorage.setItem('dg_acell_classic', 'show'); } catch (e) {}")
 
 def route_apps_script_ok(page):
     """A catch-all "**/script.google.com/** always says OK" mock for
@@ -4110,8 +4112,8 @@ def acell_cell_fixture():
         "vault/" + "UGFsZSBMYW50ZXJuL1Nlc3Npb24gNC5tZA": {"path": "Pale Lantern/Session 4.md", "content":
             "# Session 4 — The lighthouse\n\nOpening: the causeway at low tide.\n\n## Scene 3 · The harbour\n\n- [x] Meet [[Ruth Ainsley]]\n\n## Scene 4 · The keeper's log\n\n- [x] Agents reach the lighthouse before high tide\n- [ ] The log's last entry is dated after his death\n> [!danger] Handler only\n> The Keeper is still in the lamp room.\n- [ ] SAN 0/1D4 on the final page\n- [ ] The lamp lights itself `⚡ Whispers`\n\n## Scene 5 · The lamp room\n\n- [ ] \n", "synced": None, "pending": None},
         "evidence/ev_log": {"evidence_id": "ev_log", "title": "Keeper's log", "body": "14 March. Fog again.", "cell_id": "cell_osiris", "operation_id": "", "released": False, "restricted_to": []},
-        "evidence/ev_tide": {"evidence_id": "ev_tide", "title": "Tide chart", "body": "", "cell_id": "cell_osiris", "operation_id": "", "released": True, "restricted_to": []},
-        "evidence/ev_ledger": {"evidence_id": "ev_ledger", "title": "Ainsley's ledger", "body": "", "cell_id": "cell_osiris", "operation_id": "", "released": False, "restricted_to": []},
+        "evidence/ev_tide": {"evidence_id": "ev_tide", "title": "Tide chart", "body": "", "cell_id": "cell_osiris", "operation_id": "op_pl", "released": True, "restricted_to": []},
+        "evidence/ev_ledger": {"evidence_id": "ev_ledger", "title": "Ainsley's ledger", "body": "", "cell_id": "cell_osiris", "operation_id": "op_pl", "released": False, "restricted_to": []},
         "evidence_seen/MARA-KS01_ev_tide": {"agent_code": "MARA-KS01", "evidence_id": "ev_tide", "seen_at": 1},
         "tracks/trk_1": {"track_id": "trk_1", "title": "Tension Rising", "url": "https://example.invalid/t.mp3", "uploaded_at": 1, "duration": 182},
         "tracks/trk_2": {"track_id": "trk_2", "title": "Lighthouse at Dusk", "url": "https://example.invalid/d.mp3", "uploaded_at": 2, "duration": 381},
@@ -4214,10 +4216,13 @@ def test_acell_shell(p):
     record("acell-shell", "Evidence: the session's item, not released yet (ready), and more to load in from the Cell",
            "Keeper's log" in ev and "ready" in ev and "Ainsley's ledger" in ev, ev[:300])
     # 2026-11-18: never another operation's evidence (a new, empty operation showed them all).
-    page.evaluate("""() => { window.__dgFirestoreDocs['evidence/ev_other'] = { evidence_id: 'ev_other', title: 'Other op memo', body: '', cell_id: 'cell_osiris', operation_id: 'op_other', released: false, restricted_to: [] }; }""")
+    page.evaluate("""() => { window.__dgFirestoreDocs['evidence/ev_other'] = { evidence_id: 'ev_other', title: 'Other op memo', body: '', cell_id: 'cell_osiris', operation_id: 'op_other', released: false, restricted_to: [] };
+      window.__dgFirestoreDocs['evidence/ev_old'] = { evidence_id: 'ev_old', title: 'Old case file', body: '', cell_id: '', operation_id: '', released: false, restricted_to: [] }; }""")
     acell_feed_evidence(page)
     page.wait_for_timeout(300)
     record("acell-shell", "...but not another operation's", "Other op memo" not in page.inner_text("[data-pb=evidence]") and "Ainsley's ledger" in page.inner_text("[data-pb=evidence]"), page.inner_text("[data-pb=evidence]")[:300])
+    # 2026-12-06: nor older evidence filed under no operation (and no Cell).
+    record("acell-shell", "...nor older evidence filed under no operation", "Old case file" not in page.inner_text("[data-pb=evidence]"), page.inner_text("[data-pb=evidence]")[:300])
     page.click("[data-pb=evidence] .ac-row[data-ev=ev_ledger] [data-ac=ev]")
     wait_for_condition(lambda: "ev_ledger" in (_sess(page).get("evidence") or []), timeout_ms=4000)
     record("acell-shell", "ticking a suggestion adds it to the session", _sess(page).get("evidence") == ["ev_log", "ev_ledger"], str(_sess(page).get("evidence")))
@@ -4930,6 +4935,175 @@ def test_acell_token_library(p):
     wait_for_condition(lambda: fs_doc(page, "token_library/tl1") is None, timeout_ms=3000)
     record("token-library", "Manage: removed from the library, still on the mat", fs_doc(page, "token_library/tl1") is None and tok().get("lib") == "tl1" and page.locator(".mt-libr").count() == 1, "")
     record("token-library", "no JS errors (token library)", not errs, str(errs))
+    page.close()
+
+def test_acell_handover(p):
+    """2026-12-06, Hand over (A-Cell, Handler only): an Agent to another
+    player (the sheet, the Agent File and the sheet's own Player line;
+    unticked photos cleared; the old player's private Evidence notes
+    deleted by default); an NPC to a new player's Agent (in the Cell); a
+    Friendly to a new Agent with its sheet, taking its place in the Cell."""
+    page, errs = open_acell_shell(p)
+    page.evaluate("() => window.dgAcellTab('sheet')")
+    if not page.locator("#sheet-wrap .sheet-hand-btn").count():
+        page.evaluate("() => { const t = document.querySelector('.tw[data-tab=\"sheet\"]'); if (t) t.click(); }")
+    try:
+        page.wait_for_selector("#sheet-wrap .sheet-hand-btn", timeout=8000)
+    except Exception:
+        print("DBG sheet:", page.evaluate("() => (document.getElementById('sheet-wrap') || {}).innerText || 'no sheet-wrap'")[:300])
+        raise
+    page.locator("#sheet-wrap .sheet-hand-btn").first.click()
+    page.wait_for_selector(".ho-veil .ho", timeout=4000)
+    who = page.inner_text(".ho-who")
+    code = re.search(r"([A-Z]{1,4}-[A-Z0-9]{4})", who).group(1)
+    page.evaluate("(c) => { window.__dgFirestoreDocs['briefs/' + c] = Object.assign({}, window.__dgFirestoreDocs['briefs/' + c] || {}, { agent_code: c, face_plate_url: 'https://x.test/f.png', era_20s_face_url: 'https://x.test/f20.png', codename: 'PARADE', jacket: 'trench' }); }", code)
+    page.fill(".ho [data-ho=player]", "Anna Test")
+    page.uncheck(".ho [data-tick=photos]")
+    page.click(".ho [data-ho=go]")
+    try:
+        page.wait_for_selector(".ho-veil", state="detached", timeout=8000)
+    except Exception:
+        print("DBG ho-err:", page.inner_text(".ho-err"), errs[:3])
+        raise
+    c = fs_doc(page, "characters/" + code) or {}
+    b = fs_doc(page, "briefs/" + code) or {}
+    bio = json.loads(c.get("character_json") or "{}").get("bio", {}) if c.get("character_json") else {}
+    record("handover", "an Agent goes to another player: the sheet, its Player line and the Agent File",
+           c.get("player_name") == "Anna Test" and c.get("player_name_lc") == "anna test" and bio.get("player_name") == "Anna Test" and b.get("player_name") == "Anna Test", str({"c": c.get("player_name"), "bio": bio.get("player_name"), "b": b.get("player_name")}))
+    record("handover", "...unticked photos are cleared, the appearance and cover name (ticked) stay",
+           "face_plate_url" not in b and "era_20s_face_url" not in b and b.get("codename") == "PARADE" and b.get("jacket") == "trench", str(b)[:200])
+    dels = [w for w in page.evaluate("() => window.__dgFirestoreWrites || []") if w.get("op") == "delete"]
+    record("handover", "...the old player's private notes on Evidence are deleted (off by default); the wallet (ticked) isn't",
+           any(w["path"].startswith("handout_notes/" + code + "_") for w in dels) and not any(w["path"] == "wallets/" + code for w in dels), str([w["path"] for w in dels])[:200])
+    # An NPC to a new player's Agent, in the Cell.
+    page.evaluate("() => { window.__ho = window.dgHandover.npc({ session: window.dgSessions.get('sess_4'), index: 0, cellName: 'Osiris' }); }")
+    page.wait_for_selector(".ho-veil .ho", timeout=4000)
+    record("handover", "the NPC dialog offers the Cell", "Put them in Osiris" in page.inner_text(".ho"), page.inner_text(".ho")[:200])
+    page.fill(".ho [data-ho=player]", "Anna Test")
+    page.click(".ho [data-ho=go]")
+    page.wait_for_selector(".ho-veil", state="detached", timeout=8000)
+    nb = [v for k, v in page.evaluate("() => window.__dgFirestoreDocs").items() if k.startswith("briefs/") and (v or {}).get("from_npc") == "Keeper"]
+    ncode = nb[0]["agent_code"] if nb else ""
+    record("handover", "an NPC becomes a new Agent of the player's, in the Cell",
+           bool(nb) and nb[0].get("char_name") == "Keeper" and nb[0].get("player_name") == "Anna Test" and ncode.startswith("KEEP-")
+           and wait_for_condition(lambda: ncode in ((fs_doc(page, "cells/cell_osiris") or {}).get("member_codes") or []), timeout_ms=5000), str(nb)[:200])
+    # A Friendly to a new Agent with her sheet, in her place in the Cell.
+    page.evaluate("() => { const d = window.__dgFirestoreDocs['cells/cell_osiris']; d.member_codes = (d.member_codes || []).concat(['FR-AH']); }")
+    page.evaluate("() => { window.dgHandover.friendly({ code: 'FR-AH', cellId: 'cell_osiris', cellName: 'Osiris' }); }")
+    page.wait_for_selector(".ho-veil .ho", timeout=6000)
+    page.fill(".ho [data-ho=player]", "Bence Test")
+    page.uncheck(".ho [data-tick=gear]")
+    page.click(".ho [data-ho=go]")
+    page.wait_for_selector(".ho-veil", state="detached", timeout=10000)
+    fb = [v for k, v in page.evaluate("() => window.__dgFirestoreDocs").items() if k.startswith("briefs/") and (v or {}).get("from_friendly") == "FR-AH"]
+    fcode = fb[0]["agent_code"] if fb else ""
+    fc = fs_doc(page, "characters/" + fcode) or {}
+    st = json.loads(fc.get("character_json") or "{}")
+    members = lambda: (fs_doc(page, "cells/cell_osiris") or {}).get("member_codes") or []
+    record("handover", "a Friendly becomes the player's Agent with her sheet (Bonds kept, weapons unticked), in her place in the Cell",
+           bool(fb) and fc.get("player_name") == "Bence Test" and st.get("bio", {}).get("name") == "Emily A. Rodriguez" and len(st.get("bonds") or []) > 0
+           and not (st.get("lpWeapons") or []) and wait_for_condition(lambda: fcode in members() and "FR-AH" not in members(), timeout_ms=5000), str({"code": fcode, "m": members()})[:200])
+    record("handover", "no JS errors (handover)", not errs, str(errs))
+    page.close()
+
+def test_cover_name_in_edit(p):
+    """2026-12-06: the cover name is in the Agent File's Edit (Personal
+    data), saved with the sheet to the Agent File; the folder's header and
+    the line under the name follow."""
+    docs = _field_notes_docs()
+    st = {"v": 1, "stats": {"STR": 10, "CON": 12, "DEX": 11, "INT": 14, "POW": 12, "CHA": 13},
+          "derived": {"hp": 11, "wp": 12, "san": 60, "bp": 48}, "bio": {"name": "Mara Voss", "profession": "federal_agent", "player_name": "fn tester"}}
+    docs[f"characters/{FN_CODE}"] = character_doc(FN_CODE, st, "fn tester")
+    page, errs = _field_notes_page(p, docs=docs, extra_init="localStorage.setItem('dg_tours_off','1');localStorage.setItem('dg_fn_orders_ack', JSON.stringify({'%s': 1790000000000}));" % FN_CODE)
+    page.goto(f"{BASE}/agent-hub.html?code={FN_CODE}", wait_until="domcontentloaded", timeout=15000)
+    root = f"#ah-sheet-{FN_CODE}"
+    page.wait_for_selector(root + " .as-paper.ap .ap-vitals", timeout=15000)
+    page.click(root + " [data-a=edit]")
+    page.wait_for_selector(root + " [data-cover]", timeout=5000)
+    record("cover", "Edit's Personal data has the cover name, from the Agent File", page.input_value(root + " [data-cover]") == "PARADE", page.input_value(root + " [data-cover]"))
+    page.fill(root + " [data-cover]", "NIGHTJAR")
+    page.click(root + " [data-a=save]")
+    page.wait_for_selector("#fn-orders.fn-oath-save", timeout=5000)
+    page.keyboard.press("Enter")
+    page.keyboard.press("y")
+    wait_for_condition(lambda: (fs_doc(page, f"briefs/{FN_CODE}") or {}).get("codename") == "NIGHTJAR", timeout_ms=6000)
+    meta = page.inner_text(f"#panel-{FN_CODE} .paper-meta")
+    record("cover", "Save files it on the Agent File, and the folder's header follows",
+           (fs_doc(page, f"briefs/{FN_CODE}") or {}).get("codename") == "NIGHTJAR" and "NIGHTJAR" in meta, meta)
+    record("cover", "no JS errors (cover name)", not errs, str(errs))
+    page.close()
+
+def test_tape_editor_phone(p):
+    """2026-12-06, the phone's tape editor (assets/acell-tape-editor.js):
+    Waiting on you's Open brings the tape up on its own screen; rename,
+    colour, ↑ ↓ and ✕ on tracks; + Add tracks: the library ticked, a
+    SoundCloud link (said so), loops and pads; every change saved at once."""
+    page, errs = open_phone(p)
+    if wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'tracks')"), timeout_ms=4000):
+        push_collection(page, "tracks")
+    wait_for_condition(lambda: page.evaluate("() => (window.dgAcellMusic && window.dgAcellMusic.tracks().length) || 0") >= 2, timeout_ms=4000)
+    tape = lambda: fs_doc(page, "tapes/tape_dread") or {}
+    page.click("#acm-view [data-acm='w:tape:tape_dread']")
+    page.wait_for_selector(".te:not([hidden]) .te-tr", timeout=5000)
+    record("tape-editor", "the session's tape opens on its own screen with its tracks, loops and pads",
+           page.locator(".te .te-tr").count() == 2 and "Drone" in page.inner_text(".te .te-body") and page.locator(".te [data-te=add]").count() == 1, page.inner_text(".te .te-body")[:200])
+    page.fill(".te [data-te=name]", "Lover in the Ice · tape 1"); page.press(".te [data-te=name]", "Enter"); page.locator(".te .te-h").first.click()
+    wait_for_condition(lambda: tape().get("name") == "Lover in the Ice · tape 1", timeout_ms=4000)
+    first = tape()["tracks"][0]["title"]
+    page.locator(".te .te-tr").first.locator("[data-te=down]").click()
+    wait_for_condition(lambda: tape()["tracks"][1]["title"] == first, timeout_ms=4000)
+    record("tape-editor", "renamed, and ↓ moves a track down (saved at once)", tape().get("name") == "Lover in the Ice · tape 1" and tape()["tracks"][1]["title"] == first, str([t["title"] for t in tape()["tracks"]]))
+    page.click(".te [data-te=add]")
+    page.click(".te [data-te=tab][data-tab=link]")
+    page.fill(".te [data-te=lurl]", "https://soundcloud.com/someone/station-hum")
+    said = page.inner_text(".te [data-te=lmsg]")
+    page.fill(".te [data-te=ltitle]", "Station Hum")
+    page.click(".te [data-te=addlink]")
+    wait_for_condition(lambda: len(tape()["tracks"]) == 3, timeout_ms=4000)
+    record("tape-editor", "a SoundCloud link: recognised, added at the end", "SoundCloud" in said and tape()["tracks"][-1] == {"kind": "link", "ref": "https://soundcloud.com/someone/station-hum", "title": "Station Hum", "dur": 0}, said + " " + str(tape()["tracks"][-1]))
+    page.locator(".te .te-tr").last.locator("[data-te=rm]").click()
+    wait_for_condition(lambda: len(tape()["tracks"]) == 2, timeout_ms=4000)
+    page.click(".te [data-te=add]"); page.click(".te [data-te=tab][data-tab=library]")
+    on = page.locator(".te .te-li.on").count()
+    page.locator(".te .te-li:not(.on)").first.click() if page.locator(".te .te-li:not(.on)").count() else None
+    page.locator(".te .te-li.on").first.click()
+    wait_for_condition(lambda: len(tape()["tracks"]) == 1, timeout_ms=4000)
+    record("tape-editor", "the library sheet marks the tape's tracks; a tap takes one off, ✕ takes a link off", on == 2 and len(tape()["tracks"]) == 1, str(tape()["tracks"]))
+    page.click(".te [data-te=done]")
+    page.click(".te [data-te=addloop]")
+    page.locator(".te .te-li:not(.on)").first.click()
+    wait_for_condition(lambda: len(tape().get("loops") or []) == 2, timeout_ms=4000)
+    page.click(".te [data-te=done]")
+    page.locator(".te [data-te=prm]").first.click()
+    wait_for_condition(lambda: len(tape().get("pads") or []) == 2, timeout_ms=4000)
+    record("tape-editor", "+ Loop adds a loop; ✕ on a pad takes it off", len(tape().get("loops")) == 2 and len(tape().get("pads")) == 2, str({"l": tape().get("loops"), "p": tape().get("pads")}))
+    page.click(".te [data-te=x]")
+    record("tape-editor", "← closes the editor", page.evaluate("() => !window.dgTapeEditor.isOpen()"), "")
+    record("tape-editor", "no JS errors (tape editor)", not errs, str(errs))
+    page.close()
+
+def test_acell_tape_edit_reaches_deck(p):
+    """2026-12-06: "I added SoundCloud links but they don't show up on the
+    media player" -- the cue list was the tape's tracks as they were when it
+    went into the deck. A tape changed while in the deck now updates it.
+    And the classic broadcast desk is gone from view."""
+    page, errs = open_acell_shell(p, storage={"dg_acell_classic": "hide"})
+    page.evaluate("() => window.dgAcellTab && window.dgAcellTab('music')")
+    page.wait_for_timeout(400)
+    record("tape-deck", "the classic broadcast desk is hidden", page.evaluate("() => { const d = document.getElementById('ac-classic'); return !!d && d.hidden && getComputedStyle(d).display === 'none'; }"), "")
+    wait_for_condition(lambda: page.evaluate("() => !!(window.dgTapes && window.dgTapes.get && window.dgTapes.get('tape_dread'))"), timeout_ms=5000)
+    if wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'tracks')"), timeout_ms=4000):
+        push_collection(page, "tracks")
+    wait_for_condition(lambda: page.evaluate("() => window.dgAcellMusic.tracks().length") >= 2, timeout_ms=4000)
+    page.evaluate("() => window.dgTapes.insert('tape_dread')")
+    pl = lambda: [c.get("url") for c in ((fs_doc(page, "playlists/" + page.evaluate("() => window.dgAcellMusic.channel()")) or {}).get("playlist") or [])]
+    wait_for_condition(lambda: len(pl()) == 2, timeout_ms=5000)
+    before = pl()
+    page.evaluate("() => { const t = window.dgTapes.get('tape_dread'); return window.dgTapes.update('tape_dread', { tracks: t.tracks.concat([{ kind: 'link', ref: 'https://soundcloud.com/someone/ice-wind', title: 'Ice wind', dur: 0 }]) }); }")
+    wait_for_condition(lambda: len(pl()) == 3, timeout_ms=5000)
+    record("tape-deck", "a SoundCloud link added to the tape in the deck reaches its cue list, after the others",
+           pl()[:2] == before and pl()[-1] == "https://soundcloud.com/someone/ice-wind", str(pl()))
+    record("tape-deck", "no JS errors (tape in the deck)", not errs, str(errs))
     page.close()
 
 def test_acell_mat_previous_maps(p):
@@ -5701,7 +5875,7 @@ def test_acell_mobile_decks(p):
     with a tape in its deck (not only the dialed one), each as its own
     cassette in its colour, with an x that takes it out of that deck."""
     page, errs = open_phone(p)
-    page.evaluate("() => { dgTapes.create({ name: 'Spooner Ave', scope: 'cell', cell_id: 'cell_osiris', color: '#7a2a24' }).then(function (t) { window.__t2 = t.id; }); }")
+    page.evaluate("() => { dgTapes.create({ name: 'Spooner Ave', scope: 'operation', operation_id: 'op_other', cell_id: 'cell_osiris', color: '#7a2a24' }).then(function (t) { window.__t2 = t.id; }); }")
     page.wait_for_timeout(300)
     page.evaluate("() => dgTapes.decks()")
     wait_for_condition(lambda: sum(1 for l in page.evaluate("() => window.__dgFirestoreListeners || []") if l.get("isDoc") and l["path"].startswith("radio/")) >= 5, timeout_ms=5000)
@@ -5717,6 +5891,8 @@ def test_acell_mobile_decks(p):
     fills = page.eval_on_selector_all(".acm-deckrow .acm-deckmini svg", "els => els.map(e => e.innerHTML.indexOf('#7a2a24') >= 0)")
     record("acell-mobile", "Tapes in the decks: every channel's tape (CH 1 and CH 3), not only the dialed one", len(rows) == 2 and "Spooner Ave" in rows[0] and "CH 1" in rows[0] and "CH 3" in rows[1], str(rows))
     record("acell-mobile", "…each drawn as its cassette, in its own colour", len(fills) == 2 and fills[0] is True, str(fills))
+    # 2026-12-06: a tape left in from another operation says so; this session's doesn't.
+    record("acell-mobile", "…a tape left in from another operation is marked, this session's isn't", "Left in from" in rows[0] and "Left in from" not in rows[1], str(rows))
     page.click(".acm-deckrow [data-acm=deck-out][data-ch='1']")
     wait_for_condition(lambda: (fs_doc(page, "radio/1") or {}).get("tape", 1) is None, timeout_ms=3000)
     wait_for_condition(lambda: page.locator(".acm-deckrow").count() == 1, timeout_ms=3000)
@@ -6025,6 +6201,8 @@ def test_acell_mobile_waiting(p):
     wait_for_condition(lambda: "wounded" in page.inner_text("#acm-view"), timeout_ms=5000)
     txt = page.inner_text("#acm-view")
     record("acell-mobile", "Waiting on you: a wounded Agent, but not one at HP 0 (KIA)", "Reyes is wounded" in txt and "Kessler is wounded" not in txt, txt[:300])
+    # 2026-12-06: the session's tape opens for editing in prep, never plays from here.
+    record("acell-mobile", "Waiting on you: the session's tape has Open, not Play", "The session's tape" in txt and page.evaluate("() => { const r = [...document.querySelectorAll('#acm-view .acm-row')].find(e => /The session's tape/.test(e.textContent)); return !!r && /Open/i.test(r.textContent) && !/Play/i.test(r.textContent); }"), txt[:300])
     page.click("[data-acm=w-x][data-k^='agent:TOMA']")
     page.wait_for_timeout(300)
     record("acell-mobile", "…x dismisses a row for this session", "Reyes is wounded" not in page.inner_text("#acm-view"), "")
@@ -14467,7 +14645,10 @@ def test_field_id_forgery(p):
     srules = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "storage.rules")).read()
     m = re.search(r"match /wallets/\{code\} \{(.*?)\}", rules, re.S)
     sm = re.search(r"match /id-templates/\{allPaths=\*\*\} \{(.*?)\}", srules, re.S)
-    record("forgery", "rules: a wallet is the Agent's own (no Handler, no one else)", bool(m) and "agentCode() == code" in m.group(1) and "isHandler" not in m.group(1), m.group(1).strip() if m else "missing")
+    # 2026-12-06: the Handler may delete a wallet (handing the Agent to another player), never read or write one.
+    rw = re.search(r"allow read, write: ([^;]*);", m.group(1)) if m else None
+    record("forgery", "rules: a wallet is the Agent's own (only the Handler may delete it, never read it)",
+           bool(rw) and "agentCode() == code" in rw.group(1) and "isHandler" not in rw.group(1) and "allow delete: if isHandler();" in m.group(1), m.group(1).strip() if m else "missing")
     record("forgery", "rules: the evidence-pack stock is signed-in read, Handler write", bool(sm) and "request.auth != null" in sm.group(1) and "isHandler()" in sm.group(1), sm.group(1).strip() if sm else "missing")
     record("forgery", "no evidence-pack pictures are in the repo", not any(os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", n)) for n in ["sheriff.jpg", "faith.jpg", "titan.jpg", "badge-oregon.png"]), "")
     record("forgery", "no JS exceptions", not errs_all, str(errs_all[:3]))
@@ -16003,6 +16184,10 @@ def main():
         safe(test_acell_combat_mat, browser, area="acell-mat")
         safe(test_acell_token_library, browser, area="token-library")
         safe(test_acell_mat_previous_maps, browser, area="mat-maps")
+        safe(test_acell_tape_edit_reaches_deck, browser, area="tape-deck")
+        safe(test_tape_editor_phone, browser, area="tape-editor")
+        safe(test_acell_handover, browser, area="handover")
+        safe(test_cover_name_in_edit, browser, area="cover")
         safe(test_acell_mobile_cells_add, browser, area="acell-mobile")
         safe(test_acell_mobile_mat, browser, area="acell-mobile")
         safe(test_notebook_mat_phone, browser, area="notebook-mat")

@@ -896,6 +896,35 @@ belong to multiple Cells. **"Unassigned Agents"** are surfaced here
 too, with a click-to-assign popup (added alongside the Notes solo-mode
 fix — previously these were shown but inert).
 
+**Hand over (v3.31.0, `assets/acell-handover.js`, A-Cell only):** for
+when an Agent dies and the player carries on with someone already in the
+game. **Hand over…** on a Sheet row gives the Agent to another player
+(picked from the player names on file, or typed): `characters/{code}`,
+`briefs/{code}` and the sheet's own `bio.player_name` change together, so
+only the new player finds the Agent. Tick boxes: photos (the brief's
+plates and reference photo), Appearance and cover name, Evidence given
+only to them (off: taken off them; an item only for them is unreleased),
+their private Evidence notes (`handout_notes`, off by default: deleted),
+Field IDs (`wallets/{code}`). **Make a player's Agent…** on an NPC's
+sheet (Initiative) makes a new Agent code with the NPC's name, photo (as
+its Face Plate) and vault note (into the Agent File's notes), in the
+session's Cell if ticked; the player builds the sheet with Recruit.
+**Hand to a player…** on a Friendly in a Cell (Cells tab) makes a new
+Agent from its pregen sheet (`pregenToState`), Bonds/Motivations and
+weapons as ticked, taking the Friendly's place in the Cell. New
+Agents carry `from_npc` / `from_friendly` on the brief. The players'
+own cover name is in the Agent File's Edit → Personal data (v3.31.0),
+saved to `briefs.codename` with the sheet.
+
+**The phone's tape editor (v3.31.0, `assets/acell-tape-editor.js`):** on
+the phone a tape (the session's, Waiting on you's Open, + Tape) opens on
+its own screen: name, colour, the tracks with ↑ ↓ and ✕, **+ Add tracks
+or links** (a sheet: Library ticked on and off, Link -- says whether it
+found SoundCloud, YouTube or an audio file -- and Upload, an .mp3 into the
+library and onto the tape), loops and effect pads as chips with + Loop /
++ Pad. Every change is `dgTapes.update` at once (a tape in the deck
+updates the deck); Delete tape asks first. No Play in it.
+
 **Sheet tab:** a dense, Excel-style table across every Agent: Cell,
 Handler, Agent Name, Agent Code, Player Name, Created, Last Updated,
 Online. Player Name is directly editable, useful for a Handler

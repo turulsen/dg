@@ -185,6 +185,9 @@ service cloud.firestore {
     // their cards").
     match /wallets/{code} {
       allow read, write: if isSignedIn() && agentCode() == code;
+      // 2026-12-06: the Handler handing the Agent to another player can
+      // clear the wallet (never read it).
+      allow delete: if isHandler();
     }
 
     // cells/{cellId} -- Cell metadata (name, handler, member_codes,
@@ -320,6 +323,8 @@ service cloud.firestore {
     // token-optional model since there's real content to protect.
     match /handout_notes/{docId} {
       allow read, update, delete: if isSignedIn() && resource.data.agent_code == agentCode();
+      // 2026-12-06: cleared (never read) when the Handler hands the Agent to another player.
+      allow delete: if isHandler();
       allow create: if isSignedIn() && request.resource.data.agent_code == agentCode();
     }
 

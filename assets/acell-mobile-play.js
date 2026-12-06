@@ -192,7 +192,9 @@
     if (!n) return;
     var w = C.sheet('<h2 class="acm-h">' + esc(n.name) + '</h2>' + ['hp', 'wp', 'san', 'dex'].map(function (k) {
       return '<div class="acm-step"><b>' + k.toUpperCase() + '</b><span><button type="button" data-sv="' + k + '" data-d="-1">−</button><strong data-v="' + k + '">' + (n[k] == null || n[k] === '' ? '—' : n[k]) + '</strong><button type="button" data-sv="' + k + '" data-d="1">+</button></span></div>';
-    }).join('') + '<div class="acm-g3">' + (n.path ? '<button type="button" class="acm-btn" data-sx="note">Note</button>' : '<span></span>') + '<button type="button" class="acm-btn" data-sx="hide">' + (n.hidden ? 'Show' : 'Hide') + '</button><button type="button" class="acm-btn red" data-sx="rm">Remove</button></div>');
+    }).join('') + '<div class="acm-g3">' + (n.path ? '<button type="button" class="acm-btn" data-sx="note">Note</button>' : '<span></span>') + '<button type="button" class="acm-btn" data-sx="hide">' + (n.hidden ? 'Show' : 'Hide') + '</button><button type="button" class="acm-btn red" data-sx="rm">Remove</button></div>' +
+      // 2026-12-06: an NPC a player takes over when their Agent dies (assets/acell-handover.js).
+      (window.dgHandover ? '<button type="button" class="acm-btn" data-sx="agent" style="width:100%;margin-top:8px">Make a player\'s Agent…</button>' : ''));
     w.addEventListener('click', function (e) {
       var b = e.target.closest('[data-sv]'), s2 = A.session(), cur = s2 && s2.npcs[i];
       if (b && cur) {
@@ -208,6 +210,10 @@
       if (a === 'note') { C.go('vault'); setTimeout(function () { A.openNote(cur.path); }, 0); }
       else if (a === 'hide') setNpc(s2, i, { hidden: !cur.hidden });
       else if (a === 'rm') S().update(s2.id, { npcs: s2.npcs.filter(function (z, k2) { return k2 !== i; }) });
+      else if (a === 'agent' && window.dgHandover) {
+        var cl = s2.cell_id && A.cell ? A.cell(s2.cell_id) : null;
+        window.dgHandover.npc({ session: s2, index: i, cellName: cl ? cl.name : '' }).then(function (r) { if (r && C.toast) C.toast(cur.name + ' is now ' + r.player + '\'s Agent (' + r.code + ').'); });
+      }
     });
   }
 
@@ -501,7 +507,7 @@
       function row(h) { return '<div class="acm-row"><span class="acm-g"><b>' + esc(h.title || 'Untitled') + '</b><small>' + (h.released ? 'released' : 'not released') + '</small></span>' + sw(h.released, 'data-acm="release" data-id="' + esc(h.evidence_id) + '"') + '</div>'; }
       var mine = inS.map(function (id) { return E().find(id); }).filter(Boolean);
       // The session's operation's (or, with none, the Cell's): not other operations' (2026-11-18).
-      var more = items.filter(function (h) { return !h.released && inS.indexOf(h.evidence_id) < 0 && (!s || ((!s.operation_id || !h.operation_id || h.operation_id === s.operation_id) && (!s.cell_id || h.cell_id === s.cell_id))); });
+      var more = items.filter(function (h) { return !h.released && inS.indexOf(h.evidence_id) < 0 && (!s || ((!s.operation_id || h.operation_id === s.operation_id) && (!s.cell_id || h.cell_id === s.cell_id))); });
       box.innerHTML = (mine.length ? lab('In this session') + '<div class="acm-card">' + mine.map(row).join('') + '</div>' : '') +
         (more.length ? lab('The Cell\'s, not released yet') + '<div class="acm-card">' + more.map(row).join('') + '</div>' : '') +
         (mine.length || more.length ? '' : '<p class="acm-none">' + (items.length ? 'Nothing left to release.' : 'Loading the evidence…') + '</p>');

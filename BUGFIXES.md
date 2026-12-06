@@ -7789,3 +7789,77 @@ phone the editor now moves the sheet out of the strip, onto the mat's
 own root, and raises it above the stage. A check in
 `test_acell_mobile_mat`. To confirm on the Handler's iPhone.
 `sw.js` `CACHE_NAME` v349.
+
+## Prepping "Lover in the Ice": tape links, the old desk, evidence (v3.31.0, PR #123)
+
+Reported 2026-12-06 while prepping a session on the phone.
+
+- **SoundCloud links added to the tape didn't show up on the player.**
+  A tape's tracks are copied into the deck's cue list when it goes into
+  the deck (`dgTapes.insert`); edits after that never reached it, and
+  the Handler had put the tape in from "Waiting on you" before adding
+  the links. `dgTapes.update` now gives the deck the tape's new track
+  list when that tape is in this channel's deck (what's playing carries
+  on: the next cue is found by its address). Not while the library isn't
+  read yet, so its tracks can't fall out of the deck. Only the dialed
+  channel's deck; a tape in another channel's deck updates when dialed
+  and edited, or put in again. Test `test_acell_tape_edit_reaches_deck`
+  (fails on the old code).
+- **The old media player was still at the bottom of the Music tab.**
+  The classic broadcast desk (`#ac-classic`) is hidden. Its controls
+  stay in the page because the console's engine draws into them; only
+  the tests unhide it (`localStorage dg_acell_classic = 'show'`).
+- **Evidence from other operations was offered again.** This finishes
+  v3.25.0 ("A session in a new operation offered other operations'
+  evidence", above): that fix left out items filed under a different
+  operation but kept those filed under none, and older evidence is
+  usually filed under no operation (and often no Cell), so it still came
+  up for a new operation. With an operation picked, only that
+  operation's evidence is suggested now, on the desktop's Session prep,
+  the phone's prep Evidence and Play's Release evidence; the rest is
+  under All evidence. Check in `test_acell_shell`.
+- **A tape in prep only had Play.** "Waiting on you" listed "No tape in
+  CH n" with Play, and the session's tapes on the phone had Play tape.
+  In prep they now open the tape on the Music tab to work on it
+  ("The session's tape" … Open; Edit). Check in
+  `test_acell_mobile_waiting`.
+
+`sw.js` `CACHE_NAME` v350.
+- **"Tapes in the decks" showed another session's tape.** The card lists
+  whatever each channel last had loaded. It is "In the decks now", and a
+  tape from another operation than the session's says "Left in from
+  <operation>, not this session's" beside its Take out. The dashboard's
+  unreleased Evidence card is the session's operation's only, like the
+  other evidence lists. Check in `test_acell_mobile_decks`.
+
+## Hand over and the cover name in Edit (v3.31.0, PR #123)
+
+Requested 2026-12-06, for when an Agent dies: "an option to move
+characters, NPCs or Friendlies to players", "only done in A-Cell by the
+Handler", with tick boxes for what goes along; and "I cannot see an easy
+way to change the cover name". Features, with two findings:
+- **Changing the Player Name on the Sheet moved only half an Agent.** It
+  updated `characters/{code}` but not `briefs/{code}`, which Agent Hub's
+  lookup also searches, so the old player still found the Agent, and the
+  sheet's own Player line kept the old name. Hand over… changes all
+  three. Photos, Appearance and cover name, Evidence given only to them,
+  their private Evidence notes and their wallet go along or are cleared
+  as ticked (the notes are cleared by default). The Handler may now
+  delete, never read, a wallet and `handout_notes` (`firestore.rules`).
+- **A Friendly's HP, WP and SAN in play aren't stored** (friendly.html
+  keeps no character), so the mock-up's "as she is now in play" box was
+  dropped: the new Agent takes her sheet's own values.
+New: `assets/acell-handover.js`; Hand over… on the Sheet's rows; Make a
+player's Agent… on an NPC's sheet; Hand to a player… on a Friendly in a
+Cell; the Cover name field in Edit → Personal data (`[data-cover]`,
+saved with the sheet through `dgStore.updateBrief`, the hub's roster and
+header following through `onCover`). Tests `test_acell_handover`,
+`test_cover_name_in_edit`. Deploy: `firestore:rules`.
+
+**The tape editor on the phone** ("tape editing on the prep screen is
+very cumbersome and not intuitive"): the tape's editor sat at the top of
+a very long Music page and its tracks were added from the library shelf
+far below it. A tape now opens on its own screen with everything added
+from there (`assets/acell-tape-editor.js`). Reorder is ↑ ↓ buttons rather
+than the mock-up's drag handle (reliable with a thumb on a scrolling
+list). Test `test_tape_editor_phone`. `sw.js` `CACHE_NAME` v352.

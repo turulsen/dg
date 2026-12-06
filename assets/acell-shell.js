@@ -457,11 +457,15 @@
     // this session's Cell's, but never another operation's (2026-11-18: a
     // new, empty operation showed every other operation's evidence). The
     // Cell's evidence filed under no operation still shows.
+    // 2026-12-06, finishing that: older evidence filed under no operation
+    // (and often no Cell) still came up for "Lover in the Ice". With an
+    // operation picked, only that operation's evidence is offered; the rest
+    // is under All evidence.
     var have = {};
     s.evidence.forEach(function (id) { have[id] = true; });
     var more = E.items().filter(function (h) {
       if (have[h.evidence_id]) return false;
-      if (s.operation_id && h.operation_id && h.operation_id !== s.operation_id) return false;
+      if (s.operation_id && h.operation_id !== s.operation_id) return false;
       if (s.cell_id && h.cell_id && h.cell_id !== s.cell_id) return false;
       var st = evidenceState(h);
       return !st.released || st.unseen.length;
