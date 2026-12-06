@@ -7901,5 +7901,10 @@ hidden checkbox, and draw the ruler and scale line on open map.
   built. The same evening a phone screenshot showed an Index note of
   `- **[[#Overview]]**` links as bare bullets: the label was the text
   before `#`, empty for a same-note link. Labels now read the heading
-  (`linkLabel`). `sw.js` `CACHE_NAME` v354.
+  (`linkLabel`).
+- Phone screenshot: on the Sheet, the Hand over… button added in v3.31.0
+  sat beside Delete and squeezed each card's name and details to a word
+  a line. The buttons are grouped (`.sheet-card-acts`) and drop below the
+  details when the card is narrow (`.sheet-card-b` flex-basis 240px).
+  Test `test_acell_sheet_cards_phone`. `sw.js` `CACHE_NAME` v355.
 

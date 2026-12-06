@@ -4962,6 +4962,20 @@ def test_acell_token_library(p):
     record("token-library", "no JS errors (token library)", not errs, str(errs))
     page.close()
 
+def test_acell_sheet_cards_phone(p):
+    """2026-12-06 (phone screenshot): on the phone's Sheet, Hand over… and
+    Delete squeezed each card's name and details to a word a line; the
+    buttons sit below the details on a narrow card."""
+    page, errs = open_phone(p)
+    acm(page, "dgAcm.go('sheet')")
+    page.wait_for_selector("#sheet-wrap .sheet-card .sheet-hand-btn", timeout=8000)
+    page.wait_for_timeout(300)
+    g = page.evaluate("""() => { const c = document.querySelector('#sheet-wrap .sheet-card'), b = c.querySelector('.sheet-card-b').getBoundingClientRect(), a = c.querySelector('.sheet-card-acts').getBoundingClientRect(), cr = c.getBoundingClientRect();
+      return { body: Math.round(b.width), card: Math.round(cr.width), below: a.top >= b.bottom - 1 }; }""")
+    record("acell-sheet-phone", "a card's details take its width; Hand over and Delete sit below them", g["below"] and g["body"] >= g["card"] - 40, str(g))
+    record("acell-sheet-phone", "no JS errors (sheet on a phone)", not errs, str(errs))
+    page.close()
+
 def test_acell_handover(p):
     """2026-12-06, Hand over (A-Cell, Handler only): an Agent to another
     player (the sheet, the Agent File and the sheet's own Player line;
@@ -16297,6 +16311,7 @@ def main():
         safe(test_acell_vault_new_link, browser, area="acell-vault-link")
         safe(test_acell_vault_anchor_links, browser, area="acell-vault-anchor")
         safe(test_acell_html_upload_here, browser, area="acell-html-up")
+        safe(test_acell_sheet_cards_phone, browser, area="acell-sheet-phone")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")
         safe(test_acell_hear_here, browser, area="acell-hear")
