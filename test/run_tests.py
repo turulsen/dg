@@ -5358,7 +5358,8 @@ def test_acell_mobile_shell(p):
     record("acell-mobile", "the Session dashboard: Waiting on you, the Cell, this session, shortcuts", blk == ["waiting", "cell", "session", "shortcuts"], str(blk))
     record("acell-mobile", "…the Cell by DEX, with rectangular photos", page.locator(".acm-blk[data-blk=cell] .acm-face .acm-ph").count() == 4
            and page.eval_on_selector_all(".acm-blk[data-blk=cell] .acm-face span:last-child", "els => els.map(e => e.textContent)") == ["Kessler", "Reyes", "Varga", "Price"], "")
-    record("acell-mobile", "…the session's checklist from its note, as plain words", "Meet Ruth Ainsley" in page.inner_text(".acm-blk[data-blk=session]") and "[[" not in page.inner_text(".acm-blk[data-blk=session]"), page.inner_text(".acm-blk[data-blk=session]")[:200])
+    # 2026-12-06: no checklists from the note on the dashboard (the user: "I don't want anything on the dashboard like that").
+    record("acell-mobile", "…this session: its summary only, no checklist from its note", "Meet Ruth Ainsley" not in page.inner_text(".acm-blk[data-blk=session]") and page.locator(".acm-blk[data-blk=session] input[type=checkbox], .acm-blk[data-blk=session] .vn-ck").count() == 0 and "Session 4" in page.inner_text(".acm-blk[data-blk=session]").title(), page.inner_text(".acm-blk[data-blk=session]")[:200])
     page.click("[data-acm='go:customise']")
     page.click(".acm-wid[data-k=tape] .acm-sw")
     page.click(".acm-chip[data-k=vault]")
@@ -5897,6 +5898,53 @@ def test_acell_session_notes_desk(p):
     record("acell-notes", "no JS errors (session notes)", not errs, str(errs))
     page.close()
 
+def test_acell_html_upload_here(p):
+    """2026-12-06: an HTML page is uploaded straight from a session's Add a
+    note (the phone's HTML page tab; the computer's note picker), saved to
+    session_notes/ with its page in files/<lang>, and added to the session.
+    The phone's Session prep dashboard shows no checklists from a note."""
+    page, errs = open_phone(p)
+    page.evaluate("() => dgSessions.setCurrent('sess_4')")
+    acm(page, "dgAcm.go('desk', {seg: 'notes'})")
+    page.click("[data-acm=note-add]")
+    page.click(".acm-sheet [data-nt] [data-k=html]")
+    page.wait_for_selector(".acm-sheet [data-htmlup] input[type=file]", timeout=3000)
+    page.set_input_files(".acm-sheet [data-htmlup] input[type=file]", files=[{"name": "Lamp room.html", "mimeType": "text/html", "buffer": b"<!doctype html><html><body><h1>Lamp room</h1></body></html>"}])
+    title = page.input_value(".acm-sheet [data-htmlup] input[name=title]")
+    page.click(".acm-sheet [data-hl] [data-l=hu]")
+    page.click(".acm-sheet [data-htmlup] [data-up]")
+    wait_for_condition(lambda: any(n.get("kind") == "html" for n in (_sess(page).get("notes") or [])), timeout_ms=5000)
+    n = [x for x in (_sess(page).get("notes") or []) if x.get("kind") == "html"][0]
+    docs = page.evaluate("() => window.__dgFirestoreDocs")
+    meta, f = docs.get("session_notes/" + n.get("id"), {}), docs.get("session_notes/" + n.get("id") + "/files/hu", {})
+    record("acell-html-up", "phone: HTML page tab uploads the file (title from its name) and adds it to the session",
+           title == "Lamp room" and n.get("lang") == "hu" and meta.get("title") == "Lamp room" and (meta.get("file_hu") or {}).get("name") == "Lamp room.html" and "<h1>Lamp room</h1>" in (f.get("html") or ""), f"{title} {n} {meta}")
+    page.click("[data-acm=note-add]")
+    page.click(".acm-sheet [data-nt] [data-k=html]")
+    page.set_input_files(".acm-sheet [data-htmlup] input[type=file]", files=[{"name": "notes.txt", "mimeType": "text/html", "buffer": b"just some text"}])
+    page.click(".acm-sheet [data-htmlup] [data-up]")
+    page.wait_for_timeout(500)
+    record("acell-html-up", "phone: a file that isn't a page is refused, with the reason", "does not look like an HTML page" in page.inner_text(".acm-sheet [data-upmsg]"), page.inner_text(".acm-sheet [data-upmsg]"))
+    page.evaluate("() => dgAcm.closeSheets()")
+    page.evaluate("() => dgVault.save('Pale Lantern/Session 4.md', '# Session 4\\n\\n- [ ] Bring the lamp\\n- [x] Call Quint\\n')")
+    page.evaluate("() => dgSessions.setNotes('sess_4', [{ kind: 'vault', path: 'Pale Lantern/Session 4.md' }])")
+    acm(page, "dgAcm.go('home')")
+    page.wait_for_timeout(400)
+    record("acell-html-up", "phone dashboard: no checklists from a note", page.locator("#acm-view .vn-ck, #acm-view [data-acm=task], #acm-view input[type=checkbox]").count() == 0 and "Bring the lamp" not in page.inner_text("#acm-view"), page.inner_text("#acm-view")[:300])
+    record("acell-html-up", "no JS errors (phone upload)", not errs, str(errs))
+    page.close()
+    page, errs = open_acell_shell(p)
+    wait_for_condition(lambda: page.locator("[data-pb=notes] [data-ac=pick-note]").count() == 1, timeout_ms=5000)
+    page.click("[data-pb=notes] [data-ac=pick-note]")
+    page.wait_for_selector("[data-vhup]", state="attached", timeout=4000)
+    page.set_input_files("[data-vhup]", files=[{"name": "Tide chart.html", "mimeType": "text/html", "buffer": b"<html><body>Tides</body></html>"}])
+    wait_for_condition(lambda: any(n.get("kind") == "html" for n in (_sess(page).get("notes") or [])), timeout_ms=5000)
+    n = [x for x in (_sess(page).get("notes") or []) if x.get("kind") == "html"][0]
+    meta = page.evaluate("(id) => window.__dgFirestoreDocs['session_notes/' + id]", n.get("id"))
+    record("acell-html-up", "computer: the note picker's Upload an HTML page adds it to the session", (meta or {}).get("title") == "Tide chart" and page.locator(".vn-modal").count() == 0, f"{n} {meta}")
+    record("acell-html-up", "no JS errors (picker upload)", not errs, str(errs))
+    page.close()
+
 def test_acell_mobile_decks(p):
     """2026-10-30: the dashboard's Tapes in the decks shows every channel
     with a tape in its deck (not only the dialed one), each as its own
@@ -6303,6 +6351,48 @@ def test_acell_vault_new_link(p):
     page.wait_for_timeout(400)
     record("acell-vault-link", "on a phone too: the tap makes the note and opens it", "Ferryman" in page.inner_text("#acm-bar"), page.inner_text("#acm-bar")[:80])
     record("acell-vault-link", "no JS errors (new link, phone)", not errs, str(errs))
+    page.close()
+
+def test_acell_vault_anchor_links(p):
+    """2026-12-06: [[note#Heading]], [[note#^block]] and [[#Heading]] land
+    on that part of the note, as in Obsidian; the label reads "note > Heading"
+    and a block's " ^id" isn't shown."""
+    page, errs = open_acell_shell(p)
+    wait_for_condition(lambda: page.evaluate("() => (window.dgTapes && dgTapes.operations().length) > 0"), timeout_ms=5000)
+    filler = "\\n\\n".join("Filler line %d." % i for i in range(1, 60))
+    page.evaluate("() => Promise.all([dgVault.save('T/Map.md', '# Map\\n\\nGo to [[Ship#The Hold]], see [[Ship#^crate]], or [[#Bottom]].\\n\\n" + filler + "\\n\\n## Bottom\\n\\nEnd.'), dgVault.save('T/Ship.md', '# Ship\\n\\n" + filler + "\\n\\n## The Hold\\n\\nCold.\\n\\n" + filler + "\\n\\nA crate of ice. ^crate\\n\\n" + filler + "')])")
+    page.click("#acell-tab-strip .tw[data-tab=notes]")
+    page.evaluate("() => window.dgAcLibrary.openNote('T/Map.md')")
+    page.wait_for_selector(".ac-vnote .vn-link", timeout=4000)
+    labels = page.eval_on_selector_all(".ac-vnote .vn-link", "e => e.map(x => x.textContent)")
+    record("acell-vault-anchor", "labels: note > heading, note (a block), heading (this note)", labels == ["Ship › The Hold", "Ship", "Bottom"], str(labels))
+    inview = "(sel) => { const el = document.querySelector(sel); if (!el) return 'missing'; const r = el.getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight - 20; }"
+    page.click(".ac-vnote .vn-link >> nth=2")
+    page.wait_for_timeout(900)
+    record("acell-vault-anchor", "[[#Bottom]] scrolls this note to its heading", page.evaluate(inview, ".ac-vnote [data-vhead='bottom']") is True, str(page.evaluate(inview, ".ac-vnote [data-vhead='bottom']")))
+    page.click(".ac-vnote .vn-link >> nth=0")
+    wait_for_condition(lambda: "Ship" in page.inner_text(".ac-vnote .vn-file"), timeout_ms=3000)
+    page.wait_for_timeout(900)
+    record("acell-vault-anchor", "[[Ship#The Hold]] opens Ship at that heading", page.evaluate(inview, ".ac-vnote [data-vhead='the hold']") is True, str(page.evaluate(inview, ".ac-vnote [data-vhead='the hold']")))
+    page.click(".ac-vnote [data-vv=back]")
+    page.wait_for_selector(".ac-vnote .vn-link", timeout=4000)
+    page.click(".ac-vnote .vn-link >> nth=1")
+    wait_for_condition(lambda: "Ship" in page.inner_text(".ac-vnote .vn-file"), timeout_ms=3000)
+    page.wait_for_timeout(900)
+    blk = page.evaluate("() => { const el = document.querySelector('.ac-vnote [data-vblock=crate]'); return el ? el.textContent : null; }")
+    record("acell-vault-anchor", "[[Ship#^crate]] lands on the block, and ^crate isn't shown", blk is not None and "^crate" not in blk and "A crate of ice." in blk and page.evaluate(inview, ".ac-vnote [data-vblock=crate]") is True, repr(blk))
+    record("acell-vault-anchor", "no JS errors (anchors)", not errs, str(errs))
+    page.close()
+    page, errs = open_phone(p)
+    wait_for_condition(lambda: page.evaluate("() => (window.dgTapes && dgTapes.operations().length) > 0"), timeout_ms=5000)
+    page.evaluate("() => Promise.all([dgVault.save('T/Map.md', '# Map\\n\\nGo to [[Ship#The Hold]].'), dgVault.save('T/Ship.md', '# Ship\\n\\n" + filler + "\\n\\n## The Hold\\n\\nCold.\\n\\n" + filler + "')])")
+    page.evaluate("() => window.dgAcmNotes.open('T/Map.md')")
+    page.wait_for_selector("#acm-view .vn-link", timeout=4000)
+    page.tap("#acm-view .vn-link")
+    page.wait_for_selector("#acm-view [data-vhead='the hold']", timeout=4000)
+    page.wait_for_timeout(900)
+    record("acell-vault-anchor", "on a phone too: the link opens the note at the heading", page.evaluate(inview, "#acm-view [data-vhead='the hold']") is True, str(page.evaluate(inview, "#acm-view [data-vhead='the hold']")))
+    record("acell-vault-anchor", "no JS errors (anchors, phone)", not errs, str(errs))
     page.close()
 
 def test_acell_cell_operations(p):
@@ -16195,6 +16285,8 @@ def main():
         safe(test_acell_play_evidence_viewer, browser, area="acell-play")
         safe(test_acell_vault_held_move, browser, area="acell-vault")
         safe(test_acell_vault_new_link, browser, area="acell-vault-link")
+        safe(test_acell_vault_anchor_links, browser, area="acell-vault-anchor")
+        safe(test_acell_html_upload_here, browser, area="acell-html-up")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")
         safe(test_acell_hear_here, browser, area="acell-hear")

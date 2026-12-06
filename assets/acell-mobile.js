@@ -1149,10 +1149,10 @@
       },
       session: function () {
         if (!s) return '<p class="acm-none">No session chosen.</p>';
-        var md = ((s.note_path && V().get(s.note_path)) || {}).content || '', sc = scenesOf(md), tasks = noteTasks(s);
-        return '<div class="acm-card">' + tasks.slice(0, 6).map(function (t) {
-          return '<button type="button" class="acm-row acm-task" data-acm="task" data-line="' + t.line + '"><span class="acm-cb' + (t.done ? ' on' : '') + '"></span><span class="acm-g"><b>' + esc(t.text) + '</b></span></button>';
-        }).join('') + '<button type="button" class="acm-row" data-acm="desk"><span class="acm-g"><b>' + sc.length + ' scene' + (sc.length === 1 ? '' : 's') + ' · ' + s.npcs.length + ' NPC' + (s.npcs.length === 1 ? '' : 's') + ' · ' + s.evidence.length + ' evidence</b><small>' + esc(sc.slice(0, 4).join(' · ') || 'no scenes yet') + '</small></span>' + I('chev') + '</button></div>';
+        // 2026-12-06: no checklist from the session note here ("I don't want
+        // anything on the dashboard like that from a note"): the summary only.
+        var md = ((s.note_path && V().get(s.note_path)) || {}).content || '', sc = scenesOf(md);
+        return '<div class="acm-card"><button type="button" class="acm-row" data-acm="desk"><span class="acm-g"><b>' + sc.length + ' scene' + (sc.length === 1 ? '' : 's') + ' · ' + s.npcs.length + ' NPC' + (s.npcs.length === 1 ? '' : 's') + ' · ' + s.evidence.length + ' evidence</b><small>' + esc(sc.slice(0, 4).join(' · ') || 'no scenes yet') + '</small></span>' + I('chev') + '</button></div>';
       },
       shortcuts: function () {
         return '<div class="acm-g2">' + dash().shortcuts.map(function (k) { return btn(esc(SHORTCUTS[k][0]), 'sc:' + k); }).join('') + '</div>';
@@ -1373,13 +1373,37 @@
           S().addNote(s.id, { kind: 'gdoc', url: url, title: title || 'Google Doc' }).then(function () { w.close(); toast('Added to the session.'); });
         });
       } else {
-        bodyEl.innerHTML = '<div class="acm-card" data-res><p class="acm-none">Loading…</p></div>';
-        var SN = window.dgSessionNotes;
-        (SN ? SN.load() : Promise.resolve([])).catch(function () { return []; }).then(function () {
+        // 2026-12-06: upload a page right here ("finding where to is very clunky").
+        bodyEl.innerHTML = '<form class="acm-form" data-htmlup><label class="acm-note" style="margin:0">Upload an HTML page<input class="acm-in" type="file" name="file" accept=".html,.htm,text/html" required></label>' +
+          '<input class="acm-in" name="title" placeholder="Title (from the file name if empty)" maxlength="120">' +
+          '<div class="acm-seg" data-hl><button type="button" data-l="en" class="on">English</button><button type="button" data-l="hu">Magyar</button></div>' +
+          '<button class="acm-btn k w" data-up>Upload and add</button><p class="acm-note" data-upmsg></p></form>' +
+          lab('Uploaded before') + '<div class="acm-card" data-res><p class="acm-none">Loading…</p></div>';
+        var SN = window.dgSessionNotes, upLang = 'en';
+        var showPages = function () {
           var res = bodyEl.querySelector('[data-res]'), pages = htmlPages();
           if (!res) return;
-          res.innerHTML = pages.length ? pages.map(function (h) { return row({ kind: 'html', id: h.id, lang: htmlLang(h) }, h.title || h.id, 'Uploaded HTML page'); }).join('') : '<p class="acm-none">No uploaded pages yet. Add them under More, Uploaded pages.</p>';
+          res.innerHTML = pages.length ? pages.map(function (h) { return row({ kind: 'html', id: h.id, lang: htmlLang(h) }, h.title || h.id, 'Uploaded HTML page'); }).join('') : '<p class="acm-none">None yet.</p>';
+        };
+        bodyEl.querySelector('[data-hl]').addEventListener('click', function (e) {
+          var b = e.target.closest('[data-l]'); if (!b) return;
+          upLang = b.getAttribute('data-l');
+          bodyEl.querySelectorAll('[data-hl] button').forEach(function (x) { x.classList.toggle('on', x === b); });
         });
+        var uf = bodyEl.querySelector('[data-htmlup]');
+        uf.elements['file'].addEventListener('change', function () { var f = uf.elements['file'].files[0]; if (f && !uf.elements['title'].value) uf.elements['title'].value = f.name.replace(/\.html?$/i, ''); });
+        uf.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var f = uf.elements['file'].files[0], msg = uf.querySelector('[data-upmsg]'), go = uf.querySelector('[data-up]');
+          if (!SN || !SN.upload) { msg.textContent = 'Uploading isn\'t ready yet; try again in a moment.'; return; }
+          go.disabled = true; msg.textContent = 'Uploading…';
+          SN.upload(f, uf.elements['title'].value, upLang).then(function (id) {
+            return S().addNote(s.id, { kind: 'html', id: id, lang: upLang });
+          }).then(function () { w.close(); toast('Uploaded and added to the session.'); }, function (err) {
+            go.disabled = false; msg.textContent = 'Not uploaded: ' + ((err && err.message) || err);
+          });
+        });
+        (SN ? SN.load() : Promise.resolve([])).catch(function () { return []; }).then(showPages);
       }
     }
     w.addEventListener('click', function (e) {

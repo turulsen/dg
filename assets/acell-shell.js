@@ -419,7 +419,10 @@
           var n = (html || []).filter(function (x) { return x.id === id; })[0] || {};
           var lang = n.file_en || n.url_en ? 'en' : ((SN.langs || []).map(function (l) { return l[0]; }).filter(function (l) { return n['file_' + l] || n['url_' + l]; })[0] || 'en');
           S().addNote(s.id, { kind: 'html', id: id, lang: lang });
-        }
+        },
+        onUploadHtml: SN && SN.upload ? function (file, lang) {
+          return SN.upload(file, '', lang).then(function (id) { return S().addNote(s.id, { kind: 'html', id: id, lang: lang }); });
+        } : null
       });
     });
   }

@@ -1278,6 +1278,27 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
 `test_vault_sync_rules`, `test_acell_play_notes_nav`,
 `test_acell_play_evidence_viewer`, `test_acell_vault_held_move`.
 
+  Also in v3.32.0: **an HTML page uploaded where it is added** -- the
+  phone's Add a note → HTML page tab has a file input, a title (from the
+  file name), English/Magyar and Upload and add; the computer's note picker
+  (+ From the vault or uploaded pages…) has ⇪ Upload an HTML page. Both go
+  through `dgSessionNotes.upload(file, title, lang)` in `a-cell.html`,
+  which writes `session_notes/{id}` and `files/<lang>` exactly as the Notes
+  tab's form does and resolves the new id. The phone's Uploaded pages
+  screen no longer has the vault list over it. The phone's dashboard
+  shows the session's summary row only (no checklists from its note).
+  **Heading and block links** (`assets/acell-vault.js`): `[[note#Heading]]`
+  (`#A#B`: the last heading counts), `[[note#^id]]` (a line ending
+  ` ^id`, or a line that is only `^id` after a list, quote or table) and
+  `[[#Heading]]` scroll to that part and flash it. Headings carry
+  `data-vhead` (lower case, markdown stripped), blocks `data-vblock` (the
+  `^id` isn't shown). Another note's anchor is held in `pendingAnchor` and
+  used by that note's editor on its first read-mode draw (within 10 s),
+  so every caller's `onLink` works unchanged; a same-note link in one
+  scene's view that isn't in that scene shows the whole note. Labels read
+  `note › Heading`. Tests `test_acell_vault_anchor_links`,
+  `test_acell_html_upload_here`.
+
 ## 7. Table Radio (shared music widget)
 
 **What it's for:** keeps every player "tuned in" to whatever the

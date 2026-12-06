@@ -7877,3 +7877,26 @@ mat tests open the Tokens panel and the ⋯ panel the way the Handler
 would (`_mt_kit`, `_mt_more`), click the Shown switch rather than its
 hidden checkbox, and draw the ruler and scale line on open map.
 `sw.js` `CACHE_NAME` v353.
+
+**Three more, same release** (2026-12-06, from phone screenshots):
+
+- "When adding a new note to a session and clicking HTML I want to be
+  able to upload an HTML here. Finding where to is very clunky, and the
+  HTML menu has the vault in front of it." The HTML page tab only listed
+  pages already uploaded; uploading meant More → Uploaded pages, and that
+  screen (a panel borrowed from the computer layout) still showed the
+  Notes panel's vault list on top. Now the tab, and the computer's note
+  picker, upload and add in one go (`dgSessionNotes.upload`), and the
+  vault list is hidden on that screen (`acell-mobile.css`).
+- "Session prep: what are these checklists? I don't want anything on the
+  dashboard like that from a note." The dashboard's session block listed
+  the session note's `- [ ]` lines as tick boxes; it shows the summary
+  row only. The old test that expected the checklist now checks it's gone.
+- "When running a session from vault notes, links like [[...#xy]] don't
+  jump to the part of the note. These basic Obsidian features should
+  work." The fragment after `#` was dropped when the link was resolved
+  (`resolveLink` strips it), so the note opened at the top, and a
+  same-note `[[#x]]` did nothing (or reopened the note). Headings and
+  `^block` ids are now anchors (see FEATURES). Not a regression; never
+  built. `sw.js` `CACHE_NAME` v354.
+

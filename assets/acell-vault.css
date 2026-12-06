@@ -119,3 +119,6 @@ h1.vn-h{font-size:24px}h2.vn-h{font-size:20px}h3.vn-h{font-size:17px}h4.vn-h,h5.
 .vn-hview{flex-basis:100%;background:#fbf7ea;border:1px solid #e3d9bb;padding:6px 8px;margin:2px 0 4px}
 .vn-hview small{display:block;color:#8a7a5a;font-size:11px;margin-bottom:4px}
 .vn-hview pre{margin:0;white-space:pre-wrap;word-break:break-word;font:12px/1.45 'Courier Prime',monospace;color:#1c1608;max-height:260px;overflow:auto}
+/* A [[note#heading]] link's landing (2026-12-06) */
+.vn-body [data-vhead],.vn-body [data-vblock]{scroll-margin-top:56px}
+.vn-flash{background:#f3e3a6;box-shadow:0 0 0 4px #f3e3a6;transition:background .6s,box-shadow .6s}

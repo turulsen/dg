@@ -2487,7 +2487,27 @@
   }
   window.addEventListener('pagehide', flushState);
   // For Session prep and the Play desk (assets/acell-shell.js, acell-play.js).
+  // 2026-12-06: an HTML page uploaded straight from a session's Add a note
+  // (the phone's HTML page tab, the computer's note picker), not only from
+  // the Notes tab's form. Resolves with the new page's id.
+  function uploadPage(file, title, lang) {
+    lang = LANGS.some(function (l) { return l[0] === lang; }) ? lang : 'en';
+    if (!file) return Promise.reject(new Error('Pick an .html file first.'));
+    if (file.size > MAX_HTML) return Promise.reject(new Error(file.name + ' is too large (' + Math.round(file.size / 1024) + ' KB; up to ' + Math.round(MAX_HTML / 1024) + ' KB).'));
+    return file.text().then(function (html) {
+      if (!/<(html|body|head|!doctype)/i.test(html.slice(0, 4000))) throw new Error(file.name + ' does not look like an HTML page.');
+      var now = Date.now(), id = newId();
+      var data = { title: String(title || file.name.replace(/\.html?$/i, '')).trim().slice(0, 120) || 'HTML page', description: '', updated_at: now };
+      LANGS.forEach(function (l) { data['url_' + l[0]] = ''; data['file_' + l[0]] = null; });
+      data['file_' + lang] = { name: file.name, size: file.size, uploaded_at: now };
+      return db_().then(function (db) {
+        var ref = db.collection('session_notes').doc(id);
+        return ref.set(data).then(function () { return ref.collection('files').doc(lang).set({ html: html, name: file.name, uploaded_at: now }); });
+      }).then(function () { loading = false; loaded = false; return (load() || Promise.resolve()).then(function () { return id; }); });
+    });
+  }
   window.dgSessionNotes = {
+    upload: uploadPage,
     load: function () { return loaded ? Promise.resolve(notes) : (load() || Promise.resolve(notes)); },
     notes: function () { return notes; },
     langs: LANGS,
