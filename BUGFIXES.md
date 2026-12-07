@@ -7941,3 +7941,16 @@ found while testing: the selected token's floating bar could cover the
 Tokens panel's Manage button; panels now sit above it. `sw.js`
 `CACHE_NAME` v357.
 
+## One pen on the mat's dock, new groups where they're picked (v3.33.1, PR #126)
+
+From the Handler, 2026-12-07, on v3.33.0: "On the floating bar there are
+now two pen functions, one next to the arrow and a rectangle icon next to
+the tokens. Remove the one next to Tokens and add its colour and line
+functions to the one next to the arrow." The marker opens colour and
+width just above it; a dot on it shows the colour. "When managing tokens,
+adding a new group in the grouping drop-down is necessary; that would be
+the most intuitive place": + New group… ends each group drop-down. "The
+mat's toggle at the top is rectangular": the Shown switch is round, like
+the phone layout's switches. Tests in `test_acell_mat_tokens_panel`.
+`sw.js` `CACHE_NAME` v358.
+

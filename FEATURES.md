@@ -1321,6 +1321,12 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   bar. Test `test_acell_mat_tokens_panel`; the mat tests now place
   library tokens (`_mt_seed_lib`).
 
+  v3.33.1: the dock's separate pen square is gone; the marker tool
+  (`.mt-penb`, a `.mt-cur` dot in the pen's colour) opens `.mt-penp`
+  just above it when chosen, and a tap on it while it's on shuts or
+  opens it (`penOpen`). The group drop-downs (a token's in Manage, Upload
+  into) end with + New group… (`__new`, `askGroup`). `.mt-tg` is round.
+
 ## 7. Table Radio (shared music widget)
 
 **What it's for:** keeps every player "tuned in" to whatever the

@@ -460,10 +460,12 @@
       '</div>' +
       '<div class="mt-row"><div class="mt-tools" role="toolbar" aria-label="Mat tools">' +
         [['select', 'Select / move'], ['marker', 'Marker'], ['rect', 'Rectangle'], ['circle', 'Circle'], ['text', 'Text label'], ['ruler', 'Ruler'], ['eraser', 'Eraser']].map(function (t) {
-          return '<button type="button" class="mt-tool" data-mt="tool" data-tool="' + t[0] + '" title="' + t[1] + '" aria-label="' + t[1] + '">' + ICON[t[0]] + '</button>';
+          // 2026-12-07: the marker carries the pen's colour and width (a tap
+          // when it's already on opens them); the separate pen square is gone.
+          return '<button type="button" class="mt-tool' + (t[0] === 'marker' ? ' mt-penb' : '') + '" data-mt="tool" data-tool="' + t[0] + '" title="' + t[1] + (t[0] === 'marker' ? ' (tap again for colour and width)' : '') + '" aria-label="' + t[1] + '">' + ICON[t[0]] + (t[0] === 'marker' ? '<i class="mt-cur"></i>' : '') + '</button>';
         }).join('') +
         '<span class="mt-dsep"></span><button type="button" class="mt-tool mt-kitb" data-mt="kit" title="Tokens, Agents and NPCs">' + ICON.tokens + '<span>Tokens</span></button>' +
-        '<span class="mt-dsep"></span><button type="button" class="mt-tool mt-penb" data-mt="pen" title="Pen colour and width" aria-label="Pen colour and width"><i class="mt-cur"></i></button>' +
+        '<span class="mt-dsep"></span>' +
         '<button type="button" class="mt-tool" data-mt="undo" title="Undo" aria-label="Undo">' + ICON.undo + '</button><button type="button" class="mt-tool" data-mt="redo" title="Redo" aria-label="Redo">' + ICON.redo + '</button>' +
         // 2026-12-06: the pen's colour and width in a pop-up of their own
         // (the dock's pen square); the Tokens panel holds Agents, NPCs and
@@ -496,6 +498,17 @@
 
     function members() { return (opts.members && opts.members()) || []; }
     function looks() { return b.doc.looks || {}; }
+    // The pen's colour and width, just above the marker on the dock.
+    function penOpen(on) {
+      root.classList.toggle('mt-pen-open', !!on);
+      if (!on) return;
+      root.classList.remove('mt-more'); root.classList.remove('mt-kit-open');
+      var mk = root.querySelector('.mt-tools [data-tool=marker]'), pp = root.querySelector('.mt-penp');
+      if (mk && pp) {
+        var r = root.getBoundingClientRect(), m = mk.getBoundingClientRect(), w = pp.offsetWidth || 236;
+        pp.style.left = Math.max(8, Math.min(r.width - w - 8, m.left - r.left + m.width / 2 - w / 2)) + 'px';
+      }
+    }
     // Give an Agent or NPC one of the Handler's tokens as their look.
     var lookFor = null, lookGrp = '*';
     function drawLook() {
@@ -528,7 +541,14 @@
       return Object.keys(g).sort(function (x, y) { return x.toLowerCase() < y.toLowerCase() ? -1 : 1; }).map(function (n) { return { name: n, n: g[n] }; });
     }
     function inGroup(t, gname) { return gname === '*' ? true : gname === '' ? !t.group : t.group === gname; }
-    function grpOpts(sel) { return '<option value="">Ungrouped</option>' + groups().map(function (g) { return '<option value="' + esc(g.name) + '"' + (g.name === sel ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join(''); }
+    function grpOpts(sel) { return '<option value="">Ungrouped</option>' + groups().map(function (g) { return '<option value="' + esc(g.name) + '"' + (g.name === sel ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '<option value="__new">+ New group…</option>'; }
+    // 2026-12-07: a new group is made right in the group drop-down.
+    function askGroup() {
+      var gn = window.prompt('Name the new group (e.g. Vehicles):', '');
+      gn = gn && gn.trim().slice(0, 30);
+      if (gn && newGrps.indexOf(gn) < 0) newGrps.push(gn);
+      return gn || '';
+    }
     function chipsHtml(cur, attr) {
       var gs = groups(), un = lib.filter(function (t) { return !t.group; }).length;
       if (!gs.length && attr !== 'libchip') return '';
@@ -547,7 +567,7 @@
       root.querySelector('.mt-chips').innerHTML = chipsHtml(libGrp, 'libchip');
       var up = root.querySelector('[data-mt="libgrp"]');
       up.innerHTML = grpOpts(libGrp === '*' ? '' : libGrp);
-      up.parentNode.hidden = !groups().length;
+      up.parentNode.hidden = !lib.length;
       var shown = lib.filter(function (t) { return inGroup(t, libGrp); });
       if (libMan) {
         box.className = 'mt-lib mt-libm';
@@ -933,7 +953,12 @@
       var k = e.target.closest('[data-mt]');
       if (!k) return;
       var a = k.getAttribute('data-mt'), it = selected();
-      if (a === 'tool') { var t = k.getAttribute('data-tool'); st.tool = st.tool === t && t !== 'select' ? 'select' : t; if (st.tool !== 'select') st.sel = ''; redraw(); }
+      if (a === 'tool' && k.getAttribute('data-tool') === 'marker') {
+        // First tap: the marker, with its colour and width open; again: shut / open them.
+        if (st.tool === 'marker') penOpen(!root.classList.contains('mt-pen-open'));
+        else { st.tool = 'marker'; st.sel = ''; redraw(); penOpen(true); }
+      }
+      else if (a === 'tool') { var t = k.getAttribute('data-tool'); st.tool = st.tool === t && t !== 'select' ? 'select' : t; if (st.tool !== 'select') st.sel = ''; root.classList.remove('mt-pen-open'); redraw(); }
       else if (a === 'col') { st.col = +k.getAttribute('data-i'); marks(); }
       else if (a === 'wid') { st.wid = +k.getAttribute('data-i'); marks(); }
       else if (a === 'undo') { if (st.undo.length) { st.redo.push(snapshot()); restore(st.undo.pop()); st.sel = ''; redraw(); save(); } }
@@ -942,13 +967,12 @@
       else if (a === 'fit') { b.fit(); root.classList.remove('mt-more'); }
       else if (a === 'more') root.classList.toggle('mt-more');
       else if (a === 'kit') { root.classList.toggle('mt-kit-open'); root.classList.remove('mt-more'); root.classList.remove('mt-pen-open'); }
-      else if (a === 'pen') { root.classList.toggle('mt-pen-open'); root.classList.remove('mt-more'); root.classList.remove('mt-kit-open'); }
+      else if (a === 'pen') penOpen(!root.classList.contains('mt-pen-open'));
       else if (a === 'ktab') root.setAttribute('data-kt', k.getAttribute('data-k'));
       else if (a === 'libchip') { libGrp = k.getAttribute('data-g'); drawLib(); }
       else if (a === 'libnewgrp') {
-        var gn = window.prompt('Name the new group (e.g. Vehicles):', '');
-        gn = gn && gn.trim().slice(0, 30);
-        if (gn) { if (newGrps.indexOf(gn) < 0) newGrps.push(gn); libGrp = gn; drawLib(); status('New group "' + gn + '": uploads go into it, or move tokens in with Manage.'); }
+        var gn = askGroup();
+        if (gn) { libGrp = gn; drawLib(); status('New group "' + gn + '": uploads go into it, or move tokens in with Manage.'); }
       }
       else if (a === 'look') { lookFor = { who: k.getAttribute('data-who'), name: k.getAttribute('data-name') || '' }; lookGrp = '*'; drawLook(); }
       else if (a === 'lookx') { lookFor = null; drawLook(); }
@@ -992,7 +1016,12 @@
       var k = e.target.getAttribute && e.target.getAttribute('data-mt'), it = selected();
       if (k === 'shown') { b.doc.shown = !!e.target.checked; save(); }
       else if (k === 'libfile' && e.target.files) { uploadTokens(e.target.files); e.target.value = ''; }
-      else if (k === 'libgroup') { libUpdate(e.target.closest('[data-lib]').getAttribute('data-lib'), { group: e.target.value }); drawLib(); }
+      else if (k === 'libgroup') {
+        var gv = e.target.value, lid2 = e.target.closest('[data-lib]').getAttribute('data-lib');
+        if (gv === '__new') { gv = askGroup(); if (!gv) { drawLib(); return; } }
+        libUpdate(lid2, { group: gv }); drawLib();
+      }
+      else if (k === 'libgrp' && e.target.value === '__new') { var gu = askGroup(); if (gu) libGrp = gu; drawLib(); }
       else if (k === 'libname') { var nm2 = e.target.value.trim(); if (nm2) libUpdate(e.target.closest('[data-lib]').getAttribute('data-lib'), { name: nm2.slice(0, 40) }); }
       else if (k === 'libsw' || k === 'libsh') { var v2 = Math.max(1, Math.min(30, Math.round(+e.target.value) || 1)), pt = {}; pt[k === 'libsw' ? 'sw' : 'sh'] = v2; libUpdate(e.target.closest('[data-lib]').getAttribute('data-lib'), pt); }
       else if ((k === 'sqw' || k === 'sqh') && it && it.t === 'img') { var v3 = Math.max(1, Math.min(30, Math.round(+e.target.value) || 1)); change(function () { if (k === 'sqw') { it.sw = v3; it.w = sqDots(v3); } else { it.sh = v3; it.h = sqDots(v3); } }); }
