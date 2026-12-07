@@ -92,7 +92,11 @@ div.acm-row{ cursor:default; }
 .acm-seg button.on{ background:var(--acm-ink); color:var(--c-inv-ink); }
 .acm-view > .acm-seg.acm-modes{ border-color:#6d5a3a; margin:2px 2px 4px; }
 .acm-view > .acm-seg.acm-modes button{ color:#d9ccaa; border-color:#6d5a3a; }
-.acm-view > .acm-seg.acm-modes button.on{ background:var(--acm-manila); color:var(--acm-ink); }
+.acm-view > .acm-seg.acm-modes button.on, .acm-view > .acm-subseg button.on{ background:var(--acm-manila); color:var(--acm-ink); }
+/* Library's Notes · Tapes · Pages and Agents' Cards · Table (2026-12-07): on the wood above a screen, or atop a panel */
+.acm-view > .acm-subseg{ border-color:#6d5a3a; margin:2px 2px 10px; }
+.acm-view > .acm-subseg button{ color:#d9ccaa; border-color:#6d5a3a; }
+.tab-panel > .acm-subseg{ margin:0 0 12px; }
 .acm-chips{ display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px; }
 .acm-chips.sm{ margin:6px 0 0; }
 .acm-chip{ font:12px 'Courier Prime',monospace; padding:6px 10px; border:1px solid var(--acm-ink2); background:var(--acm-paper); color:var(--acm-ink); cursor:pointer; white-space:nowrap; }
@@ -161,6 +165,12 @@ div.acm-row{ cursor:default; }
 /* Session desk */
 .acm-shd{ display:flex; align-items:center; gap:10px; padding:10px 12px; }
 .acm-shd .acm-g b{ font-size:15px; }
+/* The Session screen's header (2026-12-07): name, Switch; Play and Edit under it */
+.acm-shead{ display:block; }
+.acm-shead .acm-shrow{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.acm-shead .acm-shrow .acm-g{ flex:1; min-width:0; }
+.acm-shead .acm-shrow .acm-g b{ font-family:'Special Elite',serif; font-weight:400; font-size:18px; }
+.acm-shead .acm-g2 .acm-btn svg, .acm-shead .acm-shrow .acm-btn svg{ width:15px; height:15px; vertical-align:-3px; margin-right:6px; }
 .acm-scene{ display:flex; gap:10px; width:100%; text-align:left; padding:10px 12px; margin-bottom:9px; background:var(--acm-paper); border:1px solid var(--c-edge1); font:inherit; color:inherit; cursor:pointer; }
 .acm-scene .n{ font-family:'Special Elite',serif; font-size:20px; color:var(--acm-ink3); width:22px; flex:none; }
 .acm-scene.add{ background:transparent; border-style:dashed; }
@@ -233,6 +243,9 @@ body.acm-writing .acm-tabs, body.acm-writing .acm-fab{ display:none; }
 .acm-doshd .acm-g b{ font-family:'Special Elite',serif; font-weight:400; font-size:17px; }
 .acm-dex{ flex:none; background:var(--c-inv); color:var(--c-inv-ink); font-size:10.5px; padding:3px 6px; letter-spacing:.08em; }
 .acm-qn{ display:grid; grid-template-columns:repeat(4, 1fr); gap:5px; margin-top:9px; }
+.acm-qn:has(.acm-qmore){ grid-template-columns:repeat(4, 1fr) 40px; }
+.acm-qn .acm-qmore{ display:grid; place-items:center; padding:0; }
+.acm-qn .acm-qmore svg{ width:16px; height:16px; }
 .acm-qn button{ border:1px solid var(--c-edge2); padding:8px 0; font:10.5px 'Special Elite',monospace; letter-spacing:.08em; text-transform:uppercase; background:rgba(255,255,255,.3); color:var(--acm-ink); cursor:pointer; }
 .acm-qn button.on{ background:var(--c-inv); color:var(--c-inv-ink); border-color:var(--c-edge3); }
 .acm-agbtns{ margin:14px 0 4px; }

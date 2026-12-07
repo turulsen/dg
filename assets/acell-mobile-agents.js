@@ -20,10 +20,10 @@
       '<span class="acm-g"><b>' + esc(a.name) + '</b><small>' + esc([a.profession, a.player].filter(Boolean).join(' · ')) + '</small></span><span class="acm-dex">DEX ' + (a.dex == null ? '—' : a.dex) + '</span></button>' +
       '<div class="acm-qn">' + [['file', 'File'], ['sheet', 'Sheet'], ['bonds', 'Bonds'], ['history', 'History']].map(function (t) {
         return '<button type="button" class="' + (on === t[0] ? 'on' : '') + '" data-acm="agent-tab" data-code="' + esc(a.code) + '" data-tab="' + t[0] + '">' + t[1] + '</button>';
-      }).join('') + '</div></div>';
+      }).join('') + '<button type="button" class="acm-qmore" data-acm="agent-menu" data-code="' + esc(a.code) + '" aria-label="More for ' + esc(a.name) + '">' + I('more') + '</button></div></div>';
   }
   C.screen('agents', {
-    mode: 'prep', tab: 'agents',
+    mode: 'prep', tab: 'agents', segs: 'agents',
     render: function () {
       var s = A.session(), cs = cellsWithAgents();
       if (pick.cell == null) pick.cell = s && s.cell_id ? s.cell_id : (cs[0] ? cs[0].cell_id : '');
@@ -116,6 +116,28 @@
     var code = b.getAttribute('data-code'), tab = b.getAttribute('data-tab');
     if (tab === 'sheet') { C.go('agent-sheet', code); return; }
     C.go('agent', { code: code, tab: tab }, { replace: C.current() === 'agent' });
+  };
+  // 2026-12-07 (v3.35.0): everything else about one Agent, in one place
+  // -- these used to be split between the Agent screen and the Sheet tab.
+  X['agent-menu'] = function (b) {
+    var code = b.getAttribute('data-code'), a = A.agent(code);
+    if (!a) return;
+    var pl = a.player || '', rows = [['sees', pl ? 'As ' + pl + ' sees it' : 'As the player sees it', 'their Agent File, read only', 'eye'], ['pfile', 'Player file', 'your notes on them, in the vault', 'vault'],
+      ['note', 'Agent note', 'into their file', 'edit'], ['pname', 'Player\'s name', pl || 'not set', 'edit'], ['hand', 'Hand over…', 'to another player', 'swap'], ['del', 'Delete Agent', 'restorable for 24 hours', 'trash']];
+    var w = C.sheet('<h2 class="acm-h">' + esc(a.name) + '</h2>' + rows.map(function (r) {
+      return '<button type="button" class="acm-mrow' + (r[0] === 'del' ? ' red' : '') + '" data-am="' + r[0] + '">' + I(r[3]) + '<span><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></span></button>';
+    }).join(''), { cls: 'acm-agmenu' });
+    w.addEventListener('click', function (e) {
+      var r = e.target.closest('[data-am]');
+      if (!r) return;
+      var k = r.getAttribute('data-am');
+      w.close();
+      if (k === 'sees') P().editSheet(code, { view: true, asPlayer: true });
+      else if (k === 'pfile') C.go('agent', { code: code, tab: 'file' });
+      else if (k === 'note') C.agentNoteSheet(code);
+      else if (k === 'hand') { if (window.dgHandover) window.dgHandover.agent({ code: code, name: a.name, player: pl }).then(function (res) { if (res) C.refresh(); }); }
+      else { C.go('sheet'); if (window.dgAcellSheet) window.dgAcellSheet.focus(code, k === 'pname' ? 'name' : 'delete'); }
+    });
   };
   X['as-player'] = function (b) { P().editSheet(b.getAttribute('data-code'), { view: true, asPlayer: true }); };
   X['edit-sheet'] = function (b) { P().editSheet(b.getAttribute('data-code')); };

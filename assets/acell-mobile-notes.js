@@ -53,7 +53,7 @@
 
   /* ── The navigator ── */
   C.screen('vault', {
-    mode: 'prep', tab: '@more',
+    mode: 'prep', tab: 'library', segs: 'library',
     render: function () {
       var all = V() ? V().notes() : [];
       var body = '';
@@ -154,7 +154,7 @@
     return html;
   }
   C.screen('vsearch', {
-    mode: 'prep', tab: '@more',
+    mode: 'prep', tab: 'library',
     render: function () {
       var recent = A.store('dg_acm_vq', []);
       return {
@@ -196,7 +196,7 @@
   /* ── A note: read; tap to write ── */
   var nt = { edit: false, line: 0 };
   C.screen('vnote', {
-    mode: 'prep', tab: '@more',
+    mode: 'prep', tab: 'library',
     render: function (path) {
       var n = path && V().get(path);
       if (!n) return { bar: { title: 'Note', back: true }, html: '<div class="acm-fold"><p class="acm-none">' + (V() && V().notes().length ? 'That note is gone.' : 'Loading the vault…') + '</p></div>' };

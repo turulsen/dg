@@ -5673,6 +5673,27 @@
     renderDeleteConfirm(slot, row, i);
   }
 
+  // 2026-12-07 (v3.35.0): the phone's Agent menu opens this table on one
+  // Agent, with its player-name editor or its delete confirmation (the
+  // same password gate) already open. what: 'name' | 'delete' | ''.
+  window.dgAcellSheet = {
+    focus: function (code, what) {
+      var p = sheetPrefs();
+      p.f = Object.assign({}, p.f, { q: code });
+      saveSheetPrefs(p);
+      if (!sheetLoaded && !sheetInFlight) loadSheet(false);
+      var tries = 0;
+      (function again() {
+        var row = rows.filter(function (r) { return r.code === code; })[0];
+        if (!row) { if (++tries < 40) setTimeout(again, 150); return; }
+        renderSheet();
+        if (what === 'name') { var sp = wrap.querySelector('.sheet-pn-display[data-code="' + code + '"]'); if (sp) startEditPlayerName(sp); }
+        else if (what === 'delete') { var i = rows.indexOf(row); openConfirm(i); var sl = document.getElementById('sheet-confirm-slot-' + i); if (sl && sl.scrollIntoView) sl.scrollIntoView({ block: 'center' }); }
+      })();
+    },
+    clearFilter: function () { var p = sheetPrefs(); p.f = Object.assign({}, p.f, { q: '' }); saveSheetPrefs(p); if (rows.length) renderSheet(); }
+  };
+
   // Single confirmation, not two -- the A-Cell password gate already
   // establishes this is the Handler (the same gate the whole page sits
   // behind), so a second "type this Agent's own name" step on top of it

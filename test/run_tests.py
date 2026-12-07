@@ -5668,36 +5668,40 @@ def acm(page, js):
 
 def test_acell_mobile_shell(p):
     """v3.13.0, A-Cell on a phone: the app bar, the tab bar (Session ·
-    Agents · + · Evidence · More), the round add button with its post-its,
-    the More and Sessions sheets, the Session dashboard and its Customise,
-    a new operation (with its vault folder) and no emoji anywhere."""
+    Agents · + · Evidence · Library since v3.35.0; More is the bar's ⋯),
+    the round add button with its post-its, the More and Sessions sheets,
+    the Session screen (its header and blocks) and its Customise, a new
+    operation (with its vault folder) and no emoji anywhere."""
     page, errs = open_phone(p)
     record("acell-mobile", "a phone gets the phone frame: app bar, tab bar, the add button; the folder is hidden",
            page.is_visible("#acm-bar") and page.is_visible("#acm-tabs") and page.is_visible("#acm-fab") and not page.is_visible(".folder-wrap") and not page.is_visible("#ac-top"), "")
     tabs = page.eval_on_selector_all("#acm-tabs .acm-tab", "els => els.map(e => e.textContent.trim())")
-    record("acell-mobile", "Prep's tabs: Session · Agents · Evidence · More (the add button between)", tabs == ["Session", "Agents", "Evidence", "More"], str(tabs))
+    record("acell-mobile", "Prep's tabs: Session · Agents · Evidence · Library (the add button between)", tabs == ["Session", "Agents", "Evidence", "Library"], str(tabs))
+    record("acell-mobile", "…More is the bar's ⋯", page.locator("#acm-bar .acm-moreb").count() == 1, "")
     record("acell-mobile", "the add button is round, the switches are round",
            page.evaluate("() => getComputedStyle(document.getElementById('acm-fab')).borderRadius") == "50%", "")
     record("acell-mobile", "the bar names the session", "Session 4" in page.inner_text("#acm-bar"), page.inner_text("#acm-bar"))
     wait_for_condition(lambda: page.locator(".acm-blk").count() >= 3, timeout_ms=4000)
     blk = page.eval_on_selector_all(".acm-blk", "els => els.map(e => e.getAttribute('data-blk'))")
-    record("acell-mobile", "the Session dashboard: Waiting on you, the Cell, this session, shortcuts", blk == ["waiting", "cell", "session", "shortcuts"], str(blk))
+    # v3.35.0: the dashboard and the session desk are one screen; Waiting on you is gone (the Handler doesn't use it).
+    record("acell-mobile", "the Session screen: the Cell, Notes for Play, NPCs, Evidence for this session, Tape", blk == ["cell", "snotes", "npcs", "sevidence", "tape"], str(blk))
+    record("acell-mobile", "…under a header: Switch, Prep · Play · Debrief, Play, Edit", all(page.locator(x).count() == 1 for x in [".acm-shead [data-acm=sessions]", ".acm-view > .acm-modes", ".acm-shead [data-acm=play-now]", ".acm-shead [data-acm=session-actions]"]), "")
     record("acell-mobile", "…the Cell by DEX, with rectangular photos", page.locator(".acm-blk[data-blk=cell] .acm-face .acm-ph").count() == 4
            and page.eval_on_selector_all(".acm-blk[data-blk=cell] .acm-face span:last-child", "els => els.map(e => e.textContent)") == ["Kessler", "Reyes", "Varga", "Price"], "")
     # 2026-12-06: no checklists from the note on the dashboard (the user: "I don't want anything on the dashboard like that").
-    record("acell-mobile", "…this session: its summary only, no checklist from its note", "Meet Ruth Ainsley" not in page.inner_text(".acm-blk[data-blk=session]") and page.locator(".acm-blk[data-blk=session] input[type=checkbox], .acm-blk[data-blk=session] .vn-ck").count() == 0 and "Session 4" in page.inner_text(".acm-blk[data-blk=session]").title(), page.inner_text(".acm-blk[data-blk=session]")[:200])
-    page.click("[data-acm='go:customise']")
-    page.click(".acm-wid[data-k=tape] .acm-sw")
-    page.click(".acm-chip[data-k=vault]")
-    stored = json.loads(page.evaluate("() => localStorage.getItem('dg_acm_dash')") or "{}")
-    record("acell-mobile", "Customise: a block on, a shortcut picked (kept on the device)", stored.get("on", {}).get("tape") is True and "vault" in stored.get("shortcuts", []) and len(stored.get("shortcuts", [])) == 4, str(stored))
+    record("acell-mobile", "…no checklist from its note on it", "Meet Ruth Ainsley" not in page.inner_text(".acm-fold") and page.locator(".acm-fold input[type=checkbox], .acm-fold .vn-ck").count() == 0, "")
+    page.click("#acm-bar .acm-moreb")
+    page.click(".acm-more [data-acm-go=customise]")
+    page.click(".acm-wid[data-k=rolls] .acm-sw")
+    stored = json.loads(page.evaluate("() => localStorage.getItem('dg_acm_dash2')") or "{}")
+    record("acell-mobile", "Customise (More): a block switched on, kept on the device", stored.get("on", {}).get("rolls") is True, str(stored))
     page.click("[data-acm=back]")
-    wait_for_condition(lambda: page.locator(".acm-blk[data-blk=tape]").count() == 1, timeout_ms=3000)
-    record("acell-mobile", "…and the dashboard shows it", page.locator(".acm-blk[data-blk=tape]").count() == 1 and "VAULT" in page.inner_text(".acm-blk[data-blk=shortcuts]").upper(), "")
+    wait_for_condition(lambda: page.locator(".acm-blk[data-blk=rolls]").count() == 1, timeout_ms=3000)
+    record("acell-mobile", "…and the Session screen shows it", page.locator(".acm-blk[data-blk=rolls]").count() == 1, "")
     page.click("#acm-fab")
     names = page.eval_on_selector_all(".acm-pi b", "els => els.map(e => e.textContent)")
-    record("acell-mobile", "the add button: post-its with the Handler's names",
-           names == ["Add Evidence", "Add Cell", "Add Operation", "Agent Notes", "Session Notes", "NPCs", "Tape", "New Session"] and "Soundtrack (for session)" in page.inner_text(".acm-pi.c-wh"), str(names))
+    record("acell-mobile", "the add button: post-its in the new layout's order",
+           names == ["Evidence", "New Session", "Session note", "NPC", "Agent note", "Tape", "Cell", "Operation"] and "for this session" in page.inner_text(".acm-pi.c-wh"), str(names))
     page.click(".acm-pi[data-add=op]")
     page.fill(".acm-form input[name=name]", "Hollow Hill")
     page.click(".acm-form button.acm-btn.k")
@@ -5707,9 +5711,10 @@ def test_acell_mobile_shell(p):
     record("acell-mobile", "Add Operation makes the operation (in the Cell)…", bool(ops) and ops[0]["data"].get("cell_id") == "cell_osiris", str(ops[:1])[:200])
     record("acell-mobile", "…and its vault folder with its Index note (the Handler's layout, 2026-11-05)",
            "Hollow Hill/Index - Hollow Hill.md" in vault, str(vault))
-    page.click("#acm-tabs [data-acm-go='@more']")
+    page.click("#acm-bar .acm-moreb")
     more = page.inner_text(".acm-more")
-    record("acell-mobile", "More: the modes and every other section", all(x.upper() in more.upper() for x in ["Prep", "Play", "Debrief", "Music", "Notes", "Sheet", "Cells", "ID creator", "Computer layout"]), more[:300])
+    record("acell-mobile", "More: Cells & operations, Customise, Look, Tune in, Computer layout, Clearance -- and no second mode switch",
+           all(x.upper() in more.upper() for x in ["Cells & operations", "Customise", "Look", "Tune in", "Computer layout", "Clearance"]) and page.locator(".acm-more .acm-modes").count() == 0, more[:300])
     page.evaluate("() => dgAcm.closeSheets()")
     page.click("[data-acm=sessions]")
     record("acell-mobile", "the Sessions sheet, by operation, with New session and New operation",
@@ -5750,13 +5755,13 @@ def test_acell_mobile_sessions(p):
     note = [w for w in fs_writes(page, "vault/") if (w.get("data") or {}).get("path") == "Pale Lantern/Sessions/Session 5 — The lamp room.md"]
     record("acell-mobile", "…makes the session and its note from the template",
            bool(new) and new[0]["data"].get("note_path") == "Pale Lantern/Sessions/Session 5 — The lamp room.md" and bool(note) and "## Briefing" in note[0]["data"].get("content", ""), str(note[:1])[:200])
-    record("acell-mobile", "…and opens its session desk", page.evaluate("() => dgAcm.current()") == "desk", page.evaluate("() => dgAcm.current()"))
+    record("acell-mobile", "…and opens it on the Session screen", page.evaluate("() => dgAcm.current()") == "session", page.evaluate("() => dgAcm.current()"))
     page.evaluate("() => dgSessions.setCurrent('sess_4')")
     # 2026-10-30: the desk's Notes (not Scenes): vault notes, Google Docs
     # and uploaded HTML pages the session keeps for Play; Remove takes one off.
     acm(page, "dgAcm.go('desk', {seg: 'notes'})")
     nt = page.eval_on_selector_all(".acm-snote b", "els => els.map(e => e.textContent)")
-    record("acell-mobile", "the desk's Notes: the session note first (an older session's note_path)", nt == ["Session 4"] and "NOTES 1" in page.inner_text(".acm-seg").upper(), str(nt))
+    record("acell-mobile", "Notes for Play: the session note first (an older session's note_path)", nt == ["Session 4"] and page.locator(".acm-blk[data-blk=snotes]").count() == 1, str(nt))
     page.click("[data-acm=note-add]")
     page.click(".acm-sheet [data-nt] [data-k=gdoc]")
     page.fill(".acm-sheet [data-gdoc] input[name=url]", "https://docs.google.com/document/d/abcDEF_123/edit")
@@ -5805,7 +5810,7 @@ def test_acell_mobile_sessions(p):
     s4 = _sess(page) or {}
     record("acell-mobile", "…and in the session, linked to its note", any(x.get("name") == "Sheriff Dunn" and x.get("path") == "Pale Lantern/NPCs/Sheriff Dunn.md" for x in s4.get("npcs", [])), str(s4.get("npcs")))
     acm(page, "dgAcm.go('desk', {seg: 'notes'})")
-    page.click("#acm-bar [data-acm=session-actions]")
+    page.click(".acm-shead [data-acm=session-actions]")
     page.click("[data-sa=tpl]")
     page.fill(".acm-form input[name=v]", "Lighthouse night")
     page.click(".acm-form button.acm-btn.k")
@@ -5813,7 +5818,7 @@ def test_acell_mobile_sessions(p):
     t = [w for w in fs_writes(page, "vault/") if (w.get("data") or {}).get("path") == "Templates/Session — Lighthouse night.md"]
     record("acell-mobile", "Save as template: its headings and an unticked checklist, as a vault note",
            bool(t) and "## Scene 3 · The harbour" in t[0]["data"]["content"] and "- [ ] Meet [[Ruth Ainsley]]" in t[0]["data"]["content"] and "Opening: the causeway" not in t[0]["data"]["content"], str(t[:1])[:300])
-    page.click("#acm-bar [data-acm=session-actions]")
+    page.click(".acm-shead [data-acm=session-actions]")
     page.click("[data-sa=dup]")
     record("acell-mobile", "Duplicate: New session as a copy, named after it", "on" in (page.get_attribute("button[data-how=copy]", "class") or "") and page.input_value(".acm-form input[name=name]").endswith("(copy)"), "")
     page.click(".acm-form button.acm-btn.k")
@@ -5910,7 +5915,7 @@ def test_acell_mobile_agents(p):
     page.click("#acm-tabs [data-acm-go=agents]")
     names = page.eval_on_selector_all(".acm-dos .acm-doshd .acm-g b", "els => els.map(e => e.textContent)")
     record("acell-mobile-agents", "Agents: dossiers, highest DEX first", names == ["Mara Kessler", "Tomas Reyes", "Ilse Varga", "Wendell Price"], str(names))
-    record("acell-mobile-agents", "…each with File · Sheet · Bonds · History, and no vitals", page.eval_on_selector_all(".acm-dos .acm-qn", "els => Array.prototype.map.call(els[0].querySelectorAll('button'), e => e.textContent)") == ["File", "Sheet", "Bonds", "History"]
+    record("acell-mobile-agents", "…each with File · Sheet · Bonds · History, and no vitals", page.eval_on_selector_all(".acm-dos .acm-qn", "els => Array.prototype.map.call(els[0].querySelectorAll('button[data-tab]'), e => e.textContent)") == ["File", "Sheet", "Bonds", "History"]
            and "HP" not in page.inner_text(".acm-dos"), "")
     page.click(".acm-dos [data-code=TOMA-RY02][data-tab=bonds]")
     record("acell-mobile-agents", "Bonds", "Sam (partner)" in page.inner_text(".acm-fold"), "")
@@ -5998,6 +6003,9 @@ def test_acell_mobile_panels(p):
     record("acell-mobile-panels", "Filter: the status chips work the list", "on" in (page.get_attribute("#ac-ev-chips [data-f=released]", "class") or "") and "Released" in page.inner_text("#acm-evbar"), page.inner_text("#acm-evbar"))
     page.evaluate("() => dgAcm.closeSheets()")
     page.click("#acm-evbar [data-ev=new]")
+    kinds = page.eval_on_selector_all(".acm-evnew [data-evn]", "els => els.map(e => e.getAttribute('data-evn'))")
+    record("acell-mobile-panels", "New evidence (v3.35.0): a photo, a file, a text, or an ID card", kinds == ["photo", "file", "text", "idcard"], str(kinds))
+    page.click(".acm-evnew [data-evn=text]")
     wait_for_condition(lambda: page.locator("#evidence-new-restrict-wrap summary").count() == 1, timeout_ms=4000)
     record("acell-mobile-panels", "New evidence: Only for is a drop-down of the Cell's members by name",
            "everyone in the Cell" in page.inner_text("#evidence-new-restrict-wrap summary"), page.inner_text("#evidence-new-restrict-wrap")[:200])
@@ -6590,25 +6598,79 @@ def test_acell_hear_here(p):
     ctx.close()
 
 def test_acell_mobile_waiting(p):
-    """2026-10-30: "Alfred is dead, long dead" stayed in Waiting on you as
-    wounded. An Agent at HP 0 is KIA, not wounded; and any row can be
-    dismissed for the session with its x, until what it says changes."""
-    docs = acell_cell_fixture()
-    cj = json.loads(docs["characters/MARA-KS01"]["character_json"])
-    cj.setdefault("live", {})
-    s = json.dumps(cj).replace('"hp": 11', '"hp": 0')
-    docs["characters/MARA-KS01"] = dict(docs["characters/MARA-KS01"], character_json=s)
-    page, errs = open_phone(p, docs=docs)
+    """2026-12-07 (v3.35.0): Waiting on you is gone at the Handler's request
+    ("I don't use this function at all"). What it pointed at stays where it
+    lives: unreleased evidence in Evidence for this session, a wounded Agent
+    on their dossier, the session's tape in the Tape block. Stored choices
+    from the old dashboard (dg_acm_dash) can't bring it back."""
+    page, errs = open_phone(p, storage={"dg_acm_dash": json.dumps({"order": ["waiting", "cell"], "on": {"waiting": True}})})
     acm(page, "dgAcm.go('session')")
-    wait_for_condition(lambda: "wounded" in page.inner_text("#acm-view"), timeout_ms=5000)
-    txt = page.inner_text("#acm-view")
-    record("acell-mobile", "Waiting on you: a wounded Agent, but not one at HP 0 (KIA)", "Reyes is wounded" in txt and "Kessler is wounded" not in txt, txt[:300])
-    # 2026-12-06: the session's tape opens for editing in prep, never plays from here.
-    record("acell-mobile", "Waiting on you: the session's tape has Open, not Play", "The session's tape" in txt and page.evaluate("() => { const r = [...document.querySelectorAll('#acm-view .acm-row')].find(e => /The session's tape/.test(e.textContent)); return !!r && /Open/i.test(r.textContent) && !/Play/i.test(r.textContent); }"), txt[:300])
-    page.click("[data-acm=w-x][data-k^='agent:TOMA']")
-    page.wait_for_timeout(300)
-    record("acell-mobile", "…x dismisses a row for this session", "Reyes is wounded" not in page.inner_text("#acm-view"), "")
+    wait_for_condition(lambda: page.locator(".acm-blk").count() >= 3, timeout_ms=4000)
+    record("acell-mobile", "Waiting on you is gone, even for a device that had it on", page.locator(".acm-blk[data-blk=waiting]").count() == 0 and "Waiting on you" not in page.inner_text("#acm-view") and page.locator("[data-acm=w-x]").count() == 0, "")
+    record("acell-mobile", "…its things have their own homes: this session's evidence, the Tape block", page.locator(".acm-blk[data-blk=sevidence]").count() == 1 and page.locator(".acm-blk[data-blk=tape] [data-acm=tape-open]").count() >= 1, "")
     record("acell-mobile", "no JS errors (waiting)", not errs, str(errs))
+    page.close()
+
+def test_acell_mobile_layout(p):
+    """2026-12-07 (v3.35.0), the Handler's pick of the new layout: Library
+    (Notes · Tapes · Pages) and Agents (Dossiers · Sheet) are strips over
+    the screens they were; each Agent's ⋯ gathers what was split between
+    the Agent screen and the Sheet; New evidence offers an ID card; the
+    old desk's parts are blocks on the Session screen."""
+    page, errs = open_phone(p)
+    page.click("#acm-tabs [data-acm-go=library]")
+    segs = page.eval_on_selector_all(".acm-subseg button", "els => els.map(e => e.textContent)")
+    record("acell-layout", "Library: Notes · Tapes · Pages, Notes first", segs == ["Notes", "Tapes", "Pages"] and page.evaluate("() => dgAcm.current()") == "vault", str(segs))
+    page.click("[data-acm-seg=music]")
+    page.wait_for_timeout(300)
+    record("acell-layout", "…Tapes is the tape shelf, the strip on top of it", page.evaluate("() => dgAcm.current()") == "music" and page.locator("#panel-music > .acm-subseg").count() == 1 and page.is_visible("#panel-music"), "")
+    page.click("[data-acm-seg=htmlpages]")
+    page.wait_for_timeout(300)
+    record("acell-layout", "…Pages, the uploaded HTML pages", page.evaluate("() => dgAcm.current()") == "htmlpages", page.evaluate("() => dgAcm.current()"))
+    page.click("#acm-tabs [data-acm-go=session]")
+    page.click("#acm-tabs [data-acm-go=library]")
+    record("acell-layout", "…and Library comes back to the part you left it on", page.evaluate("() => dgAcm.current()") == "htmlpages", "")
+    record("acell-layout", "the strip is only on Library's and Agents' screens", page.locator(".acm-subseg").count() == 1, str(page.locator(".acm-subseg").count()))
+    page.click("#acm-tabs [data-acm-go=agents]")
+    record("acell-layout", "Agents: Dossiers · Sheet", page.eval_on_selector_all(".acm-subseg button", "els => els.map(e => e.textContent)") == ["Dossiers", "Sheet"], "")
+    page.click(".acm-dos [data-acm=agent-menu][data-code=TOMA-RY02]")
+    menu = page.eval_on_selector_all(".acm-agmenu [data-am]", "els => els.map(e => e.getAttribute('data-am'))")
+    record("acell-layout", "an Agent's ⋯: as the player sees it, player file, Agent note, player's name, hand over, delete", menu == ["sees", "pfile", "note", "pname", "hand", "del"] and "As Bence sees it" in page.inner_text(".acm-agmenu"), str(menu))
+    page.click(".acm-agmenu [data-am=pname]")
+    wait_for_condition(lambda: page.locator(".sheet-pn-input").count() == 1, timeout_ms=6000)
+    record("acell-layout", "…Player's name: the Sheet, on that Agent, its name being edited", page.evaluate("() => dgAcm.current()") == "sheet" and page.locator(".sheet-pn-input").count() == 1 and page.locator(".sheet-card, .sheet-table tbody tr").count() == 1, str(page.locator(".sheet-card, .sheet-table tbody tr").count()))
+    page.keyboard.press("Escape")
+    page.click("[data-acm-seg=agents]")
+    page.click(".acm-dos [data-acm=agent-menu][data-code=TOMA-RY02]")
+    page.click(".acm-agmenu [data-am=del]")
+    wait_for_condition(lambda: page.locator("[id^=sheet-pw-input-]").count() == 1, timeout_ms=6000)
+    record("acell-layout", "…Delete: the same password gate, on that Agent", page.locator("[id^=sheet-pw-input-]").count() == 1 and "Tomas Reyes" in page.inner_text(".admin-confirm"), "")
+    page.click("[data-acm-seg=sheet]")
+    page.wait_for_timeout(300)
+    record("acell-layout", "…and Sheet from the strip shows everyone again", page.locator(".sheet-card, .sheet-table tbody tr").count() >= 4, str(page.locator(".sheet-card, .sheet-table tbody tr").count()))
+    page.click("#acm-tabs [data-acm-go=agents]")
+    page.click(".acm-dos [data-acm=agent-menu][data-code=TOMA-RY02]")
+    page.click(".acm-agmenu [data-am=note]")
+    record("acell-layout", "…Agent note: the note sheet, for that Agent", page.locator(".acm-sheet form").count() >= 1, "")
+    page.evaluate("() => dgAcm.closeSheets()")
+    page.click("#acm-tabs [data-acm-go=evidence]")
+    page.click("#acm-evbar [data-ev=new]")
+    page.click(".acm-evnew [data-evn=idcard]")
+    page.wait_for_timeout(300)
+    record("acell-layout", "New evidence → Make an ID card: the ID creator, under Evidence", page.evaluate("() => dgAcm.current()") == "ids" and "on" in (page.get_attribute("#acm-tabs [data-acm-go=evidence]", "class") or ""), "")
+    acm(page, "dgAcm.go('desk', {seg: 'npcs'})")
+    page.wait_for_timeout(200)
+    record("acell-layout", "the old desk's parts open as the Session screen's blocks", page.evaluate("() => dgAcm.current()") == "session" and page.locator(".acm-blk[data-blk=npcs] [data-acm=new-npc]").count() == 1, "")
+    push_collection(page, "evidence")
+    page.wait_for_timeout(300)
+    page.click(".acm-blk[data-blk=sevidence] [data-acm=ev-all]")
+    page.wait_for_timeout(300)
+    record("acell-layout", "Evidence for this session → All evidence: the Evidence tab, on This session", page.evaluate("() => dgAcm.current()") == "evidence" and "on" in (page.get_attribute("#ac-ev-chips [data-f=session]", "class") or ""), "")
+    page.click("#acm-tabs [data-acm-go=session]")
+    page.click(".acm-shead [data-acm=play-now]")
+    page.wait_for_timeout(300)
+    record("acell-layout", "the header's Play starts Play", page.evaluate("() => dgAcm.mode()") == "play", page.evaluate("() => dgAcm.mode()"))
+    record("acell-layout", "no JS errors (layout)", not errs, str(errs))
     page.close()
 
 def test_acell_mobile_typing_kept(p):
@@ -16632,6 +16694,7 @@ def main():
         safe(test_acell_dark_audit, browser, area="acell-dark")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")
+        safe(test_acell_mobile_layout, browser, area="acell-layout")
         safe(test_acell_hear_here, browser, area="acell-hear")
         safe(test_acell_vault_format, browser, area="acell-vault-fmt")
         safe(test_acell_desk_player, browser, area="acell-desk-player")

@@ -2,7 +2,7 @@
    A-Cell gets its own frame -- an app bar on top, a tab bar at the thumb
    and one round add button -- instead of the folder and its index tabs.
 
-     PREP   Session · Agents · (+) · Evidence · More
+     PREP   Session · Agents · (+) · Evidence · Library   (More: the bar's ⋯)
      PLAY   Pads · Initiative · (+) · Mat · Evidence (Dice under +)
 
    Screens drawn here (and in acell-mobile-play.js / -agents.js, which
@@ -64,7 +64,8 @@
   function screen(name, def) { SCREENS[name] = def; }
 
   var TABS = {
-    prep: [['session', 'Session', 'session'], ['agents', 'Agents', 'agents'], null, ['evidence', 'Evidence', 'evidence'], ['more', 'More', '@more']],
+    // 2026-12-07 (v3.35.0): Library took More's place; More is the bar's ⋯.
+    prep: [['session', 'Session', 'session'], ['agents', 'Agents', 'agents'], null, ['evidence', 'Evidence', 'evidence'], ['library', 'Library', 'library']],
     // The combat mat took Dice's place (2026-11-17); Dice is under +.
     play: [['pads', 'Pads', 'pads'], ['initiative', 'Initiative', 'initiative'], null, ['map', 'Mat', 'mat'], ['evidence', 'Evidence', 'evidence']]
   };
@@ -82,12 +83,16 @@
     var left = b.back ? '<button type="button" class="acm-ib" data-acm="back" aria-label="Back">' + I('back') + '</button>'
       : '<span class="acm-seal" aria-hidden="true">A</span>';
     barEl.innerHTML = left + '<div class="acm-t"><b>' + esc(b.title || 'A-Cell') + '</b>' + (b.sub ? '<small>' + esc(b.sub) + '</small>' : '') + '</div>' +
-      (b.right || []).map(function (r) { return '<button type="button" class="acm-ib" data-acm="' + esc(r[1]) + '" aria-label="' + esc(r[2] || r[1]) + '">' + I(r[0]) + '</button>'; }).join('');
+      (b.right || []).map(function (r) { return '<button type="button" class="acm-ib" data-acm="' + esc(r[1]) + '" aria-label="' + esc(r[2] || r[1]) + '">' + I(r[0]) + '</button>'; }).join('') +
+      (st.mode !== 'play' ? '<button type="button" class="acm-ib acm-moreb" data-acm-go="@more" aria-label="More">' + I('more') + '</button>' : '');
   }
 
   function go(name, arg, opts) {
     opts = opts || {};
     if (name === '@more') { moreSheet(); return; }
+    if (name === 'library') name = A.store('dg_acm_lib', 'vault');
+    if (name === 'desk') { opts = Object.assign({}, opts, { focus: DESK_BLOCK[(arg && arg.seg) || 'notes'] }); name = 'session'; arg = null; }
+    if (LIB_OF[name]) A.keep('dg_acm_lib', LIB_OF[name]);
     var def = SCREENS[name];
     if (!def) return;
     if (st.on) hideOuterWidgets(true);
@@ -98,6 +103,21 @@
     st.name = name; st.arg = arg == null ? null : arg;
     render();
     window.scrollTo(0, 0);
+    if (opts.focus) setTimeout(function () { var el = view.querySelector('[data-blk="' + opts.focus + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }, 40);
+  }
+  /* Two-part tabs (2026-12-07): Library is Notes · Tapes · Pages, Agents is
+     Cards · Table -- existing screens, with a strip on top to move between
+     them. A screen says which strip it wears (def.segs). */
+  var SEGS = { library: [['vault', 'Notes'], ['music', 'Tapes'], ['htmlpages', 'Pages']], agents: [['agents', 'Dossiers'], ['sheet', 'Sheet']] };
+  var LIB_OF = { vault: 'vault', vsearch: 'vault', vnote: 'vault', music: 'music', htmlpages: 'htmlpages' };
+  function drawSegs(def) {
+    Array.prototype.forEach.call(document.querySelectorAll('.acm-subseg'), function (x) { x.remove(); });
+    var set = def && def.segs && SEGS[def.segs];
+    if (!set) return;
+    var cur = LIB_OF[st.name] || st.name;
+    var h = '<div class="acm-seg acm-subseg" role="tablist">' + set.map(function (x) { return '<button type="button" role="tab" aria-selected="' + (cur === x[0]) + '" class="' + (cur === x[0] ? 'on' : '') + '" data-acm-seg="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+    var host = def.panel ? document.getElementById('panel-' + def.panel) : view;
+    if (host) host.insertAdjacentHTML('afterbegin', h);
   }
   function back() {
     var h = st.hist.pop();
@@ -144,6 +164,7 @@
       view.removeAttribute('data-for');
       if (window.dgAcellTab() !== def.panel || panelShown !== st.name) { panelShown = st.name; window.dgAcellTab(def.panel); }
       if (def.after) def.after(st.arg);
+      drawSegs(def);
     } else {
       panelShown = '';
       if (out.keep && view.getAttribute('data-for') === st.name + '|' + st.arg) { if (out.update) out.update(view); }
@@ -153,6 +174,7 @@
         view.setAttribute('data-for', st.name + '|' + st.arg);
         if (out.after) st.cleanup = out.after(view) || null;
       }
+      drawSegs(def);
     }
   }
   var rT = null;
@@ -799,11 +821,14 @@
   }
 
   /* ── More ── */
+  // 2026-12-07 (v3.35.0): Notes, Music, Sheet, the ID creator and Uploaded
+  // pages moved to the tabs (Library, Agents → Table, New evidence → ID
+  // card); the Prep · Play · Debrief switch is the Session screen's.
   function moreSheet() {
-    var w = sheet(modeSeg() + [
-      ['music', 'Music', 'Tapes, the console, the library', 'tape'], ['vault', 'Notes', 'Your Obsidian vault', 'vault'], ['sheet', 'Sheet', 'Every Agent, every Cell', 'sheet'],
-      ['cells', 'Cells', 'Cells, members, operations', 'cells'], ['ids', 'ID creator', 'An NPC\'s card, filed as evidence', 'idcard'], ['debrief', 'Debrief', 'After the game', 'debrief'],
-      ['@radio', 'Tune in', 'Listen to a channel here', 'radio'], ['htmlpages', 'Uploaded pages', 'Session notes as HTML pages', 'template'], ['@look', 'Look: ' + (window.dgAcellLook ? window.dgAcellLook.label() : 'Terminal'), 'Terminal (dark), Classic, or Follow the device', 'grid'], ['@desk', 'Computer layout', 'The folder and its tabs', 'grid'], ['@out', 'Clearance', 'Back to the start page', 'back']
+    var w = sheet('<h2 class="acm-h">More</h2>' + [
+      ['cells', 'Cells & operations', 'Members, channels, operations', 'cells'], ['customise', 'Customise', 'The Session screen\'s blocks', 'settings'],
+      ['@look', 'Look: ' + (window.dgAcellLook ? window.dgAcellLook.label() : 'Terminal'), 'Terminal (dark), Classic, or Follow the device', 'grid'], ['@radio', 'Tune in', 'Listen to a channel here', 'radio'],
+      ['@desk', 'Computer layout', 'The folder and its tabs', 'grid'], ['@out', 'Clearance', 'Back to the start page', 'back']
     ].map(function (r) { return '<button type="button" class="acm-mrow" data-acm-go="' + r[0] + '">' + I(r[3]) + '<span><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></span></button>'; }).join(''), { cls: 'acm-more' });
     return w;
   }
@@ -979,9 +1004,8 @@
   function openNote(path) { if (window.dgAcmNotes) window.dgAcmNotes.open(path); else A.openNote(path); }
 
   /* ── The add sheet: post-its ── */
-  var PREP_ADD = [['ev', 'Add Evidence', 'photo, PDF or text, to a Cell', 'y'], ['cell', 'Add Cell', 'a group of Agents', 'bl'], ['op', 'Add Operation', 'evidence folders, sessions, tapes', 'gr'],
-    ['anote', 'Agent Notes', 'into an Agent\'s file', 'pk'], ['snote', 'Session Notes', 'vault notes, Docs, pages for Play', 'or'], ['npc', 'NPCs', 'DEX · HP · WP · SAN', 'pu'],
-    ['tape', 'Tape', 'Soundtrack (for session)', 'wh'], ['sess', 'New Session', 'blank, template or a copy', 'y']];
+  var PREP_ADD = [['ev', 'Evidence', 'photo, file, text, ID card', 'y'], ['sess', 'New Session', 'blank, template or a copy', 'y'], ['snote', 'Session note', 'vault, Doc, HTML page', 'or'], ['npc', 'NPC', 'DEX · HP · WP · SAN', 'pu'],
+    ['anote', 'Agent note', 'into an Agent\'s file', 'pk'], ['tape', 'Tape', 'for this session', 'wh'], ['cell', 'Cell', 'a group of Agents', 'bl'], ['op', 'Operation', 'evidence folders, sessions, tapes', 'gr']];
   var PLAY_ADD = [['qnote', 'Quick note', 'the session or an Agent', 'y'], ['qev', 'Add evidence', 'quickly, to the Cell and operation', 'gr'], ['rel', 'Release evidence', 'hand it to the players', 'or'], ['npc', 'NPC', 'into initiative', 'pu'],
     ['agent', 'Agent', 'their sheet, read only', 'pk'], ['console', 'Tape', 'the console: decks, tracks, loops', 'bl'], ['notes', 'Session notes', 'the notes for this game', 'gr'], ['dice', 'Dice', 'live rolls', 'y'], ['end', 'End the game', 'to Debrief', 'wh']];
   var ADD_ACTIONS = {};
@@ -1002,7 +1026,28 @@
   }
   // Play's tab bar has Evidence where Notes was (2026-11-03); the notes are here.
   ADD_ACTIONS.notes = function () { go('notebook'); };
-  ADD_ACTIONS.ev = function () { go('evidence'); setTimeout(function () { if (E()) E().newItem(); }, 60); };
+  ADD_ACTIONS.ev = function () { evNewSheet(); };
+  /* New evidence (2026-12-07): a photo, a file, a text, or an NPC's ID card
+     (the ID creator, which used to be its own screen in More). */
+  function evNewSheet() {
+    var w = sheet('<h2 class="acm-h">New evidence</h2>' + [['photo', 'Take a photo', 'or pick one from the phone', 'camera'], ['file', 'Upload a file', 'PDF or image', 'upload'], ['text', 'Write a text', 'with headings, lists, quotes', 'edit'], ['idcard', 'Make an ID card', 'an NPC\'s card, filed as evidence', 'idcard']]
+      .map(function (r) { return '<button type="button" class="acm-mrow" data-evn="' + r[0] + '">' + I(r[3]) + '<span><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></span></button>'; }).join(''), { cls: 'acm-evnew' });
+    w.addEventListener('click', function (e) {
+      var r = e.target.closest('[data-evn]');
+      if (!r) return;
+      var k = r.getAttribute('data-evn'), s = sess();
+      w.close();
+      if (k === 'idcard') { go('ids'); return; }
+      go('evidence');
+      setTimeout(function () {
+        if (!E()) return;
+        E().newItem(s ? { cell_id: s.cell_id, operation_id: s.operation_id } : null);
+        var inp = document.getElementById('evidence-new-photo'), t = document.getElementById('evidence-new-title');
+        if (k === 'text' && t) t.focus();
+        else if (inp) { inp.setAttribute('accept', k === 'photo' ? 'image/*' : 'image/*,application/pdf'); if (k === 'photo') inp.setAttribute('capture', 'environment'); else inp.removeAttribute('capture'); inp.click(); }
+      }, 80);
+    });
+  }
   ADD_ACTIONS.cell = function () { go('cells'); setTimeout(function () { var b = document.getElementById('cells-create-btn'); if (b) b.click(); }, 60); };
   ADD_ACTIONS.op = function () { opSheet(); };
   ADD_ACTIONS.anote = function () { agentNoteSheet(); };
@@ -1092,27 +1137,29 @@
   }
   ADD_ACTIONS.npc = function () { npcSheet(); };
 
-  /* ── The Session dashboard: blocks ── */
+  /* ── The Session screen (v3.35.0): the session's header, then its blocks ──
+     2026-12-07 (the Handler's pick of the new layout): the dashboard and
+     the four-part Session prep desk were two screens about the same
+     session. Now one: the header (switch, Prep / Play / Debrief, Play,
+     Edit) and the blocks, each the part it used to be on the desk. Which
+     blocks show, and their order: Customise (More), per device. */
   var BLOCKS = [
-    ['waiting', 'Waiting on you', 'what needs you before the game', true], ['cell', 'The Cell', 'the Agents, by DEX', true],
-    ['session', 'This session', 'its checklist and scenes', true], ['shortcuts', 'Shortcuts', 'four buttons you choose', true],
-    ['tape', 'In the decks now', 'what each channel has loaded', false], ['evidence', 'Evidence not released', 'release from here', false],
-    ['notes', 'Recent notes', 'the last vault notes you touched', false], ['quick', 'Quick notes', 'from the last game', false],
-    ['rolls', 'Live rolls', 'the Cell\'s dice', false], ['next', 'Next session', 'date and what\'s left to prep', false]
+    ['cell', 'The Cell', 'the Agents, by DEX', true], ['snotes', 'Notes for Play', 'the session\'s notes, in the order Play opens them', true],
+    ['npcs', 'NPCs', 'in the session, and from the operation\'s folder', true], ['sevidence', 'Evidence for this session', 'release it, add more, take it off', true],
+    ['tape', 'Tape', 'in the decks now, and the session\'s tapes', true], ['next', 'Next session', 'date and what\'s left to prep', false],
+    ['rolls', 'Live rolls', 'the Cell\'s dice', false], ['notes', 'Recent notes', 'the last vault notes you touched', false], ['quick', 'Quick notes', 'from the last game', false]
   ];
-  var SHORTCUTS = { ev: ['Add evidence', function () { ADD_ACTIONS.ev(); }], snotes: ['Session notes', function () { go('desk'); }], sheet: ['Sheet', function () { go('sheet'); }], cells: ['Cells', function () { go('cells'); }],
-    tapes: ['Tapes', function () { go('music'); }], console: ['Console', function () { go('music'); }], ids: ['ID creator', function () { go('ids'); }], vault: ['Vault', function () { go('vault'); }],
-    agents: ['Agents', function () { go('agents'); }], play: ['Play', function () { setMode('play'); }] };
+  // The old dashboard's keys (dg_acm_dash) named other blocks; a fresh key starts everyone on these.
+  var DASH_KEY = 'dg_acm_dash2';
   function dash() {
-    var d = A.store('dg_acm_dash', null) || {};
+    var d = A.store(DASH_KEY, null) || {};
     var order = (d.order || []).filter(function (k) { return BLOCKS.some(function (b) { return b[0] === k; }); });
     BLOCKS.forEach(function (b) { if (order.indexOf(b[0]) < 0) order.push(b[0]); });
     var on = d.on || {};
     BLOCKS.forEach(function (b) { if (on[b[0]] == null) on[b[0]] = b[3]; });
-    var sc = (d.shortcuts || ['ev', 'snotes', 'sheet', 'cells']).filter(function (k) { return SHORTCUTS[k]; });
-    return { order: order, on: on, shortcuts: sc };
+    return { order: order, on: on };
   }
-  function saveDash(d) { A.keep('dg_acm_dash', d); }
+  function saveDash(d) { A.keep(DASH_KEY, d); }
   function noteTasks(s) {
     var n = s && s.note_path && V() && V().get(s.note_path);
     if (!n) return [];
@@ -1122,50 +1169,54 @@
   }
   function block(k, s) {
     var B = {
-      waiting: function () {
-        var rows = [];
-        if (s && E()) {
-          var un = s.evidence.map(function (id) { return E().find(id); }).filter(function (h) { return h && !h.released; });
-          if (un.length) rows.push(['ev', un.length + ' evidence not released', un.map(function (h) { return h.title; }).slice(0, 3).join(' · '), 'Go']);
-        }
-        // Wounded, not dead: an Agent at HP 0 is KIA (2026-10-30: "Alfred is
-        // dead, long dead" kept showing as wounded).
-        agentsByDex(s).forEach(function (a) { if (a.hpMax && a.hp != null && a.hp > 0 && a.hp <= a.hpMax / 2) rows.push(['agent:' + a.code, a.name.split(' ').pop() + ' is wounded · ' + a.hp + '/' + a.hpMax, '', 'File']); });
-        var D = T(), m = M();
-        if (s && D && m && !m.state().tape) {
-          var list = D.forOperation(s.operation_id).concat(D.forCell(s.cell_id));
-          // 2026-12-06: in prep, open the tape to work on it, not play it.
-          if (list.length) rows.push(['tape:' + list[0].id, 'The session\'s tape', list[0].name + ' · ' + D.fmt(D.runtime(list[0])), 'Open']);
-        }
-        if (s && !S().notesOf(s).length) rows.push(['desk', 'No notes for this session yet', '', 'Add']);
-        // x dismisses a row for this session, until what it says changes.
-        var gone = (A.store('dg_acm_dismiss', {})[s ? s.id : ''] || []);
-        rows = rows.filter(function (r) { return gone.indexOf(r[0] + '|' + r[1]) < 0; });
-        return rows.length ? '<div class="acm-card">' + rows.map(function (r) { return '<div class="acm-row"><span class="acm-g"><b>' + esc(r[1]) + '</b>' + (r[2] ? '<small>' + esc(r[2]) + '</small>' : '') + '</span>' + btn(esc(r[3]), 'w:' + r[0], 's') +
-          btn(I('close'), 'w-x', 's acm-wx', 'data-k="' + esc(r[0] + '|' + r[1]) + '" aria-label="Dismiss"') + '</div>'; }).join('') + '</div>'
-          : '<p class="acm-none">Nothing waiting. Ready when you are.</p>';
-      },
       cell: function () {
         var c = cellOf(s), ms = agentsByDex(s);
         if (!c) return '<p class="acm-none">No Cell for this session yet.</p>';
         return '<div class="acm-card acm-faces">' + ms.map(function (a) { return '<button type="button" class="acm-face" data-acm="agent" data-code="' + esc(a.code) + '">' + photo(a.code) + '<span>' + esc(a.name.split(' ').pop()) + '</span></button>'; }).join('') + '</div>';
       },
-      session: function () {
-        if (!s) return '<p class="acm-none">No session chosen.</p>';
-        // 2026-12-06: no checklist from the session note here ("I don't want
-        // anything on the dashboard like that from a note"): the summary only.
-        var md = ((s.note_path && V().get(s.note_path)) || {}).content || '', sc = scenesOf(md);
-        return '<div class="acm-card"><button type="button" class="acm-row" data-acm="desk"><span class="acm-g"><b>' + sc.length + ' scene' + (sc.length === 1 ? '' : 's') + ' · ' + s.npcs.length + ' NPC' + (s.npcs.length === 1 ? '' : 's') + ' · ' + s.evidence.length + ' evidence</b><small>' + esc(sc.slice(0, 4).join(' · ') || 'no scenes yet') + '</small></span>' + I('chev') + '</button></div>';
+      // The session's notes (2026-10-30): any vault notes, Google Docs and
+      // uploaded HTML pages, in the order Play shows them.
+      snotes: function () {
+        var nl = S().notesOf(s);
+        return nl.map(function (n, i) {
+          var inf = noteInfo(n);
+          return '<div class="acm-scene acm-snote"><button type="button" class="acm-g" data-acm="note-open" data-i="' + i + '"><b>' + esc(inf.title) + '</b><small>' + esc(inf.sub + (i === 0 && nl.length > 1 ? ' · opens first in Play' : '')) + '</small></button>' +
+            (i > 0 ? btn('&uarr;', 'note-up', 's', 'data-i="' + i + '" aria-label="Earlier"') : '') + btn(I('close'), 'note-rm', 's red', 'data-i="' + i + '" aria-label="Take off the session"') + '</div>';
+        }).join('') +
+          '<button type="button" class="acm-scene add" data-acm="note-add"><span class="n">+</span><span class="acm-g"><b>Add a note</b><small>from the vault, a Google Doc, or an uploaded HTML page</small></span></button>' +
+          (nl.length ? '<p class="acm-note">Taking a note off the session leaves it where it is: in the vault, in Google Drive, in Uploaded pages.</p>' : '<div class="acm-g2">' + btn('New session note', 'new-note', 'k') + '</div>');
       },
-      shortcuts: function () {
-        return '<div class="acm-g2">' + dash().shortcuts.map(function (k) { return btn(esc(SHORTCUTS[k][0]), 'sc:' + k); }).join('') + '</div>';
+      npcs: function () {
+        var more = folderNpcs(s);
+        return (s.npcs.length ? '<div class="acm-card">' + s.npcs.map(function (n, i) {
+          return '<div class="acm-row"><span class="acm-ph">' + esc(initials(n.name)) + '</span><span class="acm-g"><b>' + esc(n.name) + '</b><small>' + esc(['DEX ' + (n.dex || '—'), n.hp != null ? 'HP ' + n.hp : '', n.wp != null ? 'WP ' + n.wp : '', n.san != null ? 'SAN ' + n.san : ''].filter(Boolean).join(' · ')) + '</small></span>' +
+            (n.path ? btn('Note', 'open-note', 's', 'data-path="' + esc(n.path) + '"') : '') + btn(I('close'), 'rm-npc', 's', 'data-i="' + i + '" aria-label="Take out of the session"') + '</div>';
+        }).join('') + '</div>' : '<p class="acm-none">No NPCs in this session yet.</p>') +
+          (more.length ? lab(npcDir(s) + ' · not in this session') + '<div class="acm-card">' + more.map(function (n) {
+            return '<div class="acm-row"><span class="acm-ph">' + esc(initials(n.name)) + '</span><span class="acm-g"><b>' + esc(n.name) + '</b><small>DEX ' + (n.dex || '—') + '</small></span>' + btn('Add', 'add-npc', 's', 'data-path="' + esc(n.path) + '"') + '</div>';
+          }).join('') + '</div>' : '') + btn('New NPC', 'new-npc', 'k w');
+      },
+      sevidence: function () {
+        var items = E() ? E().items() : [];
+        if (E()) E().start();
+        var out = s.evidence.length ? '<div class="acm-card">' + s.evidence.map(function (id) {
+          var h = E() && E().find(id);
+          return '<div class="acm-row"><span class="acm-g"><b>' + esc(h ? h.title || 'Untitled' : items.length ? '(deleted)' : 'Loading…') + '</b><small>' + (h ? (h.released ? 'released' : 'not released') : '') + '</small></span>' +
+            (h ? sw(h.released, 'data-acm="release" data-id="' + esc(id) + '"') : '') + btn(I('close'), 'ev-out', 's', 'data-id="' + esc(id) + '" aria-label="Take off the session"') + '</div>';
+        }).join('') + '</div>' : '<p class="acm-none">No evidence in this session yet.</p>';
+        var have = {};
+        s.evidence.forEach(function (id) { have[id] = 1; });
+        // The session's operation's (or, with none, the Cell's): not other operations' (2026-11-18).
+        var cand = items.filter(function (h) { return !have[h.evidence_id] && !h.released && (!s.operation_id || h.operation_id === s.operation_id) && (!s.cell_id || h.cell_id === s.cell_id); }).slice(0, 10);
+        return out + (cand.length ? lab('Not released yet · add to the session') + '<div class="acm-card">' + cand.map(function (h) { return '<div class="acm-row"><span class="acm-g"><b>' + esc(h.title || 'Untitled') + '</b></span>' + btn('Add', 'ev-in', 's', 'data-id="' + esc(h.evidence_id) + '"') + '</div>'; }).join('') + '</div>' : '') +
+          '<div class="acm-g2">' + btn('New evidence', 'add:ev', 'k') + btn('All evidence', 'ev-all') + '</div>';
       },
       tape: function () {
         var m = M(), D = T();
         if (!m || !D) return '';
         // Every channel with a tape in its deck, as its cassette (2026-10-30).
-        var ds = D.decks();
-        return '<div class="acm-card">' + (ds.length ? ds.map(function (d) {
+        var ds = D.decks(), op = opOf(s);
+        var decks = ds.length ? '<div class="acm-card">' + ds.map(function (d) {
           // Tap the tape for that channel's console; x takes it out of the deck.
           // 2026-12-06: a tape left in from another operation is said so
           // ("another tape from another session was in the decks").
@@ -1174,14 +1225,12 @@
           return '<div class="acm-row acm-deckrow' + (other ? ' acm-other' : '') + '"><button type="button" class="acm-deckgo" data-acm="deck-console" data-ch="' + esc(d.ch) + '"><span class="acm-deckmini" aria-hidden="true">' + D.svg(d.tape, { meta: '' }) + '</span><span class="acm-g"><b>' + esc(d.tape.name || 'Tape') + '</b><small>CH ' + esc(d.ch) + (d.track ? ' · ' + esc(d.track) : '') + (d.paused ? ' · paused' : '') + '</small>' +
             (other ? '<small class="acm-otherop">Left in from ' + esc(otherOp ? otherOp.name : 'another operation') + ', not this session\'s</small>' : '') + '</span></button>' +
             btn(I('close'), 'deck-out', 's red', 'data-ch="' + esc(d.ch) + '" aria-label="Take the tape out of CH ' + esc(d.ch) + '"') + '</div>';
-        }).join('') : '<p class="acm-none">No tape in any deck.</p>') + '</div>';
-      },
-      evidence: function () {
-        if (!E()) return '';
-        // 2026-12-06: the session's operation's only, when it has one.
-        var items = E().items().filter(function (h) { return !h.released && (!s || ((!s.operation_id || h.operation_id === s.operation_id) && (!s.cell_id || h.cell_id === s.cell_id))); }).slice(0, 5);
-        return items.length ? '<div class="acm-card">' + items.map(function (h) { return '<div class="acm-row"><span class="acm-g"><b>' + esc(h.title || 'Untitled') + '</b><small>' + esc(E().opName ? E().opName(h.operation_id) || '' : '') + '</small></span>' + sw(false, 'data-acm="release" data-id="' + esc(h.evidence_id) + '"') + '</div>'; }).join('') + '</div>'
-          : '<p class="acm-none">Everything is released.</p>';
+        }).join('') + '</div>' : '<p class="acm-none">No tape in any deck.</p>';
+        // The session's tapes: its operation's, then its Cell's (the desk's Music part).
+        var list = s ? D.forOperation(s.operation_id).concat(D.forCell(s.cell_id)) : [], deck = m.state().tape;
+        return decks + lab(op ? 'Tapes for ' + op.name : 'Tapes') + (list.length ? '<div class="acm-tapes">' + list.map(function (t) {
+          return '<div class="acm-tapec"><button type="button" class="acm-tapebtn" data-acm="tape-open" data-id="' + esc(t.id) + '">' + window.dgAcmCass(t) + '</button><div class="acm-tapecap"><span>' + (deck && deck.id === t.id ? 'IN THE DECK' : '') + '</span>' + btn('Edit', 'tape-open', 's', 'data-id="' + esc(t.id) + '"') + '</div></div>';
+        }).join('') + '</div>' : '<p class="acm-none">' + (op ? 'No tapes for ' + esc(op.name) + ' yet.' : 'Pick the session\'s operation to use its tapes.') + '</p>') + btn('New tape', 'add:tape', 'k w');
       },
       notes: function () {
         var ns = V().notes().slice().sort(function (a, b) { return (b.updated_at || 0) - (a.updated_at || 0); }).slice(0, 4);
@@ -1207,17 +1256,27 @@
     };
     return B[k] ? B[k]() : '';
   }
+  // Blocks about the session itself need one; the rest show without.
+  var NEEDS_SESSION = { snotes: 1, npcs: 1, sevidence: 1 };
+  function blockTitle(k, s) {
+    var c = cellOf(s);
+    if (k === 'cell' && c) return 'The Cell · ' + (c.name || c.cell_id);
+    if (k === 'snotes') return S().notesOf(s).length ? 'Notes for Play · in this order' : 'Notes for Play';
+    if (k === 'npcs') return 'NPCs · ' + s.npcs.length;
+    if (k === 'sevidence') return 'Evidence for this session · ' + s.evidence.length;
+    return BLOCKS.filter(function (b) { return b[0] === k; })[0][1];
+  }
   screen('session', {
     tab: 'session',
     render: function () {
-      var s = sess(), c = cellOf(s), d = dash();
-      var titles = {};
-      BLOCKS.forEach(function (b) { titles[b[0]] = b[1]; });
+      var s = sess(), c = cellOf(s), d = dash(), op = opOf(s), ph = s ? phaseOf(s) : '';
+      var head = s ? '<div class="acm-card acm-shd acm-shead"><div class="acm-shrow"><span class="acm-g"><b>' + esc(s.name) + '</b><small>' + esc([s.date, c && (c.name || c.cell_id), op && op.name, ph].filter(Boolean).join(' · ')) + '</small></span>' +
+        btn(I('swap') + 'Switch', 'sessions', 's') + '</div><div class="acm-g2">' + btn(I('play') + 'Play', 'play-now', 'k') + btn(I('edit') + 'Edit', 'session-actions', '', 'aria-label="Edit, duplicate, move or delete the session"') + '</div></div>'
+        : (S().list().length ? '<p class="acm-none">No session chosen.</p>' + btn('Sessions', 'sessions', 'k w') : '<p class="acm-none">No sessions yet. A session gathers one night\'s play: the Cell, your notes, evidence, music.</p>' + btn('New session', 'go:new-session', 'k w'));
       return {
-        bar: { title: s ? s.name : 'A-Cell', sub: s ? [c && (c.name || c.cell_id), (opOf(s) || {}).name, s.date].filter(Boolean).join(' · ') : 'No session chosen', right: [['swap', 'sessions', 'Switch session']] },
-        html: modeSeg() + '<div class="acm-fold">' + (S().list().length ? '' : '<p class="acm-none">No sessions yet. A session gathers one night\'s play: the Cell, your notes, evidence, music.</p>' + btn('New session', 'go:new-session', 'k w')) +
-          '<div class="acm-dashhd">' + lab('Your dashboard') + btn(I('edit') + 'Customise', 'go:customise', 's') + '</div>' +
-          d.order.filter(function (k) { return d.on[k]; }).map(function (k) { return '<section class="acm-blk" data-blk="' + k + '">' + lab(k === 'cell' && c ? 'The Cell · ' + (c.name || c.cell_id) : k === 'session' && s ? s.name.split(/\s+[—-]\s+/)[0] + (s.date ? ' · ' + s.date : '') : titles[k]) + block(k, s) + '</section>'; }).join('') + '</div>'
+        bar: { title: s ? s.name : 'A-Cell', sub: s ? [c && (c.name || c.cell_id), op && op.name, s.date].filter(Boolean).join(' · ') : 'No session chosen' },
+        html: modeSeg() + '<div class="acm-fold">' + head +
+          d.order.filter(function (k) { return d.on[k] && (s || !NEEDS_SESSION[k]); }).map(function (k) { return '<section class="acm-blk" data-blk="' + k + '">' + lab(blockTitle(k, s)) + block(k, s) + '</section>'; }).join('') + '</div>'
       };
     }
   });
@@ -1228,11 +1287,10 @@
       var byId = {};
       BLOCKS.forEach(function (b) { byId[b[0]] = b; });
       return {
-        bar: { title: 'Customise', sub: 'Your dashboard', back: true },
+        bar: { title: 'Customise', sub: 'The Session screen', back: true },
         html: '<div class="acm-fold"><p class="acm-note">Switch a block on or off; drag one by its handle to change the order. Kept on this device.</p><div class="acm-wids">' +
           d.order.map(function (k) { var b = byId[k]; return '<div class="acm-wid' + (d.on[k] ? '' : ' off') + '" data-k="' + k + '"><span class="acm-handle" aria-label="Drag">' + I('handle') + '</span><span class="acm-g"><b>' + esc(b[1]) + '</b><small>' + esc(b[2]) + '</small></span>' + sw(d.on[k], 'data-acm="blk" data-k="' + k + '"') + '</div>'; }).join('') +
-          '</div>' + lab('Shortcuts · pick four') + '<div class="acm-chips">' + Object.keys(SHORTCUTS).map(function (k) { return '<button type="button" class="acm-chip' + (d.shortcuts.indexOf(k) >= 0 ? ' on' : '') + '" data-acm="sc-pick" data-k="' + k + '">' + esc(SHORTCUTS[k][0]) + '</button>'; }).join('') + '</div>' +
-          btn('Done', 'back', 'k w') + '</div>',
+          '</div>' + btn('Done', 'back', 'k w') + '</div>',
         after: function (el) {
           var list = el.querySelector('.acm-wids'), drag = null;
           list.addEventListener('pointerdown', function (e) {
@@ -1263,64 +1321,8 @@
       };
     }
   });
-
-  /* ── The session desk: scenes, NPCs, evidence, music ── */
-  screen('desk', {
-    tab: 'session',
-    render: function (arg) {
-      var s = sess();
-      if (!s) return { bar: { title: 'Session prep', back: true }, html: '<div class="acm-fold"><p class="acm-none">Choose a session first.</p>' + btn('Sessions', 'sessions', 'k w') + '</div>' };
-      var seg = (arg && arg.seg) || A.store('dg_acm_deskseg', 'notes'), c = cellOf(s), op = opOf(s);
-      var md = ((s.note_path && V().get(s.note_path)) || {}).content || '';
-      var body = '';
-      if (seg === 'scenes') seg = 'notes';
-      if (seg === 'notes') {
-        // The session's notes (2026-10-30): any vault notes, Google Docs and
-        // uploaded HTML pages, in the order Play shows them.
-        var nl = S().notesOf(s);
-        body = lab(nl.length ? 'Ready for Play · in this order' : 'Notes for Play') + nl.map(function (n, i) {
-          var inf = noteInfo(n);
-          return '<div class="acm-scene acm-snote"><button type="button" class="acm-g" data-acm="note-open" data-i="' + i + '"><b>' + esc(inf.title) + '</b><small>' + esc(inf.sub + (i === 0 && nl.length > 1 ? ' · opens first in Play' : '')) + '</small></button>' +
-            (i > 0 ? btn('&uarr;', 'note-up', 's', 'data-i="' + i + '" aria-label="Earlier"') : '') + btn(I('close'), 'note-rm', 's red', 'data-i="' + i + '" aria-label="Take off the session"') + '</div>';
-        }).join('') +
-          '<button type="button" class="acm-scene add" data-acm="note-add"><span class="n">+</span><span class="acm-g"><b>Add a note</b><small>from the vault, a Google Doc, or an uploaded HTML page</small></span></button>' +
-          (nl.length ? '<p class="acm-note">Taking a note off the session leaves it where it is: in the vault, in Google Drive, in Uploaded pages.</p>' : '<div class="acm-g2">' + btn('New session note', 'new-note', 'k') + '</div>');
-      } else if (seg === 'npcs') {
-        var more = folderNpcs(s);
-        body = lab('In ' + s.name) + (s.npcs.length ? '<div class="acm-card">' + s.npcs.map(function (n, i) {
-          return '<div class="acm-row"><span class="acm-ph">' + esc(initials(n.name)) + '</span><span class="acm-g"><b>' + esc(n.name) + '</b><small>' + esc(['DEX ' + (n.dex || '—'), n.hp != null ? 'HP ' + n.hp : '', n.wp != null ? 'WP ' + n.wp : '', n.san != null ? 'SAN ' + n.san : ''].filter(Boolean).join(' · ')) + '</small></span>' +
-            (n.path ? btn('Note', 'open-note', 's', 'data-path="' + esc(n.path) + '"') : '') + btn(I('close'), 'rm-npc', 's', 'data-i="' + i + '" aria-label="Take out of the session"') + '</div>';
-        }).join('') + '</div>' : '<p class="acm-none">No NPCs in this session yet.</p>') +
-          lab(npcDir(s) + ' · not in this session') + (more.length ? '<div class="acm-card">' + more.map(function (n) {
-            return '<div class="acm-row"><span class="acm-ph">' + esc(initials(n.name)) + '</span><span class="acm-g"><b>' + esc(n.name) + '</b><small>DEX ' + (n.dex || '—') + '</small></span>' + btn('Add', 'add-npc', 's', 'data-path="' + esc(n.path) + '"') + '</div>';
-          }).join('') + '</div>' : '<p class="acm-none">Nothing else in the folder.</p>') + btn('New NPC', 'new-npc', 'k w');
-      } else if (seg === 'evidence') {
-        var items = E() ? E().items() : [];
-        if (E()) E().start();
-        body = (s.evidence.length ? '<div class="acm-card">' + s.evidence.map(function (id) {
-          var h = E() && E().find(id);
-          return '<div class="acm-row"><span class="acm-g"><b>' + esc(h ? h.title || 'Untitled' : items.length ? '(deleted)' : 'Loading…') + '</b><small>' + (h ? (h.released ? 'released' : 'not released') : '') + '</small></span>' +
-            (h ? sw(h.released, 'data-acm="release" data-id="' + esc(id) + '"') : '') + btn(I('close'), 'ev-out', 's', 'data-id="' + esc(id) + '" aria-label="Take off the session"') + '</div>';
-        }).join('') + '</div>' : '<p class="acm-none">No evidence in this session yet.</p>');
-        var have = {};
-        s.evidence.forEach(function (id) { have[id] = 1; });
-        // The session's operation's (or, with none, the Cell's): not other operations' (2026-11-18).
-        var cand = items.filter(function (h) { return !have[h.evidence_id] && !h.released && (!s.operation_id || h.operation_id === s.operation_id) && (!s.cell_id || h.cell_id === s.cell_id); }).slice(0, 10);
-        body += (cand.length ? lab('Not released yet · add to the session') + '<div class="acm-card">' + cand.map(function (h) { return '<div class="acm-row"><span class="acm-g"><b>' + esc(h.title || 'Untitled') + '</b></span>' + btn('Add', 'ev-in', 's', 'data-id="' + esc(h.evidence_id) + '"') + '</div>'; }).join('') + '</div>' : '') + btn('New evidence', 'add:ev', 'k w');
-      } else {
-        var D = T(), list = D ? D.forOperation(s.operation_id).concat(D.forCell(s.cell_id)) : [], deck = M() && M().state().tape;
-        body = (list.length ? '<div class="acm-tapes">' + list.map(function (t) {
-          return '<div class="acm-tapec"><button type="button" class="acm-tapebtn" data-acm="tape-open" data-id="' + esc(t.id) + '">' + window.dgAcmCass(t) + '</button><div class="acm-tapecap"><span>' + (deck && deck.id === t.id ? 'IN THE DECK' : '') + '</span>' + btn('Edit', 'tape-open', 's', 'data-id="' + esc(t.id) + '"') + '</div></div>';
-        }).join('') + '</div>' : '<p class="acm-none">' + (op ? 'No tapes for ' + esc(op.name) + ' yet.' : 'Pick the session\'s operation to use its tapes.') + '</p>') + btn('New tape', 'add:tape', 'k w');
-      }
-      return {
-        bar: { title: 'Session prep', sub: s.name, back: true, right: [['more', 'session-actions', 'Session actions']] },
-        html: '<div class="acm-fold"><div class="acm-card acm-shd"><span class="acm-g"><b>' + esc(s.name) + '</b><small>' + esc([s.date, c && (c.name || c.cell_id), op && op.name].filter(Boolean).join(' · ')) + '</small></span><span class="acm-tag">' + esc(s.state) + '</span></div>' +
-          '<div class="acm-seg" data-seg="desk">' + [['notes', 'Notes ' + S().notesOf(s).length], ['npcs', 'NPCs ' + s.npcs.length], ['evidence', 'Evid. ' + s.evidence.length], ['music', 'Music']].map(function (x) { return '<button type="button" class="' + (seg === x[0] ? 'on' : '') + '" data-acm="seg" data-seg="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
-          body + '</div>'
-      };
-    }
-  });
+  // The old desk's parts, by the name callers still use (go('desk', { seg })).
+  var DESK_BLOCK = { notes: 'snotes', scenes: 'snotes', npcs: 'npcs', evidence: 'sevidence', music: 'tape' };
 
   /* ── The session's notes (2026-10-30) ── */
   function htmlPages() { return (window.dgSessionNotes && window.dgSessionNotes.notes()) || []; }
@@ -1476,7 +1478,8 @@
 
   /* ── The desktop's own panels, full-screen in the frame ── */
   function panelScreen(name, panel, title, tab, extra) {
-    screen(name, Object.assign({ panel: panel, tab: tab, render: function () { return { bar: { title: title, sub: (sess() || {}).name || '', back: tab !== name && !/^(evidence)$/.test(name) } }; } }, extra || {}));
+    var top = (extra && extra.segs) || name === 'evidence';
+    screen(name, Object.assign({ panel: panel, tab: tab, render: function () { return { bar: { title: title, sub: (sess() || {}).name || '', back: !top } }; } }, extra || {}));
   }
   panelScreen('evidence', 'evidence', 'Evidence', 'evidence', { after: evidenceBar });
   /* Evidence on a phone: New evidence and one Filter sheet (List or
@@ -1490,7 +1493,7 @@
       bar.className = 'acm-evbar';
       pe.insertBefore(bar, pe.firstChild);
       bar.addEventListener('click', function (e) {
-        if (e.target.closest('[data-ev="new"]')) { var s = sess(); if (E()) E().newItem(s ? { cell_id: s.cell_id, operation_id: s.operation_id } : null); }
+        if (e.target.closest('[data-ev="new"]')) evNewSheet();
         else if (e.target.closest('[data-ev="filter"]')) evFilterSheet();
       });
     }
@@ -1537,11 +1540,11 @@
     });
   }
   document.addEventListener('dg-acell-evidence', function () { if (st.on && st.name === 'evidence') evidenceBar(); });
-  panelScreen('music', 'music', 'Music', '@more');
-  panelScreen('htmlpages', 'notes', 'Uploaded pages', '@more');
-  panelScreen('sheet', 'sheet', 'Sheet', '@more');
-  panelScreen('cells', 'cells', 'Cells', '@more');
-  panelScreen('ids', 'ids', 'ID creator', '@more');
+  panelScreen('music', 'music', 'Library', 'library', { segs: 'library' });
+  panelScreen('htmlpages', 'notes', 'Library', 'library', { segs: 'library' });
+  panelScreen('sheet', 'sheet', 'Agents', 'agents', { segs: 'agents' });
+  panelScreen('cells', 'cells', 'Cells & operations', '@more');
+  panelScreen('ids', 'ids', 'ID card', 'evidence');
   panelScreen('debrief', 'debrief', 'Debrief', 'session', { mode: 'debrief' });
   panelScreen('prep-panels', 'session', 'Session prep', 'session');
 
@@ -1560,20 +1563,6 @@
     var a = b.getAttribute('data-acm'), s = sess();
     if (a.indexOf('go:') === 0) { go(a.slice(3)); return; }
     if (a.indexOf('add:') === 0) { if (ADD_ACTIONS[a.slice(4)]) ADD_ACTIONS[a.slice(4)](); return; }
-    if (a.indexOf('sc:') === 0) { SHORTCUTS[a.slice(3)][1](); return; }
-    if (a === 'w-x') {
-      var dm = A.store('dg_acm_dismiss', {}), sid = (sess() || {}).id || '';
-      dm[sid] = (dm[sid] || []).concat([b.getAttribute('data-k')]).slice(-40);
-      A.keep('dg_acm_dismiss', dm); refresh(); return;
-    }
-    if (a.indexOf('w:') === 0) {
-      var w = a.slice(2);
-      if (w === 'ev') go('desk', { seg: 'evidence' });
-      else if (w === 'desk') go('desk');
-      else if (w.indexOf('agent:') === 0) go('agent', w.slice(6));
-      else if (w.indexOf('tape:') === 0) editTape(w.slice(5));
-      return;
-    }
     switch (a) {
       case 'back': back(); return;
       case 'sessions': sessionsSheet(); return;
@@ -1583,7 +1572,8 @@
       case 'session-actions': sessionActions(s); return;
       case 'agent': go('agent', b.getAttribute('data-code')); return;
       case 'desk': go('desk'); return;
-      case 'seg': A.keep('dg_acm_deskseg', b.getAttribute('data-seg')); go('desk', { seg: b.getAttribute('data-seg') }, { replace: true }); return;
+      case 'play-now': setMode('play'); return;
+      case 'ev-all': go('evidence'); if (window.dgEvidenceSetFilter) window.dgEvidenceSetFilter('session'); return;
       case 'scene': go('scene', { title: b.getAttribute('data-t') || null }, { replace: st.name === 'scene' }); return;
       case 'add-scene': {
         var md = (V().get(s.note_path) || {}).content || '', n = V().headings(md, 2).length + 1;
@@ -1634,15 +1624,18 @@
         b.classList.toggle('on', d.on[k]); b.closest('.acm-wid').classList.toggle('off', !d.on[k]);
         return;
       }
-      case 'sc-pick': {
-        var d2 = dash(), k2 = b.getAttribute('data-k'), at = d2.shortcuts.indexOf(k2);
-        if (at >= 0) d2.shortcuts.splice(at, 1); else { d2.shortcuts.push(k2); if (d2.shortcuts.length > 4) d2.shortcuts.shift(); }
-        saveDash(d2); render(); return;
-      }
     }
     if (SCREEN_ACTIONS[a]) SCREEN_ACTIONS[a](b, e);
   });
   var SCREEN_ACTIONS = {};
+  // A strip can sit atop a panel, outside #acm: listened for on the page.
+  document.addEventListener('click', function (e) {
+    var sg = st.on && e.target.closest && e.target.closest('[data-acm-seg]');
+    if (!sg) return;
+    var to2 = sg.getAttribute('data-acm-seg');
+    if (to2 === 'sheet' && window.dgAcellSheet) window.dgAcellSheet.clearFilter();
+    go(to2, null, { replace: true });
+  });
   fab.addEventListener('click', function () { if (fab.classList.contains('open')) closeSheets(); else addSheet(); });
   function special(to) {
     if (to === '@desk') { A.keep('dg_acm_desktop', true); check(); return; }
@@ -1694,6 +1687,7 @@
     closeSheets();
     if (st.cleanup) { try { st.cleanup(); } catch (e) { /* gone */ } st.cleanup = null; }
     document.body.classList.remove('acm', 'acm-panel');
+    drawSegs(null);
     hideOuterWidgets(false);
     if (root.parentNode) root.parentNode.removeChild(root);
     homeLayer(false);
