@@ -5880,7 +5880,8 @@ def test_acell_mobile_panels(p):
     page.click(".sheet-viewbar [data-sa=cols]")
     page.uncheck(".sheet-viewbar [data-sc=code]")
     ink = page.evaluate("() => getComputedStyle(document.querySelector('.sv-col label')).color")
-    record("acell-mobile-panels", "Columns: the column names are ink on the paper, not the folder's light text", ink in ("rgb(28, 22, 8)",), ink)
+    # v3.34.0: in the Walnut Terminal look the panel is dark and the names cream.
+    record("acell-mobile-panels", "Columns: the column names read on their panel (ink on paper; cream in the dark look)", ink in ("rgb(28, 22, 8)", "rgb(239, 226, 194)"), ink)
     heads = page.eval_on_selector_all(".sheet-table th", "els => els.map(e => e.textContent)")
     record("acell-mobile-panels", "Columns: untick one and the table drops it", "Agent Code" not in heads and "Agent Name" in heads, str(heads))
     order = page.evaluate("() => JSON.parse(localStorage.getItem('dg_acell_sheet_view') || '{}')")
@@ -6327,7 +6328,7 @@ def test_acell_vault_format(p):
     page.evaluate("() => window.dgAcLibrary.openNote('T/Ruth.md')")
     page.wait_for_selector(".ac-vnote .vn-p b", timeout=4000)
     st = page.evaluate("() => [getComputedStyle(document.querySelector('.ac-vnote .vn-p b')).fontWeight, getComputedStyle(document.querySelector('.ac-vnote .vn-link')).color, !!document.querySelector('.ac-vnote .vn-p u')]")
-    record("acell-vault-fmt", "bold is bold, links are red, <u> shows", st[0] == "700" and st[1] == "rgb(163, 34, 28)" and st[2], str(st))
+    record("acell-vault-fmt", "bold is bold, links are red, <u> shows", st[0] == "700" and st[1] in ("rgb(163, 34, 28)", "rgb(242, 160, 144)") and st[2], str(st))
     page.click(".ac-vnote .vn-link")
     wait_for_condition(lambda: "Lighthouse" in page.inner_text(".ac-vnote .vn-file"), timeout_ms=3000)
     page.click(".ac-vnote [data-vmode=edit]")
