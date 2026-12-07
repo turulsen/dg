@@ -5038,10 +5038,17 @@ def test_acell_mat_tokens_panel(p):
     push_firestore_doc_snapshot(page, "mats/cell_osiris", True, {"title": "", "scale": 1, "shown": True, "items": []})
     _mt_seed_lib(page)
     record("mat-tokens", "the drawn tokens are gone", page.locator(".mt-tok, [data-tool^='tok:']").count() == 0, "")
-    page.click(".mt-tools [data-mt=pen]")
-    record("mat-tokens", "the dock's pen square opens colour and width on their own; Tokens stays shut",
-           page.is_visible(".mt-penp .mt-col") and page.is_visible(".mt-penp .mt-wid") and not page.is_visible(".mt-ed > .mt-kit") and page.locator(".mt-kit .mt-col").count() == 0, "")
+    # 2026-12-07: one pen on the dock -- the marker carries colour and width.
+    record("mat-tokens", "the dock has no separate pen square; the marker shows the pen's colour", page.locator(".mt-tools [data-mt=pen]").count() == 0 and page.locator(".mt-tools [data-tool=marker] .mt-cur").count() == 1, "")
+    page.click(".mt-tools [data-tool=marker]")
+    record("mat-tokens", "the marker opens colour and width just above it; Tokens stays shut",
+           page.is_visible(".mt-penp .mt-col") and page.is_visible(".mt-penp .mt-wid") and not page.is_visible(".mt-ed > .mt-kit") and page.locator(".mt-kit .mt-col").count() == 0
+           and page.locator(".mt-tools [data-tool=marker].on").count() == 1, "")
     page.click(".mt-penp .mt-col[data-i='1']")
+    page.click(".mt-tools [data-tool=marker]")
+    shut = not page.is_visible(".mt-penp")
+    page.click(".mt-tools [data-tool=marker]")
+    record("mat-tokens", "a tap on the marker again shuts them, another opens them; it stays the marker", shut and page.is_visible(".mt-penp") and page.locator(".mt-tools [data-tool=marker].on").count() == 1, "")
     stage = page.locator(".mt-stage").bounding_box()
     page.mouse.click(stage["x"] + stage["width"] * .6, stage["y"] + stage["height"] * .5)
     record("mat-tokens", "a tap on the map closes the pen pop-up", not page.is_visible(".mt-penp"), "")
@@ -5057,6 +5064,10 @@ def test_acell_mat_tokens_panel(p):
     page.select_option(".mt-libr[data-lib=tl3] [data-mt=libgroup]", "Vehicles")
     wait_for_condition(lambda: (fs_doc(page, "token_library/tl3") or {}).get("group") == "Vehicles", timeout_ms=3000)
     record("mat-tokens", "Manage puts a token in a group (saved in the library)", (fs_doc(page, "token_library/tl3") or {}).get("group") == "Vehicles", str(fs_doc(page, "token_library/tl3")))
+    page.once("dialog", lambda d: d.accept("Monsters"))
+    page.select_option(".mt-libr[data-lib=tl3] [data-mt=libgroup]", "__new")
+    wait_for_condition(lambda: (fs_doc(page, "token_library/tl3") or {}).get("group") == "Monsters", timeout_ms=3000)
+    record("mat-tokens", "Manage: + New group… in a token's drop-down makes the group and puts it in", (fs_doc(page, "token_library/tl3") or {}).get("group") == "Monsters" and "Monsters" in page.inner_text(".mt-kit .mt-chips"), str(fs_doc(page, "token_library/tl3")))
     page.select_option(".mt-libr[data-lib=tl3] [data-mt=libgroup]", "")
     page.click(".mt-kit [data-mt=libman]")
     page.once("dialog", lambda d: d.accept("Creatures"))
@@ -5093,6 +5104,8 @@ def test_acell_mat_tokens_panel(p):
         page.click(".mt-look .mt-lt[data-id=tl3]")
         wait_for_condition(lambda: any(k.startswith("npc:") for k in ((fs_doc(page, "mats/cell_osiris") or {}).get("looks") or {})), timeout_ms=3000)
     record("mat-tokens", "◫ on an NPC gives it a token too", any(k.startswith("npc:") for k in ((fs_doc(page, "mats/cell_osiris") or {}).get("looks") or {})), str((fs_doc(page, "mats/cell_osiris") or {}).get("looks")))
+    rad = page.evaluate("() => getComputedStyle(document.querySelector('.mt-tg')).borderTopLeftRadius")
+    record("mat-tokens", "the Shown switch is round, like the app's other switches", rad not in ("0px", ""), rad)
     record("mat-tokens", "no JS errors (tokens panel)", not errs, str(errs))
     page.close()
 
