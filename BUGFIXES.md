@@ -7974,3 +7974,26 @@ terminal". A feature, not a fix (see FEATURES). Found while building:
 - The Look button's label was set before the button existed.
 `sw.js` `CACHE_NAME` v359.
 
+## The dark look's leftovers on a phone (v3.34.1, PR #128)
+
+Phone screenshots, 2026-12-07, the day v3.34.0 went live: "Leftover
+folder ears, almost invisible text colour, dice roller and radio
+artifact, button colours and rounding under Evidence." This finishes
+v3.34.0 (the same look, screens its first pass didn't reach):
+- The Agents screen's dossiers (`.acm-dos`) kept their manila, so the
+  names, now cream, nearly vanished. They're dark panels now.
+- The tab-shaped ears above the folder and each dossier are gone in the
+  dark look.
+- The phone's borrowed panels forced `border-radius:0 !important` on
+  buttons; the dark look rounds them.
+- Evidence's Released switch was dark on dark: a brown track, a cream
+  knob, green when on. ✓ In session is a readable green.
+- The Dice Roller and radio belong to the Hub shell around A-Cell.
+  A-Cell's phone layout already hid them (`acm-host` on the shell's
+  body), yet on a phone they showed over the Agents screen. The cause
+  couldn't be pinned down from the code. A-Cell now also uses the shell's
+  own `dgShellSetWidgetsHidden`, re-hides them on every screen change and
+  when the page is shown again, and gives them back when A-Cell is left.
+  Not covered by a test (the tests don't run inside the shell).
+Checks added to `test_acell_look_terminal`. `sw.js` `CACHE_NAME` v360.
+

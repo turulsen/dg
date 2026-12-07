@@ -5152,6 +5152,17 @@ def test_acell_look_terminal(p):
     w = page.evaluate("() => document.documentElement.scrollWidth")
     fab = page.evaluate("() => getComputedStyle(document.getElementById('acm-fab')).borderRadius")
     record("acell-look", "phone, Terminal: no sideways scroll, + stays round", w <= 390 and fab == "50%", f"{w} {fab}")
+    # 2026-12-07 (phone screenshots): manila dossiers with cream names, folder ears, square buttons, an invisible switch.
+    page.evaluate("() => dgAcm.go('agents')")
+    page.wait_for_selector("#acm-view .acm-dos", timeout=4000)
+    dos = page.evaluate("() => { const d = document.querySelector('#acm-view .acm-dos'); return [getComputedStyle(d).backgroundColor, getComputedStyle(d, '::before').display, getComputedStyle(document.querySelector('#acm-view .acm-fold'), '::before').display]; }")
+    record("acell-look", "phone Agents: dossiers are dark panels, no folder ears", dos == ["rgb(36, 25, 15)", "none", "none"], str(dos))
+    page.evaluate("() => dgAcm.go('evidence')")
+    page.wait_for_timeout(500)
+    push_collection(page, "evidence")
+    page.wait_for_selector(".evidence-card input[type=checkbox]", timeout=4000)
+    ev = page.evaluate("() => { const c = document.querySelector('.evidence-card input[type=checkbox]'), b = [...document.querySelectorAll('.evidence-card .paper-btn')][0]; return [getComputedStyle(c).backgroundColor, getComputedStyle(c, '::after').backgroundColor, getComputedStyle(b).borderRadius]; }")
+    record("acell-look", "phone Evidence: the Released switch shows (track and knob differ), buttons rounded", ev[0] != ev[1] and ev[1] == "rgb(239, 226, 194)" and ev[2] == "9px", str(ev))
     record("acell-look", "no JS errors (look, phone)", not errs, str(errs))
     page.close()
 

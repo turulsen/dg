@@ -90,6 +90,7 @@
     if (name === '@more') { moreSheet(); return; }
     var def = SCREENS[name];
     if (!def) return;
+    if (st.on) hideOuterWidgets(true);
     closeSheets();
     if (!opts.replace && st.name && (st.name !== name || st.arg !== arg)) st.hist.push([st.name, st.arg]);
     if (st.hist.length > 30) st.hist.shift();
@@ -1656,6 +1657,9 @@
       if (!window.frameElement || window.parent === window) return;
       var pd = window.parent.document;
       pd.body.classList.toggle('acm-host', on);
+      // 2026-12-07: the shell's Dice Roller and radio still showed over the
+      // phone's Agents screen; its own ducking API too, belt and braces.
+      if (typeof window.parent.dgShellSetWidgetsHidden === 'function') window.parent.dgShellSetWidgetsHidden(on);
       if (on && !pd.getElementById('acm-host-css')) {
         var s = pd.createElement('style');
         s.id = 'acm-host-css';
@@ -1664,6 +1668,11 @@
       }
     } catch (e) { /* not ours */ }
   }
+  // Re-asserted on every screen and when the page is shown again (the
+  // shell's widgets came back over the Agents screen on a phone).
+  document.addEventListener('visibilitychange', function () { if (st.on && !document.hidden) hideOuterWidgets(true); });
+  window.addEventListener('pageshow', function () { if (st.on) hideOuterWidgets(true); });
+  window.addEventListener('pagehide', function () { if (st.on) hideOuterWidgets(false); });
   function on() {
     if (st.on) return;
     st.on = true;

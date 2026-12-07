@@ -110,3 +110,21 @@ body.ac-term .mt-kith button{ background:var(--t-raised); color:var(--t-txt); bo
 /* Session prep's panels: rounded, a step lighter than the sheet. */
 body.ac-term .ac-pn{ border-radius:14px; overflow:hidden; border-color:var(--t-edge) !important; box-shadow:0 14px 26px rgba(0,0,0,.4), inset 0 1px rgba(255,255,255,.04); }
 body.ac-term .ac-ph{ border-bottom-color:var(--t-edge) !important; }
+
+/* ── 2026-12-07, from the Handler's phone screenshots ── */
+/* Folder ears: the tab above the phone's folder and each Agent's dossier. */
+body.ac-term .acm-fold::before, body.ac-term .acm-dos::before{ display:none !important; }
+/* The Agents screen's dossiers: dark panels, cream names (they stayed manila with cream text). */
+body.ac-term .acm-dos{ background:var(--t-panel) !important; background-image:none !important; border:1px solid var(--t-edge) !important; border-radius:14px; transform:none !important; box-shadow:0 12px 24px rgba(0,0,0,.4); margin-top:10px; }
+body.ac-term .acm-dos .acm-g b{ color:#f4ead2 !important; }
+body.ac-term .acm-dos .acm-g small, body.ac-term .acm-dos .acm-g span{ color:var(--t-txt3) !important; }
+/* Buttons on the phone's borrowed panels (Evidence, Cells, Sheet) were forced square. */
+body.ac-term.acm-panel .paper-btn, body.ac-term.acm-panel .ac-btn, body.ac-term.acm-panel .vn-btn{ border-radius:9px !important; }
+/* Evidence's Released switch: a visible track and knob. */
+body.ac-term.acm-panel .evidence-card input[type="checkbox"]{ background:#4a3622 !important; }
+body.ac-term.acm-panel .evidence-card input[type="checkbox"]::after{ background:#efe2c2 !important; }
+body.ac-term.acm-panel .evidence-card input[type="checkbox"]:checked{ background:#5f8a46 !important; }
+/* ✓ In session: readable green. */
+body.ac-term .paper-btn.ac-ev-add.on{ color:#a8d08a !important; border-color:#5f8a46 !important; background:rgba(95,138,70,.14) !important; }
+body.ac-term .evidence-card{ border-radius:14px; border-style:solid !important; border-color:var(--t-edge) !important; }
+body.ac-term .evidence-card .ev-cell-tag, body.ac-term .evidence-card [class*="-tag"], body.ac-term .evidence-card [class*="chip"]{ border-radius:6px; }
