@@ -3,10 +3,11 @@
    Handler's pick from the look lab. On when <body> has .ac-term (set by
    assets/acell-look.js from Settings: Terminal, Classic or Follow the
    device). Two layers:
-     assets/acell-terminal.gen.css  every A-Cell colour mapped onto the
-                                    palette (scripts/gen-terminal-css.py)
-     this file                      the frame by hand: the desk, bars,
-                                    tabs, the sheet, buttons, corners
+     assets/acell-terminal.js   every A-Cell colour mapped onto the
+                                palette, made in the page from every
+                                style rule (modules' own too), v3.34.1
+     this file                  the frame by hand: the desk, bars,
+                                tabs, the sheet, buttons, corners
    Props keep their paper: post-its, the mat's map, uploaded pages,
    evidence photos, stamps.
    ══════════════════════════════════════════════════════════════════ */
