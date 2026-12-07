@@ -5109,6 +5109,52 @@ def test_acell_mat_tokens_panel(p):
     record("mat-tokens", "no JS errors (tokens panel)", not errs, str(errs))
     page.close()
 
+def test_acell_look_terminal(p):
+    """2026-12-07, v3.34.0: the Walnut Terminal look (the Handler's pick
+    from the look lab). On by default (body.ac-term); Look in the top bar
+    cycles Terminal, Classic, Follow the device, kept on the device
+    (dg_acell_look); Follow the device goes dark with the system; the
+    phone's More has it too; post-its keep their paper and dark ink; the
+    page stays inside a phone's width."""
+    page, errs = open_acell_shell(p)
+    page.wait_for_timeout(500)
+    dark = lambda: page.evaluate("() => document.body.classList.contains('ac-term')")
+    bg = page.evaluate("() => getComputedStyle(document.querySelector('.folder-body')).backgroundColor")
+    record("acell-look", "Terminal is on by default: the sheet is dark walnut", dark() and bg == "rgb(28, 19, 12)", bg)
+    record("acell-look", "the top bar has Look: Terminal", page.inner_text("#ac-look").strip().lower() == "look: terminal", page.inner_text("#ac-look"))
+    page.click("#ac-look")
+    record("acell-look", "Look → Classic turns it off and is kept on the device", not dark() and page.evaluate("() => localStorage.getItem('dg_acell_look')") == "classic", "")
+    page.emulate_media(color_scheme="dark")
+    page.click("#ac-look")
+    on_dark = dark()
+    page.emulate_media(color_scheme="light")
+    wait_for_condition(lambda: not dark(), timeout_ms=2000)
+    record("acell-look", "Follow the device: dark when the system is dark, classic when it's light", on_dark and not dark() and page.evaluate("() => dgAcellLook.get()") == "auto", f"{on_dark} {dark()} {page.evaluate('() => dgAcellLook.get()')}")
+    page.click("#ac-look")
+    record("acell-look", "…and round again to Terminal", dark() and page.evaluate("() => dgAcellLook.get()") == "terminal", "")
+    page.click("#ac-modes [data-mode=play]")
+    page.wait_for_selector(".pd-init .acm-ip", timeout=6000)
+    ink = page.evaluate("() => { const n = document.querySelector('.pd-init .acm-ip .pd-name') || document.querySelector('.pd-init .acm-ip .acm-g b'); return n ? getComputedStyle(n).color : ''; }")
+    record("acell-look", "Initiative's post-its keep dark ink on their paper", ink == "rgb(42, 36, 24)", ink)
+    record("acell-look", "no JS errors (look, computer)", not errs, str(errs))
+    page.close()
+    page, errs = open_phone(p, storage={"dg_acell_look": "classic"})
+    record("acell-look", "a phone kept on Classic opens Classic", not page.evaluate("() => document.body.classList.contains('ac-term')"), "")
+    page.click("#acm-tabs .acm-tab >> nth=3")
+    page.wait_for_selector(".acm-sheet [data-acm-go='@look']", timeout=3000)
+    record("acell-look", "the phone's More lists Look: Classic", "Look: Classic" in page.inner_text(".acm-sheet [data-acm-go='@look']"), page.inner_text(".acm-sheet [data-acm-go='@look']"))
+    page.click(".acm-sheet [data-acm-go='@look']")
+    page.wait_for_timeout(300)
+    record("acell-look", "…a tap moves it on (Follow the device)", page.evaluate("() => dgAcellLook.get()") == "auto", "")
+    page.evaluate("() => dgAcellLook.set('terminal')")
+    page.evaluate("() => { dgSessions.setCurrent('sess_4'); dgAcm.go('home'); }")
+    page.wait_for_timeout(400)
+    w = page.evaluate("() => document.documentElement.scrollWidth")
+    fab = page.evaluate("() => getComputedStyle(document.getElementById('acm-fab')).borderRadius")
+    record("acell-look", "phone, Terminal: no sideways scroll, + stays round", w <= 390 and fab == "50%", f"{w} {fab}")
+    record("acell-look", "no JS errors (look, phone)", not errs, str(errs))
+    page.close()
+
 def test_acell_handover(p):
     """2026-12-06, Hand over (A-Cell, Handler only): an Agent to another
     player (the sheet, the Agent File and the sheet's own Player line;
@@ -16448,6 +16494,7 @@ def main():
         safe(test_acell_sheet_cards_phone, browser, area="acell-sheet-phone")
         safe(test_acell_mat_no_cell, browser, area="acell-mat-cell")
         safe(test_acell_mat_tokens_panel, browser, area="mat-tokens")
+        safe(test_acell_look_terminal, browser, area="acell-look")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")
         safe(test_acell_hear_here, browser, area="acell-hear")

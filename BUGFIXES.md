@@ -7954,3 +7954,23 @@ mat's toggle at the top is rectangular": the Shown switch is round, like
 the phone layout's switches. Tests in `test_acell_mat_tokens_panel`.
 `sw.js` `CACHE_NAME` v358.
 
+## A-Cell in the Walnut Terminal look (v3.34.0, PR #127)
+
+Requested 2026-12-07: "a bit more modern look on the current version of
+A-Cell; keep the design but give five variants on both desktop and
+mobile... 3D effects, rounded corners, state-of-the-art UX keeping the
+theme". Five mock-ups; then design plans for Glass Over Wood and Field
+Terminal; then a look lab with both on sample screens and three
+strengths each. The Handler chose Field Terminal, Walnut: "Build walnut
+terminal". A feature, not a fix (see FEATURES). Found while building:
+- Buttons with no colour of their own showed the browser's black on the
+  dark panels (the Cells tab's channel numbers): they now take the
+  cream text at zero specificity.
+- The Sheet's panel set its own `--paper`, so its table stayed cream;
+  the generator maps colour variables too.
+- Ink chips written with variables (`background:var(--ink)`) inverted to
+  cream with light text; the generator darkens their text.
+- Initiative's post-its are props: their names stay dark ink.
+- The Look button's label was set before the button existed.
+`sw.js` `CACHE_NAME` v359.
+

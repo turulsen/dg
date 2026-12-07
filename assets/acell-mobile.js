@@ -802,7 +802,7 @@
     var w = sheet(modeSeg() + [
       ['music', 'Music', 'Tapes, the console, the library', 'tape'], ['vault', 'Notes', 'Your Obsidian vault', 'vault'], ['sheet', 'Sheet', 'Every Agent, every Cell', 'sheet'],
       ['cells', 'Cells', 'Cells, members, operations', 'cells'], ['ids', 'ID creator', 'An NPC\'s card, filed as evidence', 'idcard'], ['debrief', 'Debrief', 'After the game', 'debrief'],
-      ['@radio', 'Tune in', 'Listen to a channel here', 'radio'], ['htmlpages', 'Uploaded pages', 'Session notes as HTML pages', 'template'], ['@desk', 'Computer layout', 'The folder and its tabs', 'grid'], ['@out', 'Clearance', 'Back to the start page', 'back']
+      ['@radio', 'Tune in', 'Listen to a channel here', 'radio'], ['htmlpages', 'Uploaded pages', 'Session notes as HTML pages', 'template'], ['@look', 'Look: ' + (window.dgAcellLook ? window.dgAcellLook.label() : 'Terminal'), 'Terminal (dark), Classic, or Follow the device', 'grid'], ['@desk', 'Computer layout', 'The folder and its tabs', 'grid'], ['@out', 'Clearance', 'Back to the start page', 'back']
     ].map(function (r) { return '<button type="button" class="acm-mrow" data-acm-go="' + r[0] + '">' + I(r[3]) + '<span><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></span></button>'; }).join(''), { cls: 'acm-more' });
     return w;
   }
@@ -1646,6 +1646,7 @@
   function special(to) {
     if (to === '@desk') { A.keep('dg_acm_desktop', true); check(); return; }
     if (to === '@out') { location.href = 'index.html'; return; }
+    if (to === '@look') { if (window.dgAcellLook) { window.dgAcellLook.next(); toast('Look: ' + window.dgAcellLook.label() + '.'); } closeSheets(); return; }
     if (to === '@radio') { document.body.classList.toggle('acm-radio'); toast(document.body.classList.contains('acm-radio') ? 'The radio is showing. Tune in from More again to hide it.' : 'Radio hidden.'); return; }
   }
 
