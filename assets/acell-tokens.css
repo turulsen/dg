@@ -1,0 +1,32 @@
+/* ══════════════════════════════════════════════════════════════════
+   A-CELL'S COLOURS, NAMED (v3.35.0, 2026-12-07)
+   Every A-Cell stylesheet (acell-*.css, a-cell.html's <style>, and the
+   styles Hand over, the tape editor and the ID Creator add) uses these
+   names instead of hard-coded colours. The two looks are two sets of
+   values for the same names: Classic here on :root, Walnut Terminal on
+   body.ac-term (assets/acell-terminal.css). A new style uses a name, not
+   a hex code -- that is what keeps both looks whole.
+
+     --c-s1 .. --c-s4   surfaces, lightest (cards) to deepest (wells)
+     --c-ink, -ink2, -ink3   text, strongest to quietest
+     --c-edge1 .. -edge3     edges: hairline, line, ink-strong
+     --c-inv, --c-inv-ink    an inverted chip and its text
+     --c-red-ink, --c-green-ink   red and olive used as text
+     --c-hi             the highlight of a selected row
+     --c-blue-ink, -purple-ink, -amber-ink, -green-ink2, -steel-ink   coloured text
+     --c-tint-red, -blue, -green   the tinted grounds of callouts and lit toggles
+
+   Props keep literal colours on purpose: post-its, the mat's map,
+   cassettes and the console, the ID card, the Dice Roller's and radio's
+   own looks, stamps and plates.
+   ══════════════════════════════════════════════════════════════════ */
+:root{
+  --c-s1:#fffdf4; --c-s2:#efe6cc; --c-s3:#e9dfbf; --c-s4:#b9a274;
+  --c-ink:#2a2418; --c-ink2:#5a4e38; --c-ink3:#8a7a5a;
+  --c-edge1:#d8cba4; --c-edge2:#b8a878; --c-edge3:#2a2418;
+  --c-inv:#2a2418; --c-inv-ink:#f4eed8;
+  --c-red-ink:#a3221c; --c-green-ink:#2c3a22;
+  --c-hi:#fff4c2;
+  --c-blue-ink:#2448a0; --c-purple-ink:#6a3aa0; --c-amber-ink:#8a5a10; --c-green-ink2:#2f7a4a; --c-steel-ink:#3c6a8a;
+  --c-tint-red:#f5e1d4; --c-tint-blue:#e3eef4; --c-tint-green:#e6efd9;
+}

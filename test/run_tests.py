@@ -5109,6 +5109,43 @@ def test_acell_mat_tokens_panel(p):
     record("mat-tokens", "no JS errors (tokens panel)", not errs, str(errs))
     page.close()
 
+ACELL_LITERAL_COLOUR_CEILING = {   # 2026-12-07, v3.35.0: what's left after the move to named colours -- the props (post-its, cassettes, the console, the radio, the mat's map, stamps, the ID card) and dark frames that look the same in both looks
+    'assets/acell-shell.css': 104, 'assets/acell-play.css': 108, 'assets/acell-mobile.css': 81,
+    'assets/acell-vault.css': 12, 'assets/acell-mat.css': 100, 'assets/acell-handover.js': 1,
+    'assets/acell-tape-editor.js': 6, 'assets/acell-ids.js': 4, 'a-cell.html': 156,
+}
+
+def test_acell_colour_tokens(p):
+    """2026-12-07, v3.35.0 (the Handler: 'the entire thing should work
+    uniformly'): A-Cell's colours are named (--c-*, assets/acell-tokens.css)
+    and each look is a set of values for those names. Two guards: no file
+    gains a hard-coded colour (a ratchet -- a new style has to use a name, or
+    the ceiling is raised on purpose for a prop), and the same surfaces
+    really change between Classic and Walnut Terminal."""
+    import re
+    col = re.compile(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)')
+    dec = re.compile(r'(?<![-\w])(background(?:-color)?|color|border(?:-[a-z]+)*|outline(?:-color)?|fill)\s*:\s*([^;{}"\']+)')
+    over = {}
+    for f, ceiling in ACELL_LITERAL_COLOUR_CEILING.items():
+        s = open(os.path.join(HERE, '..', f), encoding='utf-8').read()
+        if f.endswith('.html'):
+            s = ''.join(re.findall(r'<style[^>]*>(.*?)</style>', s, re.S))
+        n = sum(len(col.findall(m.group(2))) for m in dec.finditer(s))
+        if n > ceiling:
+            over[f] = f"{n} > {ceiling}"
+    record("acell-tokens", "no A-Cell file gains a hard-coded colour (use a --c-* name)", not over, str(over))
+    page, errs = open_acell_shell(p, storage={"dg_acell_look": "classic"})
+    page.wait_for_timeout(600)
+    probe = "() => { const s = getComputedStyle(document.documentElement); const b = getComputedStyle(document.body); return [b.getPropertyValue('--c-s1').trim(), b.getPropertyValue('--c-ink').trim(), !!document.querySelector('link[href*=\"acell-tokens.css\"]'), typeof window.dgAcTerm]; }"
+    c = page.evaluate(probe)
+    record("acell-tokens", "Classic: the names carry the paper and ink; the in-page recolouring is gone", c[:3] == ["#fffdf4", "#2a2418", True] and c[3] == "undefined", str(c))
+    page.evaluate("() => dgAcellLook.set('terminal')")
+    page.wait_for_timeout(200)
+    t = page.evaluate(probe)
+    record("acell-tokens", "Walnut Terminal: the same names, dark values", t[:2] == ["#24190f", "#efe2c2"], str(t))
+    record("acell-tokens", "no JS errors (tokens)", not errs, str(errs))
+    page.close()
+
 def test_acell_look_terminal(p):
     """2026-12-07, v3.34.0: the Walnut Terminal look (the Handler's pick
     from the look lab). On by default (body.ac-term); Look in the top bar
@@ -5175,6 +5212,10 @@ DARK_SCAN = r"""() => {
     const layers = []; let e = el;
     while (e && e.nodeType === 1) {
       const cs = getComputedStyle(e);
+      if (e !== el && getComputedStyle(el).position === 'absolute') {   // text laid over its parent's ::before insert (a cassette spine's label): that insert is the ground
+        const b4 = getComputedStyle(e, '::before'), bc = parse(b4.backgroundColor);
+        if (b4.content !== 'none' && b4.position === 'absolute' && bc && bc[3] >= .98) { layers.push(bc); break; }
+      }
       if (cs.backgroundImage && cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null;   // a picture behind: can't tell
       const g = cs.backgroundImage && /gradient/.test(cs.backgroundImage) ? cs.backgroundImage.match(/rgba?\([^)]+\)/) : null;
       const c = parse(g ? g[0] : cs.backgroundColor);
@@ -16587,6 +16628,7 @@ def main():
         safe(test_acell_mat_no_cell, browser, area="acell-mat-cell")
         safe(test_acell_mat_tokens_panel, browser, area="mat-tokens")
         safe(test_acell_look_terminal, browser, area="acell-look")
+        safe(test_acell_colour_tokens, browser, area="acell-tokens")
         safe(test_acell_dark_audit, browser, area="acell-dark")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")

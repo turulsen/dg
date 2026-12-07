@@ -3,15 +3,25 @@
    Handler's pick from the look lab. On when <body> has .ac-term (set by
    assets/acell-look.js from Settings: Terminal, Classic or Follow the
    device). Two layers:
-     assets/acell-terminal.js   every A-Cell colour mapped onto the
-                                palette, made in the page from every
-                                style rule (modules' own too), v3.34.1
-     this file                  the frame by hand: the desk, bars,
-                                tabs, the sheet, buttons, corners
+     the named colours           assets/acell-tokens.css names them;
+                                 their Walnut values are set just
+                                 below (v3.35.0)
+     this file                   the values, then the frame by hand:
+                                 the desk, bars, tabs, sheet, corners
    Props keep their paper: post-its, the mat's map, uploaded pages,
    evidence photos, stamps.
    ══════════════════════════════════════════════════════════════════ */
 body.ac-term{
+  /* The named colours' Walnut values (assets/acell-tokens.css). */
+  --c-s1:#24190f; --c-s2:#24190f; --c-s3:#2e2015; --c-s4:#3a2a1c;
+  --c-ink:#efe2c2; --c-ink2:#c9b88a; --c-ink3:#a8966c;
+  --c-edge1:#3d2c1e; --c-edge2:#5a4630; --c-edge3:#8a7a5a;
+  --c-inv:#e9dcb8; --c-inv-ink:#1c120a;
+  --c-red-ink:#f08a7c; --c-green-ink:#a8d08a;
+  --c-hi:rgba(242,217,138,.16);
+  --c-blue-ink:#8fb4e8; --c-purple-ink:#c4a6f0; --c-amber-ink:#e0b060; --c-green-ink2:#8fc070;
+  --c-steel-ink:#8fb8d0;
+  --c-tint-red:#3a1e16; --c-tint-blue:#1c2830; --c-tint-green:#222c18;
   --t-night:#140d08; --t-sheet:#1c130c; --t-panel:#24190f; --t-raised:#2e2015; --t-well:#100a06;
   --t-edge:#352619; --t-edge2:#4a3622; --t-txt:#efe2c2; --t-txt2:#c9b88a; --t-txt3:#a8966c;
   --t-gold:#f2d98a; --t-red:#a3221c; --t-glow:0 0 18px rgba(163,34,28,.55);
@@ -114,7 +124,7 @@ body.ac-term .ac-ph{ border-bottom-color:var(--t-edge) !important; }
 
 /* ── 2026-12-07, from the Handler's phone screenshots ── */
 /* Folder ears: the tab above the phone's folder and each Agent's dossier. */
-body.ac-term .acm-fold::before, body.ac-term .acm-dos::before{ display:none !important; }
+body.ac-term .acm-fold::before, body.ac-term .acm-dos::before, body.ac-term .pd-dos::before{ display:none !important; }
 /* The Agents screen's dossiers: dark panels, cream names (they stayed manila with cream text). */
 body.ac-term .acm-dos{ background:var(--t-panel) !important; background-image:none !important; border:1px solid var(--t-edge) !important; border-radius:14px; transform:none !important; box-shadow:0 12px 24px rgba(0,0,0,.4); margin-top:10px; }
 body.ac-term .acm-dos .acm-g b{ color:#f4ead2 !important; }
