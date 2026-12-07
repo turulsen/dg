@@ -8,8 +8,13 @@ body.acm, #acm-loose, .pd-init{ --acm-ink:var(--c-ink); --acm-ink2:var(--c-ink);
 body.acm #ac-top, body.acm #acell-tab-strip, body.acm #ac-index-btn, body.acm #acell-back, body.acm footer.site-footer{ display:none !important; }
 body.acm:not(.acm-panel) .folder-wrap{ display:none !important; }
 body.acm.acell-lock #acm{ display:none; }
-body.acm:not(.acm-radio) #dg-radio, body.acm #dr-panel{ display:none !important; }
-body.acm.acm-radio #dg-radio{ bottom:calc(var(--acm-foot) + 8px) !important; }
+/* The radio out of the way with visibility, never display:none: that stops
+   its YouTube and SoundCloud players, and A-Cell's speaker plays through it
+   (2026-12-07: only uploaded tracks were heard). A track waiting for a tap
+   in its player (an iPhone) shows it, above the tab bar. */
+body.acm #dr-panel{ display:none !important; }
+html:not(.dg-radio-needs-tap) body.acm:not(.acm-radio) #dg-radio{ visibility:hidden !important; pointer-events:none !important; }
+body.acm.acm-radio #dg-radio, html.dg-radio-needs-tap body.acm #dg-radio{ bottom:calc(var(--acm-foot) + 8px) !important; }
 #acm{ font-family:'Courier Prime','Courier New',monospace; color:var(--acm-ink); }
 #acm *, #acm *::before, #acm *::after{ box-sizing:border-box; }
 #acm .ic{ width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:square; stroke-linejoin:miter; flex:none; vertical-align:middle; }

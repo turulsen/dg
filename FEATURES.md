@@ -1398,6 +1398,14 @@ timestamp every device reads. A small persistent widget
 (`assets/table-radio.js`) included on every player-reachable page.
 
 **Layers:**
+- **A YouTube/SoundCloud track waiting for a tap** (v3.35.1): an iPhone
+  won't start an embedded player without a tap inside it. When one should
+  be sounding on this device (not paused, not muted) and isn't four
+  seconds on, the radio shows itself over the page -- even a page hiding
+  it, like A-Cell's phone layout -- with its player open and a line saying
+  to tap ▶ (`html.dg-radio-needs-tap`; `dgRadio.state().needsTap`, and
+  `resumeNeeded` so A-Cell's speaker pulses). Pages that hide the radio
+  use `visibility`, never `display:none`, which stops embedded players.
 - **Main track** — the current YouTube/SoundCloud embed or uploaded
   mp3 the Handler set as Now Playing for a channel. Pause/Resume
   (freezes in place, doesn't restart) and Restart are separate from

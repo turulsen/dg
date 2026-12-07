@@ -136,6 +136,42 @@
   // one, set only inside onReady.
   var ytPlayerReady = false;
   var scWidget = null;
+  // 2026-12-07 (the Handler's iPhone, A-Cell's speaker on: uploaded tracks
+  // played, YouTube and SoundCloud were silent): an iPhone won't start an
+  // embedded player's sound without a tap inside that player. When a
+  // YouTube/SoundCloud track should be sounding here and isn't a few
+  // seconds on, the radio shows itself with the player open and says to
+  // tap ▶ in it (html.dg-radio-needs-tap, over any page hiding the radio);
+  // once it plays it goes back. scPlaying: SoundCloud's own PLAY/PAUSE.
+  var scPlaying = false, embedWatch_ = null, needsTap_ = false;
+  function embedSounding_() {
+    if (currentEmbedKind === 'yt') { try { return !!(ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 1); } catch (e) { return false; } }
+    if (currentEmbedKind === 'sc') return scPlaying;
+    return true;
+  }
+  function setNeedsTap_(on) {
+    on = !!on;
+    if (needsTap_ === on) return;
+    needsTap_ = on;
+    document.documentElement.classList.toggle('dg-radio-needs-tap', on);
+    notifyState_();
+  }
+  // After a track is built, or this device unmuted: is the embed sounding?
+  function watchEmbed_() {
+    clearTimeout(embedWatch_);
+    if (currentEmbedKind !== 'yt' && currentEmbedKind !== 'sc') { setNeedsTap_(false); return; }
+    embedWatch_ = setTimeout(function () {
+      var np = window._dgRadioLast;
+      var want = !!(np && np.track_url && !np.paused && !isMuted() && (currentEmbedKind === 'yt' || currentEmbedKind === 'sc'));
+      setNeedsTap_(want && !embedSounding_());
+    }, 4000);
+  }
+  function embedPlaying_() { clearTimeout(embedWatch_); setNeedsTap_(false); }
+  // Stopped on its own (not the Handler's pause, not muted): a tap again.
+  function embedStopped_() {
+    var np = window._dgRadioLast;
+    if (np && np.track_url && !np.paused && !isMuted()) watchEmbed_();
+  }
   // SoundCloud's Widget API is callback-based, not a synchronous getter
   // like YouTube's or <audio>'s own .currentTime -- duration is fetched
   // once on READY and cached here; position is pushed by the widget's
@@ -1053,6 +1089,13 @@
        playing off-screen instead of pausing. */
     '#dg-radio-embed-wrap{overflow:hidden;height:0;transition:height .15s ease;}',
     '#dg-radio-panel.dgr-panel-expanded #dg-radio-embed-wrap{height:220px;margin-top:8px;}',
+    /* An embedded track waiting for a tap in its player (iPhone): the radio
+       shows over a page that hides it (A-Cell's phone layout, the shell's
+       ducking), the player open, a line saying so. */
+    '#dg-radio-tapnote{display:none;margin-top:8px;font-size:11px;color:var(--dg-widget-accent-bright);}',
+    'html.dg-radio-needs-tap #dg-radio{visibility:visible!important;display:block!important;pointer-events:auto!important;}',
+    'html.dg-radio-needs-tap #dg-radio-tapnote{display:block;}',
+    'html.dg-radio-needs-tap #dg-radio-embed-wrap{height:220px!important;margin-top:8px;}',
     '#dg-radio-embed-wrap iframe, #dg-radio-embed-wrap audio, #dg-radio-embed-wrap>div{width:100%;height:220px;border:0;border-radius:4px;}',
     /* ── channel dial: a rotary knob with 5 fixed positions, turned
        instead of typed ── */
@@ -1226,6 +1269,7 @@
     var muteBtn = document.getElementById('dg-radio-mute');
     if (muteBtn) muteBtn.textContent = isMuted() ? 'MUTED' : 'SOUND';
     if (!applyLiveMuteVolume()) renderEmbed(window._dgRadioLast);
+    else if (!m) watchEmbed_();
     notifyState_();
   }
   function setVolumeLive(v) {
@@ -1247,6 +1291,20 @@
     // wait on the main track's CORS answer (issue #39) and so build the
     // gain-routed <audio> after the gesture has ended.
     ensureAudioCtx_();
+    // An embedded player: ask it to play inside this tap, and keep it --
+    // rebuilding would throw away the very player an iPhone wants tapped.
+    if ((currentEmbedKind === 'yt' && ytPlayer) || (currentEmbedKind === 'sc' && scWidget)) {
+      setMuted(false);
+      var mb = document.getElementById('dg-radio-mute');
+      if (mb) mb.textContent = 'SOUND';
+      try {
+        if (currentEmbedKind === 'yt') { ytPlayer.unMute(); ytPlayer.setVolume(mixedVolumePercent_('track')); ytPlayer.playVideo(); }
+        else { scWidget.setVolume(mixedVolumePercent_('track')); scWidget.play(); }
+      } catch (e) { /* the tap in the player itself still works */ }
+      watchEmbed_();
+      notifyState_();
+      return;
+    }
     setMuted(false);
     var muteBtn = document.getElementById('dg-radio-mute');
     if (muteBtn) muteBtn.textContent = 'SOUND';
@@ -1295,6 +1353,7 @@
       (isDebugOn_() ? '<div id="dg-radio-debug" style="font-size:9px;color:#5a6a48;margin-top:2px;"></div>' : '') +
       '<button type="button" id="dg-radio-resume">Tap to resume audio</button>' +
       '</div>' +
+      '<div id="dg-radio-tapnote">Tap ▶ in the player below to hear it on this device.</div>' +
       '<div id="dg-radio-embed-wrap"></div>' +
       '</div>';
 
@@ -1494,6 +1553,9 @@
     if (muteBtn) muteBtn.textContent = isMuted() ? 'MUTED' : 'SOUND';
 
     destroyActivePlayers();
+    clearTimeout(embedWatch_);
+    setNeedsTap_(false);
+    scPlaying = false;
 
     if (!np || !np.track_url) {
       wrap.innerHTML = '';
@@ -1546,6 +1608,11 @@
                 if (isMuted()) e.target.mute(); else e.target.unMute();
                 if (!isPaused) e.target.playVideo();
               } catch (e2) { /* best effort */ }
+              watchEmbed_();
+            },
+            onStateChange: function (e) {
+              if (e.data === 1) embedPlaying_();
+              else if (e.data === 2) embedStopped_();
             }
           }
         });
@@ -1570,6 +1637,9 @@
         scWidget.bind(window.SC.Widget.Events.PLAY_PROGRESS, function (e) {
           scPosition = e.currentPosition;
         });
+        scWidget.bind(window.SC.Widget.Events.PLAY, function () { scPlaying = true; embedPlaying_(); });
+        scWidget.bind(window.SC.Widget.Events.PAUSE, function () { scPlaying = false; embedStopped_(); });
+        watchEmbed_();
       });
     } else if (isLibraryAudio || isDirectAudio(np.track_url)) {
       currentEmbedKind = 'audio';
@@ -1923,7 +1993,8 @@
         paused: !!(np && np.paused),
         live: !!(ch && np && np.track_url && !np.paused),
         status: ch ? ((statusEl && statusEl.textContent) || 'Waiting for the Handler…') : '',
-        resumeNeeded: !!(resumeBtn && resumeBtn.style.display && resumeBtn.style.display !== 'none'),
+        resumeNeeded: needsTap_ || !!(resumeBtn && resumeBtn.style.display && resumeBtn.style.display !== 'none'),
+        needsTap: needsTap_,
         elapsed: pr ? pr.elapsed : null, duration: pr ? pr.duration : null,
         formatTime: formatTime_
       };

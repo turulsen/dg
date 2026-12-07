@@ -8047,3 +8047,46 @@ against its `::before` insert. `test_acell_colour_tokens` caps the
 hard-coded colours per file, so a new one can't creep back.
 `sw.js` `CACHE_NAME` v361.
 
+## YouTube and SoundCloud silent on the Handler's phone (v3.35.1)
+
+Reported 2026-12-07 during play: "I am playing the Lover in the Ice tape
+and the SoundCloud links don't have sound" -- on the Handler's phone with
+A-Cell's speaker on (Play on this device). Uploaded tracks played;
+YouTube and SoundCloud didn't. This follows v3.31.0's fix for the same
+tape ("SoundCloud links added to the tape didn't show up on the
+player"): that fix got the links into the deck, but on the phone they
+never made a sound. Two causes, both in how an embedded player is
+treated:
+- **A-Cell's phone layout hid the Hub's radio with `display:none`.** On
+  a phone inside the Hub, A-Cell's speaker plays the channel through the
+  Hub's own radio (Table Radio), and A-Cell hides that radio's panel.
+  Since v3.13.0 it did so with `display:none !important`, which stops
+  YouTube's and SoundCloud's players. The Hub's own `dgShellSetWidgetsHidden`
+  uses `visibility:hidden` for exactly that reason, and Table Radio's
+  Minimized state uses a zero-height wrapper for the same reason. An
+  uploaded track plays through an `<audio>` element, which keeps playing
+  either way, hence the split. A-Cell now hides it with visibility and
+  rewrites its rule in the Hub every time: the Hub outlives A-Cell's
+  reloads, so an older A-Cell's rule would otherwise stay.
+- **An iPhone won't start an embedded player without a tap inside it,
+  and nothing said so.** Uploaded tracks already had "Tap to resume";
+  YouTube and SoundCloud relied on their own autoplay and stayed silent.
+  Now, when a YouTube or SoundCloud track should be sounding on this
+  device (not paused, not muted) and isn't four seconds on, the radio
+  shows itself over the page with its player open and "Tap ▶ in the
+  player below to hear it on this device" (`html.dg-radio-needs-tap`).
+  A-Cell's speaker button pulses meanwhile. Once the player plays, the
+  radio hides again. A tap on the speaker asks the same player to play
+  inside the tap (a rebuilt one would lose the tap). YouTube's
+  `onStateChange` and SoundCloud's PLAY / PAUSE tell whether it's
+  sounding.
+- **The same again on A-Cell's own page.** A-Cell opened on its own (not
+  inside the Hub) has its own copy of the radio, and its phone CSS hid that
+  with `display:none` too (`body.acm:not(.acm-radio) #dg-radio`). Now
+  visibility as well, and a track waiting for a tap shows it above the tab
+  bar.
+Couldn't be heard here: the test machine can't reach SoundCloud or
+YouTube, and has no iPhone. `test_table_radio_embed_needs_tap` checks the
+rule and the tap flow with a YouTube player that refuses to play until
+tapped. To confirm at the table. `sw.js` `CACHE_NAME` v362.
+
