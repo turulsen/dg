@@ -1653,11 +1653,16 @@
       // 2026-12-07: the shell's Dice Roller and radio still showed over the
       // phone's Agents screen; its own ducking API too, belt and braces.
       if (typeof window.parent.dgShellSetWidgetsHidden === 'function') window.parent.dgShellSetWidgetsHidden(on);
-      if (on && !pd.getElementById('acm-host-css')) {
-        var s = pd.createElement('style');
-        s.id = 'acm-host-css';
-        s.textContent = 'body.acm-host #dr-panel, body.acm-host #dg-radio{display:none!important}';
-        pd.head.appendChild(s);
+      // Written every time: the shell outlives A-Cell's reloads, and an
+      // older A-Cell's rule (display:none) would otherwise stay in it.
+      if (on) {
+        var s = pd.getElementById('acm-host-css');
+        if (!s) { s = pd.createElement('style'); s.id = 'acm-host-css'; pd.head.appendChild(s); }
+        // visibility, not display:none (2026-12-07): a hidden radio still
+        // plays YouTube and SoundCloud on this device -- display:none
+        // stopped their players, so A-Cell's speaker had only uploaded
+        // tracks. A track waiting for a tap shows it (dg-radio-needs-tap).
+        s.textContent = 'body.acm-host #dr-panel, html:not(.dg-radio-needs-tap) body.acm-host #dg-radio{visibility:hidden!important;pointer-events:none!important}';
       }
     } catch (e) { /* not ours */ }
   }

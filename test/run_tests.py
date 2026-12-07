@@ -6118,6 +6118,63 @@ def test_acell_tape_steps_once(p):
     record("acell-tapes", "no JS errors (tape steps)", not errs, str(errs))
     page.close()
 
+def test_table_radio_embed_needs_tap(p):
+    """2026-12-07, the Handler's iPhone, A-Cell's speaker on, the Lover in
+    the Ice tape: uploaded tracks played, YouTube and SoundCloud were
+    silent. Two causes: A-Cell's phone layout hid the Hub's radio with
+    display:none, which stops embedded players (the shell's own ducking
+    uses visibility for that reason); and an iPhone won't start an
+    embedded player without a tap inside it, with nothing to say so. Now
+    A-Cell hides it with visibility, and a YouTube/SoundCloud track that
+    should sound and doesn't shows the radio, its player open, until it
+    plays."""
+    page = p.new_page()
+    page.set_default_timeout(8000)
+    errs = collect_errors(page)
+    page.route("**/fonts.googleapis.com/**", lambda r: r.abort())
+    page.route("**/fonts.gstatic.com/**", lambda r: r.abort())
+    page.add_init_script("try { sessionStorage.setItem('dg_boot_seen', '1'); localStorage.setItem('dg_radio_channel', '1'); localStorage.setItem('dg_radio_muted', '0'); localStorage.setItem('dg_cover_identity', 'Gergo'); } catch (e) {}")
+    # A YouTube player that won't play until "tapped" (window.__ytAllow), as on an iPhone.
+    fake_yt = """
+      window.YT = { Player: function (elId, opts) {
+        var el = document.getElementById(elId);
+        if (el) el.innerHTML = '<iframe data-yt-fake="1"></iframe>';
+        this._opts = opts; this._state = -1; var self = this; window.__yt = this;
+        setTimeout(function () { if (opts.events && opts.events.onReady) opts.events.onReady({ target: self }); }, 0);
+      } };
+      var P = window.YT.Player.prototype;
+      P.setVolume = function () {}; P.mute = function () {}; P.unMute = function () {}; P.destroy = function () {};
+      P.getPlayerState = function () { return this._state; };
+      P.playVideo = function () { if (!window.__ytAllow) return; this._state = 1; var ev = this._opts.events; if (ev && ev.onStateChange) ev.onStateChange({ data: 1 }); };
+      if (typeof window.onYouTubeIframeAPIReady === 'function') window.onYouTubeIframeAPIReady();
+    """
+    page.route("**/www.youtube.com/iframe_api", lambda r: r.fulfill(status=200, content_type="application/javascript", body=fake_yt))
+    install_radio_firestore_stub(page)
+    page.goto(f"{BASE}/hub.html", wait_until="domcontentloaded", timeout=15000)
+    # A-Cell's phone layout, as it hides the shell's widgets (its own rule, read from the file).
+    src = open(os.path.join(HERE, "..", "assets", "acell-mobile.js"), encoding="utf-8").read()
+    rule = re.search(r"s\.textContent = '(body\.acm-host [^']+)'", src).group(1)
+    record("radio", "A-Cell hides the Hub's radio with visibility, never display:none (that stops YouTube and SoundCloud)", "display:none" not in rule and "visibility:hidden" in rule, rule)
+    page.evaluate("(r) => { window.dgShellSetWidgetsHidden(true); document.body.classList.add('acm-host'); const s = document.createElement('style'); s.textContent = r; document.head.appendChild(s); }", rule)
+    push_radio_now_playing(page, "1", {"channel": "1", "track_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "track_title": "Lover in the Ice", "started_at": 1700000000000})
+    _pump_until(page, lambda: page.evaluate("() => !!window.__yt"), timeout_ms=6000)
+    vis = page.evaluate("() => getComputedStyle(document.getElementById('dg-radio')).visibility")
+    record("radio", "…hidden while it plays (the player still rendered)", vis == "hidden" and page.evaluate("() => getComputedStyle(document.getElementById('dg-radio')).display") != "none", vis)
+    _pump_until(page, lambda: page.evaluate("() => document.documentElement.classList.contains('dg-radio-needs-tap')"), timeout_ms=7000)
+    page.wait_for_timeout(400)  # the player area opens with a .15s transition
+    st = page.evaluate("() => ({ cls: document.documentElement.classList.contains('dg-radio-needs-tap'), vis: getComputedStyle(document.getElementById('dg-radio')).visibility, note: getComputedStyle(document.getElementById('dg-radio-tapnote')).display, h: document.getElementById('dg-radio-embed-wrap').getBoundingClientRect().height, rs: window.dgRadio.state().resumeNeeded })")
+    record("radio", "a YouTube track that should sound and doesn't: the radio shows over the page, its player open, saying to tap ▶", st["cls"] and st["vis"] == "visible" and st["note"] == "block" and st["h"] >= 200, str(st))
+    record("radio", "…and says so to A-Cell (the speaker button waits for a tap)", st["rs"] is True, str(st))
+    page.evaluate("() => { window.__ytAllow = true; window.dgRadio.resume(); }")
+    page.wait_for_timeout(200)
+    after = page.evaluate("() => ({ cls: document.documentElement.classList.contains('dg-radio-needs-tap'), vis: getComputedStyle(document.getElementById('dg-radio')).visibility, same: !!window.__yt && window.__yt._state === 1 })")
+    record("radio", "once it plays, the radio hides again; the tap played the same player (not a rebuilt one)", not after["cls"] and after["vis"] == "hidden" and after["same"], str(after))
+    page.evaluate("() => window.dgRadio.setMuted(true)")
+    page.wait_for_timeout(100)
+    record("radio", "muted on this device: never asks for a tap", not page.evaluate("() => document.documentElement.classList.contains('dg-radio-needs-tap')"), "")
+    record("radio", "no JS errors (embed tap)", not errs, str(errs))
+    page.close()
+
 def test_table_radio_loop_mid_track(p):
     """Issue #104 (2026-11-16): Loop switched on while a tape's track was
     playing did nothing at the table -- the player only reacted to a new
@@ -16887,6 +16944,7 @@ def main():
         safe(test_acell_mobile_mat, browser, area="acell-mobile")
         safe(test_notebook_mat_phone, browser, area="notebook-mat")
         safe(test_notebook_mat, browser, area="notebook-mat")
+        safe(test_table_radio_embed_needs_tap, browser, area="radio")
         safe(test_table_radio_loop_mid_track, browser, area="radio")
         safe(test_acell_in_shell, browser, area="acell-shell-hub")
         safe(test_player_pages_never_get_the_handler_feed, browser, area="dice")
