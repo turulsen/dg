@@ -6174,6 +6174,16 @@ def test_table_radio_embed_needs_tap(p):
     record("radio", "muted on this device: never asks for a tap", not page.evaluate("() => document.documentElement.classList.contains('dg-radio-needs-tap')"), "")
     record("radio", "no JS errors (embed tap)", not errs, str(errs))
     page.close()
+    # A-Cell opened on its own on a phone: its own radio, hidden by its own CSS.
+    page, errs = open_phone(p)
+    page.wait_for_selector("#dg-radio", state="attached", timeout=6000)
+    hid = page.evaluate("() => { const r = getComputedStyle(document.getElementById('dg-radio')); return [r.display, r.visibility]; }")
+    record("radio", "A-Cell on its own on a phone hides its radio with visibility, not display:none", hid[0] != "none" and hid[1] == "hidden", str(hid))
+    page.evaluate("() => document.documentElement.classList.add('dg-radio-needs-tap')")
+    shown = page.evaluate("() => { const e = document.getElementById('dg-radio'), r = e.getBoundingClientRect(); return [getComputedStyle(e).visibility, Math.round(r.bottom) <= innerHeight - 60]; }")
+    record("radio", "…and shows it, above the tab bar, when a track waits for a tap", shown[0] == "visible" and shown[1], str(shown))
+    record("radio", "no JS errors (A-Cell on its own)", not errs, str(errs))
+    page.close()
 
 def test_table_radio_loop_mid_track(p):
     """Issue #104 (2026-11-16): Loop switched on while a tape's track was

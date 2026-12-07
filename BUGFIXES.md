@@ -8080,6 +8080,11 @@ treated:
   inside the tap (a rebuilt one would lose the tap). YouTube's
   `onStateChange` and SoundCloud's PLAY / PAUSE tell whether it's
   sounding.
+- **The same again on A-Cell's own page.** A-Cell opened on its own (not
+  inside the Hub) has its own copy of the radio, and its phone CSS hid that
+  with `display:none` too (`body.acm:not(.acm-radio) #dg-radio`). Now
+  visibility as well, and a track waiting for a tap shows it above the tab
+  bar.
 Couldn't be heard here: the test machine can't reach SoundCloud or
 YouTube, and has no iPhone. `test_table_radio_embed_needs_tap` checks the
 rule and the tap flow with a YouTube player that refuses to play until
