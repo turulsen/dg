@@ -2215,7 +2215,7 @@ def test_acell_play(p):
     record("acell", "Play lists every Agent on file, not just this browser's own roster",
            names == ["Owen Castillo", "Priya Anand", "Marcus Reyes"], str(names))
 
-    page.click("#acell-tab-strip .tw[data-tab=play]")  # v3.12.0: A-Cell opens on Session prep
+    acell_open(page, "play")  # v3.12.0: A-Cell opens on Session prep
     page.click("#play-agent-list .play-agent-btn:first-child")
     page.wait_for_timeout(300)
     record("acell", "selecting an Agent shows their name in the simplified view",
@@ -2398,14 +2398,14 @@ def test_acell_sheet_loads_once_when_opened(p):
     # Two readers, once each: Evidence's folders and the tapes (dgTapes.load).
     record("acell", "Evidence's folder lists load once per A-Cell visit, not again after the silent Handler sign-in",
            fs_queries(page, "operations") == 2, fs_queries(page, "operations"))
-    page.click('.tw[data-tab="sheet"]')
+    acell_open(page, "sheet")
     wait_for_condition(lambda: "Owen Castillo" in page.inner_text("#sheet-wrap"), timeout_ms=6000)
     row = page.inner_text("#sheet-wrap")
     record("acell", "opening the Sheet tab loads it exactly once",
            fs_queries(page, "deleted_agents") == 1, fs_queries(page, "deleted_agents"))
     record("acell", "the Sheet's Cell and Handler columns read Firestore Cells (made on the Cells tab)",
            "Firestore Table" in row and "Sam" in row, row[:200])
-    page.click('.tw[data-tab="play"]'); page.click('.tw[data-tab="sheet"]'); page.wait_for_timeout(500)
+    acell_open(page, "play"); acell_open(page, "sheet"); page.wait_for_timeout(500)
     record("acell", "re-opening an already-loaded Sheet tab doesn't re-fetch it (Refresh does)",
            fs_queries(page, "deleted_agents") == 1, fs_queries(page, "deleted_agents"))
     page.click("#sheet-refresh-btn")
@@ -2438,7 +2438,7 @@ def test_acell_evidence_folders_read_firestore(p):
 
     page.goto(f"{BASE}/a-cell.html", wait_until="domcontentloaded", timeout=15000)
     wait_for_condition(lambda: page.evaluate("() => window.__dgFirestoreAuthUser && window.__dgFirestoreAuthUser.uid") == "handler", timeout_ms=6000)
-    page.click('.tw[data-tab="evidence"]')
+    acell_open(page, "evidence")
     wait_for_condition(lambda: "Firestore Table" in page.inner_text("#evidence-cell-filter"))
     record("acell", "Evidence's Cell picker lists a Cell that exists only in Firestore (made on the Cells tab)",
            "Firestore Table" in page.inner_text("#evidence-cell-filter"), page.inner_text("#evidence-cell-filter"))
@@ -2595,7 +2595,7 @@ def test_acell_handler_session_race(p):
     # listeners Play uses -- the push above already reached this tab's
     # own listeners too (registered at page load, not gated on the tab
     # being clicked), well before this click.
-    page.click('.tw[data-tab="cells"]')
+    acell_open(page, "cells")
     cells_text = wait_for_condition(lambda: page.inner_text("#cells-groups")
                                      if "Cell Alpha" in page.inner_text("#cells-groups") else None)
     record("acell", "Cells shows the roster immediately too, no Handler session involved in the read",
@@ -2618,7 +2618,7 @@ def test_acell_handler_session_race(p):
     # Evidence itself reads from its own live Firestore listener too,
     # gated on isHandler() server-side for the id_token it now sends
     # (see jsonpGet()'s own comment), not any session staleness here.
-    page.click('.tw[data-tab="evidence"]')
+    acell_open(page, "evidence")
     wait_for_condition(lambda: notes_firestore_listener_count(page) >= 1, timeout_ms=8000)
     push_firestore_snapshot(page, "evidence", [], [dict(e, id=e["evidence_id"]) for e in evidence_fixture])
     evidence_text = wait_for_condition(lambda: page.inner_text("#evidence-list")
@@ -2754,7 +2754,7 @@ def test_acell_cells(p):
                              [{"id": c["agent_code"], "character_json": json.dumps({"bio": {"name": c["name"]}})} for c in fake_characters])
     sync_cells()
     # Cells lives behind its own folder tab now (Play is active by default).
-    page.click('.tw[data-tab="cells"]')
+    acell_open(page, "cells")
     page.wait_for_timeout(300)
 
     record("acell", "Cells starts empty with a prompt to create one",
@@ -2954,7 +2954,7 @@ def test_acell_evidence(p):
 
     page.goto(f"{BASE}/a-cell.html", wait_until="domcontentloaded", timeout=15000)
     page.wait_for_timeout(500)
-    page.click('.tw[data-tab="evidence"]')
+    acell_open(page, "evidence")
     page.wait_for_timeout(500)
 
     record("acell", "Evidence starts empty with a prompt to file one",
@@ -3813,7 +3813,7 @@ def test_acell_evidence_pdf(p):
 
     page.goto(f"{BASE}/a-cell.html", wait_until="domcontentloaded", timeout=15000)
     page.wait_for_timeout(400)
-    page.click('.tw[data-tab="evidence"]')
+    acell_open(page, "evidence")
     page.wait_for_timeout(300)
     page.click("#evidence-create-btn")
     page.wait_for_timeout(300)
@@ -3918,7 +3918,7 @@ def test_acell_evidence_create_verify_retries(p):
 
     page.goto(f"{BASE}/a-cell.html", wait_until="domcontentloaded", timeout=15000)
     page.wait_for_timeout(400)
-    page.click('.tw[data-tab="evidence"]')
+    acell_open(page, "evidence")
     page.wait_for_timeout(300)
     wait_for_condition(lambda: notes_firestore_listener_count(page) >= 1, timeout_ms=8000)
     page.click("#evidence-create-btn")
@@ -4185,8 +4185,9 @@ def test_acell_shell(p):
     the picker."""
     page, errs = open_acell_shell(p)
     tabs = page.eval_on_selector_all("#acell-tab-strip .tw", "els => els.map(e => e.dataset.tab)")
-    record("acell-shell", "the index: Session prep, Players, Evidence, Music, Notes, Sheet, Cells, ID Creator (no Desk tab)",
-           tabs == ["session", "play", "evidence", "music", "notes", "sheet", "cells", "ids"], str(tabs))
+    # v3.35.0: five tabs; Sheet, ID card and Tapes are parts of Agents, Evidence and Library.
+    record("acell-shell", "the index: Session, Agents, Evidence, Library, Cells & ops (no Desk tab)",
+           tabs == ["session", "play", "evidence", "notes", "cells"], str(tabs))
     record("acell-shell", "A-Cell opens in PREP on Session prep",
            page.evaluate("() => document.body.dataset.acMode") == "prep" and page.is_visible("#panel-session") and page.is_visible("#ac-modes [data-mode=prep].on"), "")
     wait_for_condition(lambda: "Session 4" in page.inner_text("#ac-session-pill"), timeout_ms=5000)
@@ -4305,7 +4306,7 @@ def test_acell_library(p):
     (tracks, loops, effect cartridges: add to the session's tape, fire on
     the table); the Notes tab's vault browser with a new note."""
     page, errs = open_acell_shell(p)
-    page.click("#acell-tab-strip .tw[data-tab=evidence]")
+    acell_open(page, "evidence")
     acell_feed_evidence(page)
     wait_for_condition(lambda: "Not released · 2" in page.inner_text("#ac-ev-chips"), timeout_ms=5000)
     chips = page.inner_text("#ac-ev-chips")
@@ -4322,7 +4323,7 @@ def test_acell_library(p):
     wait_for_condition(lambda: "ev_ledger" in (_sess(page).get("evidence") or []), timeout_ms=4000)
     record("acell-library", "+ Add to session adds the evidence to the session", "ev_ledger" in (_sess(page).get("evidence") or []), str(_sess(page).get("evidence")))
 
-    page.click("#acell-tab-strip .tw[data-tab=music]")
+    acell_open(page, "music")
     push_collection(page, "tracks") if page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'tracks')") else None
     wait_for_condition(lambda: page.locator("#ac-shelf .ac-spn[data-kind=track]").count() == 2, timeout_ms=5000)
     record("acell-library", "the shelf: tracks (their time on the spine), the seven loops, effects as cartridges",
@@ -4361,7 +4362,7 @@ def test_acell_library(p):
     record("acell-library", "⚡ Fire on the table fires the effect on the broadcast",
            any(any(s.get("id") == "impact-ghost" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), "")
 
-    page.click("#acell-tab-strip .tw[data-tab=notes]")
+    acell_open(page, "notes")
     wait_for_condition(lambda: page.locator("#ac-vault .vn-pi[data-vp]").count() == 1, timeout_ms=5000)
     record("acell-library", "the Notes tab lists the vault and opens the session's note (the vault's one top folder isn't repeated)",
            "Session 4" in page.inner_text("#ac-vault .ac-vlist") and "PALE LANTERN" not in page.inner_text("#ac-vault .ac-vlist").upper() and "Scene 4" in page.inner_text("#ac-vault .ac-vnote"), page.inner_text("#ac-vault")[:200])
@@ -5177,7 +5178,7 @@ def test_acell_look_terminal(p):
     page.close()
     page, errs = open_phone(p, storage={"dg_acell_look": "classic"})
     record("acell-look", "a phone kept on Classic opens Classic", not page.evaluate("() => document.body.classList.contains('ac-term')"), "")
-    page.click("#acm-tabs .acm-tab >> nth=3")
+    page.click("#acm-bar .acm-moreb")
     page.wait_for_selector(".acm-sheet [data-acm-go='@look']", timeout=3000)
     record("acell-look", "the phone's More lists Look: Classic", "Look: Classic" in page.inner_text(".acm-sheet [data-acm-go='@look']"), page.inner_text(".acm-sheet [data-acm-go='@look']"))
     page.click(".acm-sheet [data-acm-go='@look']")
@@ -5296,7 +5297,7 @@ def test_acell_handover(p):
     page, errs = open_acell_shell(p)
     page.evaluate("() => window.dgAcellTab('sheet')")
     if not page.locator("#sheet-wrap .sheet-hand-btn").count():
-        page.evaluate("() => { const t = document.querySelector('.tw[data-tab=\"sheet\"]'); if (t) t.click(); }")
+        acell_open(page, "sheet")
     try:
         page.wait_for_selector("#sheet-wrap .sheet-hand-btn", timeout=8000)
     except Exception:
@@ -5393,7 +5394,7 @@ def test_tape_editor_phone(p):
         push_collection(page, "tracks")
     wait_for_condition(lambda: page.evaluate("() => (window.dgAcellMusic && window.dgAcellMusic.tracks().length) || 0") >= 2, timeout_ms=4000)
     tape = lambda: fs_doc(page, "tapes/tape_dread") or {}
-    page.click("#acm-view [data-acm='w:tape:tape_dread']")
+    page.click(".acm-blk[data-blk=tape] [data-acm=tape-open][data-id=tape_dread] >> nth=0")
     page.wait_for_selector(".te:not([hidden]) .te-tr", timeout=5000)
     record("tape-editor", "the session's tape opens on its own screen with its tracks, loops and pads",
            page.locator(".te .te-tr").count() == 2 and "Drone" in page.inner_text(".te .te-body") and page.locator(".te [data-te=add]").count() == 1, page.inner_text(".te .te-body")[:200])
@@ -5632,10 +5633,10 @@ def test_acell_phone(p):
     record("acell-phone", "Prep fits the phone's width", wide, str(page.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")))
     boxes = page.eval_on_selector_all("#panel-session [data-pn]", "els => els.map(e => Math.round(e.getBoundingClientRect().left))")
     record("acell-phone", "Session prep's panels stack", len(set(boxes)) == 1, str(boxes))
-    record("acell-phone", "the tabs fold into one button for the tab you're on", page.is_visible("#ac-index-btn") and not page.is_visible("#acell-tab-strip") and "SESSION PREP" in page.inner_text("#ac-index-btn").upper(), "")
+    record("acell-phone", "the tabs fold into one button for the tab you're on", page.is_visible("#ac-index-btn") and not page.is_visible("#acell-tab-strip") and "SESSION" in page.inner_text("#ac-index-btn").upper(), "")
     page.click("#ac-index-btn")
-    page.click("#acell-tab-strip .tw[data-tab=music]")
-    record("acell-phone", "picking one opens it", page.is_visible("#ac-console .cc-deck") and "MUSIC" in page.inner_text("#ac-index-btn").upper(), "")
+    acell_open(page, "music")
+    record("acell-phone", "picking one opens it (the button names its tab, Library)", page.is_visible("#ac-console .cc-deck") and "LIBRARY" in page.inner_text("#ac-index-btn").upper(), "")
     page.click("#ac-modes [data-mode=play]")
     wait_for_condition(lambda: page.locator(".pd-ag").count() == 4, timeout_ms=5000)
     d = page.locator(".pd-o[data-o=dossiers]").bounding_box()
@@ -5648,6 +5649,16 @@ def test_acell_phone(p):
     record("acell-phone", "no JS errors on the phone", not errs, str(errs))
 
 EMOJI_RE = "[\\u2600-\\u27BF\\u2B00-\\u2BFF\\u23E9-\\u23FA\\u2190-\\u21FF\\u25A0-\\u25FF]|[\\uD83C-\\uDBFF][\\uDC00-\\uDFFF]"
+
+def acell_open(page, panel):
+    """v3.35.0: open one of A-Cell's panels as a person would -- its group's
+    tab (Session, Agents, Evidence, Library, Cells & ops), then its part on
+    the strip under it (Players · Sheet, Evidence · ID card, Notes & pages ·
+    Tapes)."""
+    g = page.evaluate("(id) => window.dgAcellGroupOf(id)", panel)
+    page.click('#acell-tab-strip .tw[data-group="%s"]' % g)
+    if page.evaluate("(id) => window.dgAcellTab() !== id", panel):
+        page.click('#ac-sub [data-sub="%s"]' % panel)
 
 def open_phone(p, docs=None, storage=None, mode="prep"):
     """A-Cell on a phone (390 × 844, touch): the Field kit layout."""
@@ -6073,7 +6084,7 @@ def test_acell_tape_steps_once(p):
     second device, a seek parked at the end) changes nothing."""
     import time as _t
     page, errs = open_acell_shell(p)
-    page.click("#acell-tab-strip .tw[data-tab=music]")
+    acell_open(page, "music")
     push_collection(page, "tracks")
     page.evaluate("() => window.dgTapes.insert('tape_dread')")
     wait_for_condition(lambda: any(l.get("isDoc") and l["path"].startswith("radio/") for l in page.evaluate("() => window.__dgFirestoreListeners || []")) or None, timeout_ms=5000)
@@ -6147,7 +6158,7 @@ def test_acell_tape_steps_by_clock(p):
     not while Loop is on."""
     import time as _t
     page, errs = open_acell_shell(p)
-    page.click("#acell-tab-strip .tw[data-tab=music]")
+    acell_open(page, "music")
     push_collection(page, "tracks")
     page.evaluate("() => window.dgTapes.insert('tape_dread')")
     wait_for_condition(lambda: any(l.get("isDoc") and l["path"].startswith("radio/") for l in page.evaluate("() => window.__dgFirestoreListeners || []")) or None, timeout_ms=5000)
@@ -6424,7 +6435,7 @@ def test_acell_desk_player(p):
     it, the music / loops / effects levels, stop a loop; links are added
     on the tape, not in the player."""
     page, errs = open_acell_shell(p)
-    page.click("#acell-tab-strip .tw[data-tab=music]")
+    acell_open(page, "music")
     push_collection(page, "tracks")
     page.wait_for_timeout(300)
     page.click("#ac-modes [data-mode=play]")
@@ -6451,7 +6462,7 @@ def test_acell_desk_player(p):
     wait_for_condition(lambda: not (fs_doc(page, "radio/2") or {}).get("ambient_layers"), timeout_ms=4000)
     record("acell-desk-player", "a loop stops from On air now", not (fs_doc(page, "radio/2") or {}).get("ambient_layers"), "")
     page.click("#ac-modes [data-mode=prep]")
-    page.click("#acell-tab-strip .tw[data-tab=music]")
+    acell_open(page, "music")
     page.wait_for_timeout(300)
     record("acell-desk-player", "leaving Play, the player is back on the Music tab", page.evaluate("() => !!document.querySelector('#panel-music #ac-console') && !document.getElementById('ac-console').classList.contains('cc-lent')"), "")
     record("acell-desk-player", "no JS errors (desk player)", not errs, str(errs))
@@ -6464,7 +6475,7 @@ def test_acell_vault_format(p):
     MD = "# Ruth\n\nThe **keeper's** sister, *never* seen. See [[Lighthouse]] and <u>this</u>.\n"
     page, errs = open_acell_shell(p)
     page.evaluate("(md) => Promise.all([dgVault.save('T/Ruth.md', md), dgVault.save('T/Lighthouse.md', '# Lighthouse\\n\\nBack to [[Ruth]].')])", MD)
-    page.click("#acell-tab-strip .tw[data-tab=notes]")
+    acell_open(page, "notes")
     page.evaluate("() => window.dgAcLibrary.openNote('T/Ruth.md')")
     page.wait_for_selector(".ac-vnote .vn-p b", timeout=4000)
     st = page.evaluate("() => [getComputedStyle(document.querySelector('.ac-vnote .vn-p b')).fontWeight, getComputedStyle(document.querySelector('.ac-vnote .vn-link')).color, !!document.querySelector('.ac-vnote .vn-p u')]")
@@ -6673,6 +6684,163 @@ def test_acell_mobile_layout(p):
     record("acell-layout", "no JS errors (layout)", not errs, str(errs))
     page.close()
 
+# 2026-12-07 (v3.35.0): the approved layout's function ledger -- every
+# function A-Cell had, and where it lives now (the mock-up's ledger; Waiting
+# on you dropped at the Handler's request). [id, name, steps, selector]:
+# steps run from the phone's Prep (js: evaluated, click: tapped; "play" first
+# means Play mode), then the selector must be on the page.
+FUNCTION_LEDGER = [
+    ["s-switch", "Switch session", ["js:dgAcm.go('session')"], ".acm-shead [data-acm=sessions]"],
+    ["s-new", "New session (blank, template, copy)", ["js:dgAcm.go('session')", "click:#acm-fab"], ".acm-pi[data-add=sess]"],
+    ["s-newop", "New operation, new phase", ["js:dgAcm.go('session')", "click:.acm-shead [data-acm=sessions]"], ".acm-sheet [data-acm=new-op]"],
+    ["s-edit", "Edit the session", ["js:dgAcm.go('session')", "click:.acm-shead [data-acm=session-actions]"], "[data-sa=rename]"],
+    ["s-delete", "Delete a session", ["js:dgAcm.go('session')", "click:.acm-shead [data-acm=session-actions]"], "[data-sa=del]"],
+    ["s-mode", "Prep · Play · Debrief", ["js:dgAcm.go('session')"], ".acm-view > .acm-modes [data-acm-mode=debrief]"],
+    ["s-play", "Play this session", ["js:dgAcm.go('session')"], ".acm-shead [data-acm=play-now]"],
+    ["s-cell", "The Cell by DEX", ["js:dgAcm.go('session')"], ".acm-blk[data-blk=cell] .acm-face"],
+    ["s-decks", "In the decks now", ["js:dgAcm.go('session')"], ".acm-blk[data-blk=tape]"],
+    ["s-next", "Next session", ["js:dgAcm.go('customise')"], ".acm-wid[data-k=next]"],
+    ["s-rolls", "Live rolls", ["js:dgAcm.go('customise')"], ".acm-wid[data-k=rolls]"],
+    ["s-custom", "Customise the Session screen", ["js:dgAcm.go('session')", "click:#acm-bar .acm-moreb"], ".acm-more [data-acm-go=customise]"],
+    ["n-list", "The session's notes, in Play order", ["js:dgAcm.go('session')"], ".acm-blk[data-blk=snotes] .acm-snote"],
+    ["n-order", "Reorder the notes", ["js:dgAcm.go('session')"], ".acm-blk[data-blk=snotes] [data-acm=note-up]"],
+    ["n-rm", "Take a note off the session", ["js:dgAcm.go('session')"], ".acm-blk[data-blk=snotes] [data-acm=note-rm]"],
+    ["n-vault", "Add a vault note", ["js:dgAcm.go('session')", "click:[data-acm=note-add]"], ".acm-sheet [data-nt] [data-k=vault]"],
+    ["n-gdoc", "Add a Google Doc", ["js:dgAcm.go('session')", "click:[data-acm=note-add]"], ".acm-sheet [data-nt] [data-k=gdoc]"],
+    ["n-html", "Upload an HTML page", ["js:dgAcm.go('session')", "click:[data-acm=note-add]"], ".acm-sheet [data-nt] [data-k=html]"],
+    ["n-new", "New session note", ["js:dgAcm.go('session')", "click:[data-acm=note-add]"], ".acm-sheet [data-acm=new-note]"],
+    ["p-new", "New NPC", ["js:dgAcm.go('session')"], ".acm-blk[data-blk=npcs] [data-acm=new-npc]"],
+    ["p-fold", "NPCs from the operation's folder", ["js:dgAcm.go('session')"], ".acm-blk[data-blk=npcs] [data-acm=add-npc]"],
+    ["p-hand", "Hand an NPC to a player", ["play", "js:dgAcm.go('initiative')", "click:[data-acm=npc-open][data-i='0']"], ".acm-sheet [data-sx=agent]"],
+    ["e-all", "Every piece of evidence", ["js:dgAcm.go('evidence')"], "#panel-evidence .evidence-card"],
+    ["e-filt", "Filter the evidence", ["js:dgAcm.go('evidence')"], "#acm-evbar [data-ev=filter]"],
+    ["e-sess", "This session's evidence", ["js:dgAcm.go('session')"], ".acm-blk[data-blk=sevidence] [data-acm=ev-all]"],
+    ["e-new", "New evidence: photo, file, text", ["js:dgAcm.go('evidence')", "click:#acm-evbar [data-ev=new]"], ".acm-evnew [data-evn=photo]"],
+    ["e-id", "Make an NPC's ID card", ["js:dgAcm.go('evidence')", "click:#acm-evbar [data-ev=new]"], ".acm-evnew [data-evn=idcard]"],
+    ["e-stock", "Upload the evidence-pack stock", ["js:dgAcm.go('ids')"], "#idc-root [data-a=upload]"],
+    ["e-print", "Print an ID card, random look", ["js:dgAcm.go('ids')"], "#idc-root [data-a=print]"],
+    ["e-edit", "Edit evidence", ["js:dgAcm.go('evidence')"], ".evidence-card [data-edit-evidence]"],
+    ["e-dup", "Duplicate evidence", ["js:dgAcm.go('evidence')"], ".evidence-card [data-dup-evidence]"],
+    ["e-share", "Share evidence", ["js:dgAcm.go('evidence')"], ".evidence-card [data-share-evidence]"],
+    ["e-del", "Delete evidence", ["js:dgAcm.go('evidence')"], ".evidence-card [data-delete-evidence]"],
+    ["e-rel", "Release to the players", ["js:dgAcm.go('evidence')"], ".evidence-card [data-toggle-released]"],
+    ["e-add", "Add to / take off the session", ["js:dgAcm.go('evidence')"], ".evidence-card .ac-ev-add"],
+    ["e-view", "List or gallery", ["js:dgAcm.go('evidence')", "click:#acm-evbar [data-ev=filter]"], ".acm-sheet [data-v=gallery]"],
+    ["a-list", "Agents by DEX", ["js:dgAcm.go('agents')"], ".acm-dos"],
+    ["a-cell", "Filter by Cell", ["js:dgAcm.go('agents')"], "[data-acm=agents-cell]"],
+    ["a-find", "Search Agents", ["js:dgAcm.go('agents')"], "#acm-bar [data-acm=agents-find]"],
+    ["a-file", "File, Sheet, Bonds, History", ["js:dgAcm.go('agents')"], ".acm-dos [data-tab=history]"],
+    ["a-sees", "As the player sees it", ["js:dgAcm.go('agents')", "click:.acm-dos [data-acm=agent-menu] >> nth=0"], ".acm-agmenu [data-am=sees]"],
+    ["a-pfile", "Player file", ["js:dgAcm.go('agents')", "click:.acm-dos [data-acm=agent-menu] >> nth=0"], ".acm-agmenu [data-am=pfile]"],
+    ["a-hand", "Hand over to another player", ["js:dgAcm.go('agents')", "click:.acm-dos [data-acm=agent-menu] >> nth=0"], ".acm-agmenu [data-am=hand]"],
+    ["a-del", "Delete an Agent", ["js:dgAcm.go('agents')", "click:.acm-dos [data-acm=agent-menu] >> nth=0"], ".acm-agmenu [data-am=del]"],
+    ["a-pname", "Edit the player's name", ["js:dgAcm.go('agents')", "click:.acm-dos [data-acm=agent-menu] >> nth=0"], ".acm-agmenu [data-am=pname]"],
+    ["a-note", "Agent notes", ["js:dgAcm.go('agents')", "click:.acm-dos [data-acm=agent-menu] >> nth=0"], ".acm-agmenu [data-am=note]"],
+    ["a-cover", "Cover name, appearance (Agent File → Edit)", ["js:dgAcm.go('agent', {code: 'MARA-KS01', tab: 'file'})"], "[data-acm=edit-sheet]"],
+    ["a-table", "Table of everyone: columns, filter", ["js:dgAcm.go('sheet')"], ".sheet-viewbar [data-sv=table]"],
+    ["a-bulk", "Select and delete several", ["js:dgAcm.go('sheet')"], ".sheet-viewbar [data-sa=select]"],
+    ["a-undo", "Recently deleted", ["js:dgAcm.go('sheet')"], "#admin-deleted-list"],
+    ["a-on", "Who is online", ["js:dgAcm.go('sheet')"], ".sheet-online"],
+    ["c-new", "Create a Cell", ["js:dgAcm.go('session')", "click:#acm-bar .acm-moreb", "click:.acm-more [data-acm-go=cells]"], "#cells-create-btn"],
+    ["c-mem", "Members in, out", ["js:dgAcm.go('cells')"], "[data-add-select]"],
+    ["c-ch", "A Cell's channels", ["js:dgAcm.go('cells')"], ".cell-ch"],
+    ["c-ops", "Operations: add, rename, folder, delete", ["js:dgAcm.go('cells')"], "[data-op-rename]"],
+    ["c-fr", "Hand a Friendly to a player", ["js:dgAcm.go('cells')"], "[data-hand-friendly]"],
+    ["c-del", "Delete a Cell", ["js:dgAcm.go('cells')"], "[data-delete-cell]"],
+    ["l-vault", "The vault: folders, recent, pinned, tags", ["click:#acm-tabs [data-acm-go=library]", "click:[data-acm-seg=vault]"], "[data-acm=vseg]"],
+    ["l-find", "Search the vault", ["js:dgAcm.go('vault')"], "[data-acm='go:vsearch']"],
+    ["l-new", "New note", ["js:dgAcm.go('vault')"], "[data-acm=vnew]"],
+    ["l-sync", "Vault sync and held notes", ["js:dgAcm.go('vault')"], "#acm-bar [data-acm=vsync]"],
+    ["l-read", "Read and edit a note", ["js:dgAcmNotes.open('Pale Lantern/Session 4.md')"], "#acm-view .vn-body"],
+    ["l-tapes", "Tapes for the operation and the Cell", ["js:dgAcm.go('library')", "click:[data-acm-seg=music]"], "#panel-music .ac-tapes"],
+    ["l-edit", "The tape editor", ["js:dgAcm.go('session')", "click:.acm-blk[data-blk=tape] [data-acm=tape-open] >> nth=0"], ".te"],
+    ["l-ntape", "New tape", ["js:dgAcm.go('music')"], "#panel-music [data-mu=new]"],
+    ["l-up", "Upload tracks, loops, effects", ["js:dgAcm.go('music')"], "#tracklib-upload-btn"],
+    ["l-pages", "Uploaded HTML pages", ["js:dgAcm.go('library')", "click:[data-acm-seg=htmlpages]"], "#sn-list"],
+    ["l-radio", "Tune in on this device", ["js:dgAcm.go('session')", "click:#acm-bar .acm-moreb"], ".acm-more [data-acm-go='@radio']"],
+    ["y-pads", "The console and effect pads", ["play", "js:dgAcm.go('pads')"], "#acm-tabs [data-acm-go=pads].on"],
+    ["y-init", "Initiative", ["play", "js:dgAcm.go('initiative')"], "#acm-tabs [data-acm-go=initiative].on"],
+    ["y-mat", "The combat mat", ["play"], "#acm-tabs [data-acm-go=mat]"],
+    ["y-ev", "Evidence in play", ["play"], "#acm-tabs [data-acm-go=evidence]"],
+    ["y-nb", "Session notes in play", ["play", "click:#acm-fab"], ".acm-pi[data-add=notes]"],
+    ["y-dice", "Dice, live rolls", ["play", "click:#acm-fab"], ".acm-pi[data-add=dice]"],
+    ["y-q", "Quick notes", ["play", "click:#acm-fab"], ".acm-pi[data-add=qnote]"],
+    ["y-ag", "An Agent's sheet, read only", ["play", "click:#acm-fab"], ".acm-pi[data-add=agent]"],
+    ["y-end", "End the game, to Debrief", ["play", "click:#acm-fab"], ".acm-pi[data-add=end]"],
+    ["d-write", "Write the debrief note", ["js:dgAcm.setMode('debrief')"], "#panel-debrief [data-db=start]"],
+    ["m-look", "Look", ["js:dgAcm.go('session')", "click:#acm-bar .acm-moreb"], ".acm-more [data-acm-go='@look']"],
+    ["m-desk", "Computer layout on a phone", ["js:dgAcm.go('session')", "click:#acm-bar .acm-moreb"], ".acm-more [data-acm-go='@desk']"],
+    ["m-out", "Back to Clearance", ["js:dgAcm.go('session')", "click:#acm-bar .acm-moreb"], ".acm-more [data-acm-go='@out']"],
+]
+
+def test_acell_computer_layout(p):
+    """2026-12-07 (v3.35.0): the computer's five tabs from the approved
+    layout -- Session, Agents, Evidence, Library, Cells & ops -- in place of
+    eight. A tab with parts has a strip under it; each tab comes back to the
+    part last used; every panel is still there."""
+    page, errs = open_acell_shell(p)
+    page.wait_for_timeout(500)
+    tabs = page.eval_on_selector_all("#acell-tab-strip .tw", "els => els.map(e => e.textContent.replace(/[^A-Za-z& ]/g, '').trim())")
+    record("acell-pc", "five tabs: Session · Agents · Evidence · Library · Cells & ops", tabs == ["Session", "Agents", "Evidence", "Library", "Cells & ops"], str(tabs))
+    record("acell-pc", "Session has no strip", page.is_hidden("#ac-sub"), "")
+    parts = {}
+    for g, want in [("agents", ["play", "sheet"]), ("evidence", ["evidence", "ids"]), ("library", ["notes", "music"])]:
+        page.click('#acell-tab-strip .tw[data-group="%s"]' % g)
+        parts[g] = page.eval_on_selector_all("#ac-sub [data-sub]", "els => els.map(e => e.getAttribute('data-sub'))")
+        record("acell-pc", g + "'s parts: " + " · ".join(want), parts[g] == want and page.evaluate("() => dgAcellTab()") == want[0], str(parts[g]))
+    page.click("#ac-sub [data-sub=music]")
+    record("acell-pc", "a part shows its panel, the tab stays lit", page.evaluate("() => dgAcellTab()") == "music" and "active" in page.get_attribute('#acell-tab-strip .tw[data-group="library"]', "class"), "")
+    page.click('#acell-tab-strip .tw[data-group="session"]')
+    page.click('#acell-tab-strip .tw[data-group="library"]')
+    record("acell-pc", "…and the tab comes back to the part last used", page.evaluate("() => dgAcellTab()") == "music", page.evaluate("() => dgAcellTab()"))
+    page.evaluate("() => dgAcellTab('ids')")
+    record("acell-pc", "a panel opened from elsewhere lights its group (ID card → Evidence)", "active" in page.get_attribute('#acell-tab-strip .tw[data-group="evidence"]', "class") and "on" in (page.get_attribute("#ac-sub [data-sub=ids]", "class") or ""), "")
+    record("acell-pc", "no JS errors (computer layout)", not errs, str(errs))
+    page.close()
+    page, errs = open_phone(p)
+    page.evaluate("() => dgAcm.go('sheet')")
+    page.wait_for_timeout(300)
+    record("acell-pc", "on the phone the computer's strip stays hidden (the phone has its own)", page.is_hidden("#ac-sub") and page.locator(".acm-subseg").count() == 1, "")
+    page.close()
+
+def test_acell_function_ledger(p):
+    """2026-12-07 (v3.35.0), the Handler: "I don't want functionalities to
+    get lost." The approved layout's function ledger, walked on the phone:
+    each function's new home is reached the way the mock-up says, and its
+    control is there. One check per function."""
+    docs = acell_cell_fixture()
+    docs["cells/cell_osiris"] = dict(docs["cells/cell_osiris"], member_codes=docs["cells/cell_osiris"]["member_codes"] + ["FR-AH"])
+    page, errs = open_phone(p, docs=docs)
+    page.evaluate("() => dgSessions.setCurrent('sess_4')")
+    push_collection(page, "evidence")
+    page.evaluate("() => dgSessions.setNotes('sess_4', [{kind: 'vault', path: 'Pale Lantern/Session 4.md'}, {kind: 'gdoc', url: 'https://docs.google.com/document/d/abc/edit', title: 'Harbour timeline'}])")
+    page.evaluate("() => dgVault.save('Pale Lantern/NPCs/Harbourmaster Quint.md', '---\\ntype: npc\\ndex: 12\\n---\\n# Harbourmaster Quint\\n')")
+    page.wait_for_timeout(400)
+    record("acell-ledger", "the ledger lists 81 functions (82, less Waiting on you)", len(FUNCTION_LEDGER) == 81 and len({r[0] for r in FUNCTION_LEDGER}) == 81, str(len(FUNCTION_LEDGER)))
+    for fid, name, steps, sel in FUNCTION_LEDGER:
+        page.evaluate("() => { dgAcm.closeSheets(); if (window.dgTapeEditor && dgTapeEditor.isOpen()) dgTapeEditor.close(); }")
+        want = "play" if steps and steps[0] == "play" else "prep"
+        if page.evaluate("() => dgAcm.mode()") != want:
+            page.evaluate("(m) => dgAcm.setMode(m)", want)
+            page.wait_for_timeout(250)
+        err = ""
+        try:
+            for st in steps:
+                if st == "play":
+                    continue
+                kind, arg = st.split(":", 1)
+                if kind == "js":
+                    page.evaluate("() => { " + arg + "; }")
+                else:
+                    page.click(arg, timeout=4000)
+                page.wait_for_timeout(150)
+            page.wait_for_selector(sel, state="attached", timeout=4000)
+        except Exception as e:  # noqa: BLE001 -- the failure is the finding
+            err = str(e).split("\n")[0][:160]
+        record("acell-ledger", fid + " · " + name, not err, err)
+    record("acell-ledger", "no JS errors (ledger)", not errs, str(errs))
+    page.close()
+
 def test_acell_mobile_typing_kept(p):
     """2026-10-31, iPhone: writing a session note, the keyboard closed every
     few letters. Each pause saved the note and the vault's change redrew
@@ -6713,7 +6881,7 @@ def test_acell_vault_new_link(p):
     page, errs = open_acell_shell(p)
     wait_for_condition(lambda: page.evaluate("() => (window.dgTapes && dgTapes.operations().length) > 0"), timeout_ms=5000)
     page.evaluate("() => dgVault.save('Pale Lantern/Sessions/Night 2.md', '# Night 2\\n\\nAsk [[Harbourmaster Quint]] and see [[Lore/Old lamps]]; [[Session 4]] exists.\\n')")
-    page.click("#acell-tab-strip .tw[data-tab=notes]")
+    acell_open(page, "notes")
     page.evaluate("() => window.dgAcLibrary.openNote('Pale Lantern/Sessions/Night 2.md')")
     page.wait_for_selector(".ac-vnote .vn-link", timeout=4000)
     cls = page.eval_on_selector_all(".ac-vnote .vn-link", "e => e.map(x => x.textContent + ':' + x.classList.contains('vn-link-new'))")
@@ -6750,7 +6918,7 @@ def test_acell_vault_anchor_links(p):
     wait_for_condition(lambda: page.evaluate("() => (window.dgTapes && dgTapes.operations().length) > 0"), timeout_ms=5000)
     filler = "\\n\\n".join("Filler line %d." % i for i in range(1, 60))
     page.evaluate("() => Promise.all([dgVault.save('T/Map.md', '# Map\\n\\nGo to [[Ship#The Hold]], see [[Ship#^crate]], or [[#Bottom]].\\n\\n" + filler + "\\n\\n## Bottom\\n\\nEnd.'), dgVault.save('T/Ship.md', '# Ship\\n\\n" + filler + "\\n\\n## The Hold\\n\\nCold.\\n\\n" + filler + "\\n\\nA crate of ice. ^crate\\n\\n" + filler + "')])")
-    page.click("#acell-tab-strip .tw[data-tab=notes]")
+    acell_open(page, "notes")
     page.evaluate("() => window.dgAcLibrary.openNote('T/Map.md')")
     page.wait_for_selector(".ac-vnote .vn-link", timeout=4000)
     labels = page.eval_on_selector_all(".ac-vnote .vn-link", "e => e.map(x => x.textContent)")
@@ -7174,7 +7342,7 @@ def test_acell_console(p):
     transport, the mixer, what's on air (stop one, STOP ALL), the
     session's tape and pads; the classic desk folded underneath."""
     page, errs = open_acell_shell(p, storage={"dg_acell_classic_open": "0"})
-    page.click("#acell-tab-strip .tw[data-tab=music]")
+    acell_open(page, "music")
     page.wait_for_selector("#ac-console .cc-deck", timeout=6000)
     if wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'tracks')"), timeout_ms=4000):
         push_collection(page, "tracks")
@@ -7315,7 +7483,7 @@ def test_acell_session_notes(p):
     wait_for_condition(lambda: page.evaluate("() => window.__dgFirestoreAuthUser && window.__dgFirestoreAuthUser.uid") == "handler", timeout_ms=6000)
     record("acell-notes", "nothing is read from session_notes until the tab is opened",
            page.inner_text("#sn-list").startswith("Open this tab"), page.inner_text("#sn-list"))
-    page.click("#acell-tab-strip .tw[data-tab=notes]")
+    acell_open(page, "notes")
     page.wait_for_selector("#sn-list .sn-card", timeout=8000)
     links = page.eval_on_selector_all("#sn-list .sn-card a", "els => els.map(a => [a.textContent.trim(), a.getAttribute('href'), a.target, a.rel])")
     record("acell-notes", "a saved scenario shows its name, note and a Magyar link opening in a new tab (no English link yet)",
@@ -7486,7 +7654,7 @@ def test_acell_sheet(p):
 
     page.goto(f"{BASE}/a-cell.html", wait_until="domcontentloaded", timeout=15000)
     page.wait_for_timeout(400)
-    page.click('.tw[data-tab="sheet"]')
+    acell_open(page, "sheet")
     page.wait_for_timeout(700)
 
     headers = page.eval_on_selector_all("#sheet-wrap th", "els => els.map(e=>e.textContent)")
@@ -7664,7 +7832,7 @@ def test_acell_music(p):
     tap_acell_posts(page, lambda body: posts.append(body))
 
     page.goto(f"{BASE}/a-cell.html", wait_until="domcontentloaded", timeout=15000)
-    page.click('.tw[data-tab="music"]')
+    acell_open(page, "music")
     page.wait_for_timeout(150)
 
     def sync_radio(ch):
@@ -8041,7 +8209,7 @@ def test_acell_music_broadcast_error_not_clobbered(p):
     page.route("**/script.google.com/**", fake_apps_script)
 
     page.goto(f"{BASE}/a-cell.html", wait_until="domcontentloaded", timeout=15000)
-    page.click('.tw[data-tab="music"]')
+    acell_open(page, "music")
     page.wait_for_timeout(150)
     wait_for_condition(lambda: any(l["path"] == "tracks" for l in page.evaluate("() => window.__dgFirestoreListeners || []")), timeout_ms=8000)
     push_firestore_snapshot(page, "tracks", [], [])
@@ -8144,7 +8312,7 @@ def test_acell_soundboard(p):
     wait_for_condition(lambda: any(l.get("isDoc") and l.get("path") == "radio/1"
                                     for l in page.evaluate("() => window.__dgFirestoreListeners || []")))
     push_firestore_doc_snapshot(page, "radio/1", False)
-    page.click('.tw[data-tab="music"]')
+    acell_open(page, "music")
     page.wait_for_timeout(150)
 
     # Ambient toggle: turn a loop on -- straight Firestore write to
@@ -8311,7 +8479,7 @@ def test_acell_music_backend_not_deployed(p):
     route_apps_script_ok(page)
 
     page.goto(f"{BASE}/a-cell.html", wait_until="domcontentloaded", timeout=15000)
-    page.click('.tw[data-tab="music"]')
+    acell_open(page, "music")
     page.wait_for_timeout(150)
     page.fill("#music-url-input", "https://youtube.com/watch?v=dQw4w9WgXcQ")
     page.click("#music-set-btn")
@@ -14211,7 +14379,7 @@ def test_motivations_and_disorders_split(p):
     push_firestore_snapshot(page, "briefs", [], [{"id": code, "agent_code": code, "char_name": "Ada Kerr"}])
     push_firestore_snapshot(page, "cells", [], [])
     wait_for_condition(lambda: "Ada Kerr" in page.inner_text("#play-agent-list") or None, timeout_ms=8000)
-    page.click("#acell-tab-strip .tw[data-tab=play]")  # v3.12.0: A-Cell opens on Session prep
+    acell_open(page, "play")  # v3.12.0: A-Cell opens on Session prep
     page.click("#play-agent-list .play-agent-btn:first-child")
     page.wait_for_selector("#play-view .pv-disorders", timeout=8000)
     txt = page.inner_text("#play-view .pv-disorders")
@@ -15503,7 +15671,7 @@ def test_acell_id_creator(p):
                                      "operations/op_h": {"operation_id": "op_h", "cell_id": "cell_h", "name": "Cold Harbor", "created_at": 1}})
     page.goto(f"{BASE}/a-cell.html", wait_until="domcontentloaded", timeout=15000)
     page.wait_for_timeout(500)
-    page.evaluate("() => document.querySelector('.tw[data-tab=ids]').click()")
+    acell_open(page, "ids")
     page.wait_for_selector(".idc-stock:has-text('16 of 16 designs')", timeout=10000)
     record("id-creator", "the stock lists what's uploaded (16 designs, 2 faces)", "2 faces" in page.inner_text(".idc-stock"), page.inner_text(".idc-stock")[:120])
     page.set_input_files("[data-a=upload]", files=[{"name": "face-03.jpg", "mimeType": "image/jpeg", "buffer": _STOCK_PNG}])
@@ -15844,7 +16012,7 @@ def test_incursion(p):
     push_firestore_snapshot(page, "briefs", [], [{"id": code, "agent_code": code, "char_name": "Ines Cutter", "standing_orders_ack_at": "2026-10-01T07:00:00.000Z"}])
     push_firestore_snapshot(page, "cells", [], [])
     wait_for_condition(lambda: "Ines Cutter" in page.inner_text("#play-agent-list") or None, timeout_ms=8000)
-    page.click("#acell-tab-strip .tw[data-tab=play]")  # v3.12.0: A-Cell opens on Session prep
+    acell_open(page, "play")  # v3.12.0: A-Cell opens on Session prep
     page.click("#play-agent-list .play-agent-btn:first-child")
     shown = wait_for_condition(lambda: page.evaluate("(c) => { const el = document.getElementById('pv-incursion-' + c); return el ? el.innerText : null; }", code), timeout_ms=8000) or ""
     record("incursion", "A-Cell's dossier shows the Agent's Incursion", "the quarry" in shown, shown)
@@ -16223,7 +16391,7 @@ def test_friendly_clearance(p):
     route_apps_script_ok(page)
     page.add_init_script("try { sessionStorage.setItem('dg_acell_unlocked', '1'); sessionStorage.setItem('dg_acell_pw', 'testpw'); } catch (e) {}")
     page.goto(f"{BASE}/a-cell.html", wait_until="load", timeout=15000)
-    page.click('.tw[data-tab="cells"]')
+    acell_open(page, "cells")
     page.wait_for_timeout(500)
     _pump_until(page, lambda: page.evaluate(
         "(window.__dgFirestoreListeners || []).filter(l => l.path === 'cells' || l.path === 'characters').length >= 2"))
@@ -16695,6 +16863,8 @@ def main():
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")
         safe(test_acell_mobile_layout, browser, area="acell-layout")
+        safe(test_acell_function_ledger, browser, area="acell-ledger")
+        safe(test_acell_computer_layout, browser, area="acell-pc")
         safe(test_acell_hear_here, browser, area="acell-hear")
         safe(test_acell_vault_format, browser, area="acell-vault-fmt")
         safe(test_acell_desk_player, browser, area="acell-desk-player")

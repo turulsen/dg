@@ -90,12 +90,11 @@ div.acm-row{ cursor:default; }
 .acm-seg button{ flex:1; padding:9px 2px; background:transparent; border:0; border-right:1px solid var(--acm-rule); font:11px 'Special Elite',monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--acm-ink); cursor:pointer; }
 .acm-seg button:last-child{ border-right:0; }
 .acm-seg button.on{ background:var(--acm-ink); color:var(--c-inv-ink); }
-.acm-view > .acm-seg.acm-modes{ border-color:#6d5a3a; margin:2px 2px 4px; }
-.acm-view > .acm-seg.acm-modes button{ color:#d9ccaa; border-color:#6d5a3a; }
+.acm-view > .acm-seg.acm-modes, .acm-view > .acm-subseg{ border-color:#6d5a3a; margin:2px 2px 4px; }
+.acm-view > .acm-seg.acm-modes button, .acm-view > .acm-subseg button{ color:#d9ccaa; border-color:#6d5a3a; }
 .acm-view > .acm-seg.acm-modes button.on, .acm-view > .acm-subseg button.on{ background:var(--acm-manila); color:var(--acm-ink); }
 /* Library's Notes · Tapes · Pages and Agents' Cards · Table (2026-12-07): on the wood above a screen, or atop a panel */
-.acm-view > .acm-subseg{ border-color:#6d5a3a; margin:2px 2px 10px; }
-.acm-view > .acm-subseg button{ color:#d9ccaa; border-color:#6d5a3a; }
+.acm-view > .acm-subseg{ margin-bottom:10px; }
 .tab-panel > .acm-subseg{ margin:0 0 12px; }
 .acm-chips{ display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px; }
 .acm-chips.sm{ margin:6px 0 0; }

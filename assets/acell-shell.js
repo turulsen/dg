@@ -180,8 +180,8 @@
   idxBtn.setAttribute('aria-expanded', 'false');
   strip.parentNode.insertBefore(idxBtn, strip);
   function drawIndexBtn(tab) {
-    var t = strip.querySelector('.tw[data-tab="' + tab + '"]');
-    idxBtn.innerHTML = '<i>' + (ICONS[tab] || '▤') + '</i><span>' + esc(t ? t.textContent.replace(ICONS[tab] || '', '').trim() : 'Session prep') + '</span><b>▾ all tabs</b>';
+    var t = strip.querySelector('.tw[data-group="' + (window.dgAcellGroupOf ? window.dgAcellGroupOf(tab) : '') + '"]') || strip.querySelector('.tw[data-tab="' + tab + '"]');
+    idxBtn.innerHTML = '<i>' + ((t && ICONS[t.dataset.tab]) || '▤') + '</i><span>' + esc(t ? t.textContent.replace(ICONS[t.dataset.tab] || '', '').trim() : 'Session') + '</span><b>▾ all tabs</b>';
   }
   function indexOpen(on) {
     document.body.classList.toggle('ac-index-open', on);

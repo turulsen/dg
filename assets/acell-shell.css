@@ -430,3 +430,12 @@ body.acm .cc-desk .cc-air{ font-size:9.5px; padding:3px 6px; white-space:nowrap;
 /* + New Cell / + New operation in a session form (2026-11-18) */
 .acm-newin small{ display:none; }
 .acm-newnote{ display:block; color:var(--c-green-ink2); font-size:11.5px; margin-top:4px; text-transform:none; letter-spacing:0; }
+
+/* ── A tab's parts (v3.35.0): Agents is Players · Sheet, Evidence is
+   Evidence · ID card, Library is Notes & pages · Tapes ── */
+.ac-sub{ display:flex; width:max-content; max-width:100%; margin:-4px 0 16px; border:1px solid var(--c-edge3); }
+.ac-sub[hidden]{ display:none; }
+.ac-sub button{ font:11px 'Special Elite',monospace; letter-spacing:.12em; text-transform:uppercase; padding:8px 16px; background:transparent; color:var(--c-ink2); border:0; border-right:1px solid var(--c-edge2); cursor:pointer; }
+.ac-sub button:last-child{ border-right:0; }
+.ac-sub button.on{ background:var(--c-inv); color:var(--c-inv-ink); }
+body.acm .ac-sub{ display:none !important; }

@@ -161,3 +161,7 @@ body.ac-term .cell-card, body.ac-term .sheet-card{ border-radius:12px !important
 body.ac-term #sheet-bulk-filter{ border:1px solid var(--t-edge2) !important; border-radius:9px !important; padding:6px 10px; background:var(--t-well) !important; }
 /* File inputs: the browser's white button in the look's colours. */
 body.ac-term input[type=file]::file-selector-button{ background:var(--t-raised); color:var(--t-txt); border:1px solid var(--t-edge2); border-radius:8px; padding:5px 10px; margin-right:10px; font:inherit; cursor:pointer; }
+/* A tab's parts (v3.35.0), as the look's other segmented switches */
+body.ac-term .ac-sub{ background:var(--t-well); border:1px solid var(--t-edge2); border-radius:12px; padding:3px; }
+body.ac-term .ac-sub button{ border-radius:9px; border-right:0; }
+body.ac-term .ac-sub button.on{ background:var(--t-red); color:#fff; box-shadow:var(--t-glow); }
