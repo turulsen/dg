@@ -41,6 +41,9 @@
 <link rel="stylesheet" href="assets/acell-play.css">
 <link rel="stylesheet" href="assets/acell-mat.css">
 <link rel="stylesheet" href="assets/acell-mobile.css">
+<!-- v3.34.0: the Walnut Terminal look (body.ac-term); the first file is generated (scripts/gen-terminal-css.py). -->
+<link rel="stylesheet" href="assets/acell-terminal.gen.css">
+<link rel="stylesheet" href="assets/acell-terminal.css">
 <style>
   :root{ --term-green:#3ef07a; --term-green-dim:#1e7a42; }
   *{box-sizing:border-box;}
@@ -1112,6 +1115,7 @@
 </style>
 </head>
 <body class="acell-lock folder-theme">
+<script src="assets/acell-look.js"></script>
 
 <div id="acell-gate">
   <div id="acell-term">
@@ -1141,6 +1145,7 @@
   <button type="button" class="ac-pill" id="ac-session-pill" hidden></button>
   <span class="ac-sp"></span>
   <span class="ac-tools" id="ac-tools"></span>
+  <button type="button" class="ac-look" id="ac-look" title="Terminal (dark), Classic, or Follow the device">Look</button>
   <nav class="ac-modes" id="ac-modes" aria-label="Mode">
     <button type="button" data-mode="prep" class="on">Prep</button>
     <button type="button" data-mode="play">Play</button>
