@@ -1334,7 +1334,7 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   `dg_acell_look` (`terminal` by default, `classic`, `auto` = follow the
   device's dark mode) and owns the top bar's Look button and the phone's
   More row (`@look`). Two stylesheets: `assets/acell-terminal.gen.css`,
-  **generated** by `tools/gen-terminal-css.py` from theme-folder.css,
+  **generated** by `scripts/gen-terminal-css.py` from theme-folder.css,
   a-cell.html's `<style>` and the acell-*.css files (every colour mapped
   by lightness onto the palette: paper to panels #24190f, ink to cream
   #efe2c2, light edges to #3d2c1e; colour variables by name; ink chips

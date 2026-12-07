@@ -4,7 +4,7 @@
    assets/acell-look.js from Settings: Terminal, Classic or Follow the
    device). Two layers:
      assets/acell-terminal.gen.css  every A-Cell colour mapped onto the
-                                    palette (tools/gen-terminal-css.py)
+                                    palette (scripts/gen-terminal-css.py)
      this file                      the frame by hand: the desk, bars,
                                     tabs, the sheet, buttons, corners
    Props keep their paper: post-its, the mat's map, uploaded pages,
