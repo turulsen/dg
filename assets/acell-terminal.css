@@ -3,14 +3,25 @@
    Handler's pick from the look lab. On when <body> has .ac-term (set by
    assets/acell-look.js from Settings: Terminal, Classic or Follow the
    device). Two layers:
-     assets/acell-terminal.gen.css  every A-Cell colour mapped onto the
-                                    palette (scripts/gen-terminal-css.py)
-     this file                      the frame by hand: the desk, bars,
-                                    tabs, the sheet, buttons, corners
+     the named colours           assets/acell-tokens.css names them;
+                                 their Walnut values are set just
+                                 below (v3.35.0)
+     this file                   the values, then the frame by hand:
+                                 the desk, bars, tabs, sheet, corners
    Props keep their paper: post-its, the mat's map, uploaded pages,
    evidence photos, stamps.
    ══════════════════════════════════════════════════════════════════ */
 body.ac-term{
+  /* The named colours' Walnut values (assets/acell-tokens.css). */
+  --c-s1:#24190f; --c-s2:#24190f; --c-s3:#2e2015; --c-s4:#3a2a1c;
+  --c-ink:#efe2c2; --c-ink2:#c9b88a; --c-ink3:#a8966c;
+  --c-edge1:#3d2c1e; --c-edge2:#5a4630; --c-edge3:#8a7a5a;
+  --c-inv:#e9dcb8; --c-inv-ink:#1c120a;
+  --c-red-ink:#f08a7c; --c-green-ink:#a8d08a;
+  --c-hi:rgba(242,217,138,.16);
+  --c-blue-ink:#8fb4e8; --c-purple-ink:#c4a6f0; --c-amber-ink:#e0b060; --c-green-ink2:#8fc070;
+  --c-steel-ink:#8fb8d0;
+  --c-tint-red:#3a1e16; --c-tint-blue:#1c2830; --c-tint-green:#222c18;
   --t-night:#140d08; --t-sheet:#1c130c; --t-panel:#24190f; --t-raised:#2e2015; --t-well:#100a06;
   --t-edge:#352619; --t-edge2:#4a3622; --t-txt:#efe2c2; --t-txt2:#c9b88a; --t-txt3:#a8966c;
   --t-gold:#f2d98a; --t-red:#a3221c; --t-glow:0 0 18px rgba(163,34,28,.55);
@@ -110,3 +121,47 @@ body.ac-term .mt-kith button{ background:var(--t-raised); color:var(--t-txt); bo
 /* Session prep's panels: rounded, a step lighter than the sheet. */
 body.ac-term .ac-pn{ border-radius:14px; overflow:hidden; border-color:var(--t-edge) !important; box-shadow:0 14px 26px rgba(0,0,0,.4), inset 0 1px rgba(255,255,255,.04); }
 body.ac-term .ac-ph{ border-bottom-color:var(--t-edge) !important; }
+
+/* ── 2026-12-07, from the Handler's phone screenshots ── */
+/* Folder ears: the tab above the phone's folder and each Agent's dossier. */
+body.ac-term .acm-fold::before, body.ac-term .acm-dos::before, body.ac-term .pd-dos::before{ display:none !important; }
+/* The Agents screen's dossiers: dark panels, cream names (they stayed manila with cream text). */
+body.ac-term .acm-dos{ background:var(--t-panel) !important; background-image:none !important; border:1px solid var(--t-edge) !important; border-radius:14px; transform:none !important; box-shadow:0 12px 24px rgba(0,0,0,.4); margin-top:10px; }
+body.ac-term .acm-dos .acm-g b{ color:#f4ead2 !important; }
+body.ac-term .acm-dos .acm-g small, body.ac-term .acm-dos .acm-g span{ color:var(--t-txt3) !important; }
+/* Buttons on the phone's borrowed panels (Evidence, Cells, Sheet) were forced square. */
+body.ac-term.acm-panel .paper-btn, body.ac-term.acm-panel .ac-btn, body.ac-term.acm-panel .vn-btn{ border-radius:9px !important; }
+/* Evidence's Released switch: a visible track and knob. */
+body.ac-term.acm-panel .evidence-card input[type="checkbox"]{ background:#4a3622 !important; }
+body.ac-term.acm-panel .evidence-card input[type="checkbox"]::after{ background:#efe2c2 !important; }
+body.ac-term.acm-panel .evidence-card input[type="checkbox"]:checked{ background:#5f8a46 !important; }
+/* ✓ In session: readable green. */
+body.ac-term .paper-btn.ac-ev-add.on{ color:#a8d08a !important; border-color:#5f8a46 !important; background:rgba(95,138,70,.14) !important; }
+body.ac-term .evidence-card{ border-radius:14px; border-style:solid !important; border-color:var(--t-edge) !important; }
+body.ac-term .evidence-card .ev-cell-tag, body.ac-term .evidence-card [class*="-tag"], body.ac-term .evidence-card [class*="chip"]{ border-radius:6px; }
+
+/* ── 2026-12-07, from the full-screen audit ── */
+/* Primary buttons that were dark ink: red, like every main action. */
+body.ac-term .vn-btn.p, body.ac-term .ho-b .p{ background:var(--t-red) !important; color:#fff !important; border-color:var(--t-red) !important; box-shadow:var(--t-glow); }
+body.ac-term .acm-fab.open{ background:#3a2a1c !important; }
+body.ac-term .acm-btn.sr{ background:var(--t-red) !important; color:#fff !important; }
+/* Olive "ready" badges: a readable green. */
+body.ac-term .ac-badge.g{ color:#a8d08a !important; border-color:#5f8a46 !important; }
+body.ac-term .evidence-scope{ color:#f08a7c; }
+/* The console's brown panels: lighter labels. */
+body.ac-term .cc-h, body.ac-term .cc-air, body.ac-term .cc-fader b, body.ac-term .pd-cxl{ color:#d8c79a !important; }
+/* Sliders: no white box behind the track. */
+body.ac-term input[type=range]{ background:transparent !important; accent-color:#f2d98a; }
+/* Selected segments (Table/Cards, the mat's Dots): dark text on the light chip. */
+body.ac-term .sv-seg button.on, body.ac-term .mt-seg button.on{ color:#1c120a !important; }
+/* The phone's Cell cards had an ear too; Sheet cards rounded. */
+body.ac-term .cell-card::before{ display:none !important; }
+body.ac-term .cell-card, body.ac-term .sheet-card{ border-radius:12px !important; }
+/* The Sheet's filter box: a field like the others. */
+body.ac-term #sheet-bulk-filter{ border:1px solid var(--t-edge2) !important; border-radius:9px !important; padding:6px 10px; background:var(--t-well) !important; }
+/* File inputs: the browser's white button in the look's colours. */
+body.ac-term input[type=file]::file-selector-button{ background:var(--t-raised); color:var(--t-txt); border:1px solid var(--t-edge2); border-radius:8px; padding:5px 10px; margin-right:10px; font:inherit; cursor:pointer; }
+/* A tab's parts (v3.35.0), as the look's other segmented switches */
+body.ac-term .ac-sub{ background:var(--t-well); border:1px solid var(--t-edge2); border-radius:12px; padding:3px; }
+body.ac-term .ac-sub button{ border-radius:9px; border-right:0; }
+body.ac-term .ac-sub button.on{ background:var(--t-red); color:#fff; box-shadow:var(--t-glow); }

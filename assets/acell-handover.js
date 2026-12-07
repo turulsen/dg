@@ -22,23 +22,23 @@
 
   var CSS = '' +
     '.ho-veil{ position:fixed; inset:0; z-index:100050; background:rgba(20,12,6,.55); display:flex; align-items:center; justify-content:center; padding:16px; }' +
-    '.ho{ width:440px; max-width:100%; max-height:calc(100vh - 32px); overflow:auto; background:#f4ead2; color:#2a2418; border:1px solid #b8a878; box-shadow:0 10px 30px rgba(0,0,0,.45); padding:14px 16px; font-family:"Courier Prime",monospace; font-size:13px; }' +
+    '.ho{ width:440px; max-width:100%; max-height:calc(100vh - 32px); overflow:auto; background:var(--c-s2); color:var(--c-ink); border:1px solid var(--c-edge2); box-shadow:0 10px 30px rgba(0,0,0,.45); padding:14px 16px; font-family:"Courier Prime",monospace; font-size:13px; }' +
     '.ho-h{ display:flex; justify-content:space-between; align-items:center; font-family:"Special Elite",monospace; font-size:17px; margin-bottom:10px; }' +
-    '.ho-h button{ font:inherit; font-size:16px; background:none; border:0; cursor:pointer; color:#2a2418; }' +
-    '.ho-who{ background:#fbf6e8; border:1px solid #d8cba4; padding:8px 10px; margin-bottom:10px; line-height:1.4; }' +
-    '.ho-l{ display:block; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:#6b5a3a; margin:10px 0 4px; }' +
-    '.ho input[type=text]{ width:100%; box-sizing:border-box; font:inherit; background:#fff; border:1px solid #b8a878; padding:7px 9px; border-radius:0; }' +
+    '.ho-h button{ font:inherit; font-size:16px; background:none; border:0; cursor:pointer; color:var(--c-ink); }' +
+    '.ho-who{ background:var(--c-s1); border:1px solid var(--c-edge1); padding:8px 10px; margin-bottom:10px; line-height:1.4; }' +
+    '.ho-l{ display:block; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--c-ink2); margin:10px 0 4px; }' +
+    '.ho input[type=text]{ width:100%; box-sizing:border-box; font:inherit; background:var(--c-s1); border:1px solid var(--c-edge2); padding:7px 9px; border-radius:0; }' +
     '.ho-chips{ display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }' +
-    '.ho-chips button{ font:inherit; font-size:12px; background:#fbf6e8; border:1px solid #b8a878; padding:3px 8px; cursor:pointer; border-radius:0; color:#2a2418; }' +
-    '.ho-chips button.on{ background:#2a2418; color:#f4ead2; }' +
+    '.ho-chips button{ font:inherit; font-size:12px; background:var(--c-s1); border:1px solid var(--c-edge2); padding:3px 8px; cursor:pointer; border-radius:0; color:var(--c-ink); }' +
+    '.ho-chips button.on{ background:var(--c-inv); color:var(--c-inv-ink); }' +
     '.ho-ck{ display:flex; gap:8px; align-items:flex-start; margin:6px 0; line-height:1.35; cursor:pointer; }' +
     '.ho-ck input{ margin-top:2px; }' +
-    '.ho-ck small{ display:block; color:#6b5a3a; font-size:11px; }' +
-    '.ho-ck.fix{ color:#6b5a3a; cursor:default; }' +
-    '.ho-err{ color:#a3221c; min-height:16px; margin-top:8px; font-size:12px; }' +
+    '.ho-ck small{ display:block; color:var(--c-ink2); font-size:11px; }' +
+    '.ho-ck.fix{ color:var(--c-ink2); cursor:default; }' +
+    '.ho-err{ color:var(--c-red-ink); min-height:16px; margin-top:8px; font-size:12px; }' +
     '.ho-b{ display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }' +
-    '.ho-b button{ font-family:"Special Elite",monospace; font-size:13px; padding:6px 12px; border:1px solid #2a2418; background:#fff; color:#2a2418; cursor:pointer; border-radius:0; }' +
-    '.ho-b button.p{ background:#2a2418; color:#f4ead2; }' +
+    '.ho-b button{ font-family:"Special Elite",monospace; font-size:13px; padding:6px 12px; border:1px solid var(--c-edge3); background:var(--c-s1); color:var(--c-ink); cursor:pointer; border-radius:0; }' +
+    '.ho-b button.p{ background:var(--c-inv); color:var(--c-inv-ink); }' +
     '.ho-b button:disabled{ opacity:.5; cursor:default; }';
   var styled = false;
   function style() { if (styled) return; styled = true; var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }

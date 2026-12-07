@@ -39,6 +39,8 @@
     caret: '<path d="M7 10l5 5 5-5"/>',
     eye: '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>',
     hide: '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><path d="M4 4l16 16"/>',
+    // Library (2026-12-07): books on a shelf -- notes, tapes, pages.
+    library: '<path d="M3 20.5h18"/><rect x="4" y="5" width="4" height="15.5"/><rect x="8" y="3" width="4" height="17.5"/><path d="M13.2 6.2l3.8-1 3.9 14.6-3.8 1z"/>',
     vault: '<rect x="4" y="3" width="16" height="18"/><path d="M4 9h16M4 15h16M10 6h4M10 12h4M10 18h4"/>',
     sheet: '<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M3 14.5h18M9 5v14"/>',
     cells: '<rect x="3" y="9" width="8" height="11"/><rect x="13" y="9" width="8" height="11"/><path d="M3 9l1.5-3H8l1 3M13 9l1.5-3H18l1 3"/>',

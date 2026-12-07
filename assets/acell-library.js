@@ -1,6 +1,6 @@
 /* A-Cell's Prep libraries (v3.12.0): what Session prep picks from.
 
-   Evidence: filters (Not released · Not seen yet · Released · All) over
+   Evidence: filters (This session · Not released · Not seen yet · Released · All) over
    the evidence locker, and "+ Add to session" on each item.
    Music: the tape shelf over the broadcast desk -- the session's tape on
    the left, the library on the right (uploaded tracks as cassette spines,
@@ -29,9 +29,13 @@
     if (f === 'held') return !st.released;
     if (f === 'unseen') return st.released && st.unseen.length > 0;
     if (f === 'released') return st.released;
+    // 2026-12-07 (v3.35.0): the session's own evidence, the Session prep part's list, as a filter.
+    if (f === 'session') { var s = A.session(); return !!s && s.evidence.indexOf(h.evidence_id) >= 0; }
     return true;
   }
   window.dgEvidenceFilter = function (h) { return evFilter === 'all' || evMatch(h, evFilter); };
+  // The phone's Session screen opens Evidence on this session's (2026-12-07).
+  window.dgEvidenceSetFilter = function (f) { evFilter = f || 'all'; drawChips(); if (window.dgAcellEvidence) window.dgAcellEvidence.rerender(); };
   window.dgEvidenceRowExtra = function (h) {
     var s = A.session();
     if (!s) return '';
@@ -42,7 +46,7 @@
     var E = window.dgAcellEvidence, items = E ? E.items() : [];
     var count = function (f) { return items.filter(function (h) { return evMatch(h, f); }).length; };
     var s = A.session();
-    chips.innerHTML = [['held', 'Not released'], ['unseen', 'Not seen yet'], ['released', 'Released'], ['all', 'All']].map(function (c) {
+    chips.innerHTML = [['session', 'This session'], ['held', 'Not released'], ['unseen', 'Not seen yet'], ['released', 'Released'], ['all', 'All']].filter(function (c) { return c[0] !== 'session' || s; }).map(function (c) {
       return '<button type="button" class="ac-chip' + (evFilter === c[0] ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + (c[0] === 'all' ? '' : ' · ' + count(c[0])) + '</button>';
     }).join('') + '<span class="ac-chips-note">' + (s ? 'Adding to <b>' + esc(s.name) + '</b>' : 'Choose a session (top bar) to add evidence to it') + '</span>';
   }

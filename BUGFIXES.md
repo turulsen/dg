@@ -7974,3 +7974,76 @@ terminal". A feature, not a fix (see FEATURES). Found while building:
 - The Look button's label was set before the button existed.
 `sw.js` `CACHE_NAME` v359.
 
+## The dark look's leftovers on a phone (v3.34.1, PR #128)
+
+Phone screenshots, 2026-12-07, the day v3.34.0 went live: "Leftover
+folder ears, almost invisible text colour, dice roller and radio
+artifact, button colours and rounding under Evidence." This finishes
+v3.34.0 (the same look, screens its first pass didn't reach):
+- The Agents screen's dossiers (`.acm-dos`) kept their manila, so the
+  names, now cream, nearly vanished. They're dark panels now.
+- The tab-shaped ears above the folder and each dossier are gone in the
+  dark look.
+- The phone's borrowed panels forced `border-radius:0 !important` on
+  buttons; the dark look rounds them.
+- Evidence's Released switch was dark on dark: a brown track, a cream
+  knob, green when on. ✓ In session is a readable green.
+- The Dice Roller and radio belong to the Hub shell around A-Cell.
+  A-Cell's phone layout already hid them (`acm-host` on the shell's
+  body), yet on a phone they showed over the Agents screen. The cause
+  couldn't be pinned down from the code. A-Cell now also uses the shell's
+  own `dgShellSetWidgetsHidden`, re-hides them on every screen change and
+  when the page is shown again, and gives them back when A-Cell is left.
+  Not covered by a test (the tests don't run inside the shell).
+
+Then the Handler: "I don't think you thought the entire initial process
+through thoroughly enough. Has every single page been redesigned?" No:
+v3.34.0 was one recolouring pass checked on about 15 screens, where the
+plan had been screen by screen. So every screen and state was audited
+(55: each computer tab, Evidence's new and edit forms, Sheet cards and
+filter, Hand over, the confirm box, the note picker, Play, Arrange,
+Combat, the mat's panels, Debrief; every phone screen, the desk's four
+parts, the agent, the note, More, +, Sessions, Add a note, the tape
+editor, the five Play screens), each with a screenshot and a measured
+scan: every piece of text against what's really behind it (WCAG AA),
+leftover paper, folder ears, overflow. Findings:
+- The root cause of most: modules that bring their own styles in
+  JavaScript (Hand over, the tape editor, the ID Creator, the vault
+  picker, the gallery switch) were never recoloured, because v3.34.0's
+  generator only read the CSS files. The colours are now made in the
+  page from every rule loaded, including styles added later
+  (`assets/acell-terminal.js`); the generated file and its script are
+  gone.
+- Dark ink primary buttons became cream chips (the session menu's
+  + New session, Hand over's Hand over): red now, like every main action.
+- Olive "ready" badges, the console's labels, Stop all sound, the
+  selected Table/Cards and Dots segments, sliders on a white box, the
+  phone's Cell cards' ears, square Sheet cards, the Sheet's filter box,
+  the browser's white Choose File button: each fixed.
+The audit is now a test (`test_acell_dark_audit`). Checks also added to
+`test_acell_look_terminal`. `sw.js` `CACHE_NAME` v360.
+
+**Then the fix was finished properly (v3.35.0).** The Handler, on the
+in-page recolouring: "isn't this part faulty then? The entire thing
+should work uniformly." Right: it was the second workaround for the same
+root cause. Every stylesheet hard-coded Classic's colours, and a script
+then guessed the dark ones by lightness. Both v3.34.0's generated file
+and v3.34.1's in-page script did that, and that's why each module
+missed, a frame brightened or an ink greyed was a new leftover. Now
+A-Cell's colours are named (`assets/acell-tokens.css`). Classic and
+Walnut Terminal are two sets of values for the same names, and
+`assets/acell-terminal.js` is gone. The move was done by a script over
+every A-Cell style, then checked side by side against the previous
+Classic. What it caught:
+- note callouts lost their pink/blue/green tints (now `--c-tint-*`);
+- props on always-dark frames were tokened and would have flipped: the
+  console desk, the radio, the dice panel, the mat's dock, the wood's
+  back links, the lined notepad;
+- gold chips with tokened ink would have read cream on gold.
+These were restored by rule from the previous version. The radio's dim
+labels (about 3.2:1 on near-black, in both looks) are lifted to a
+readable green. The dark audit now reads a cassette spine's label
+against its `::before` insert. `test_acell_colour_tokens` caps the
+hard-coded colours per file, so a new one can't creep back.
+`sw.js` `CACHE_NAME` v361.
+
