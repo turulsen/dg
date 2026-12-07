@@ -128,3 +128,25 @@ body.ac-term.acm-panel .evidence-card input[type="checkbox"]:checked{ background
 body.ac-term .paper-btn.ac-ev-add.on{ color:#a8d08a !important; border-color:#5f8a46 !important; background:rgba(95,138,70,.14) !important; }
 body.ac-term .evidence-card{ border-radius:14px; border-style:solid !important; border-color:var(--t-edge) !important; }
 body.ac-term .evidence-card .ev-cell-tag, body.ac-term .evidence-card [class*="-tag"], body.ac-term .evidence-card [class*="chip"]{ border-radius:6px; }
+
+/* ── 2026-12-07, from the full-screen audit ── */
+/* Primary buttons that were dark ink: red, like every main action. */
+body.ac-term .vn-btn.p, body.ac-term .ho-b .p{ background:var(--t-red) !important; color:#fff !important; border-color:var(--t-red) !important; box-shadow:var(--t-glow); }
+body.ac-term .acm-fab.open{ background:#3a2a1c !important; }
+body.ac-term .acm-btn.sr{ background:var(--t-red) !important; color:#fff !important; }
+/* Olive "ready" badges: a readable green. */
+body.ac-term .ac-badge.g{ color:#a8d08a !important; border-color:#5f8a46 !important; }
+body.ac-term .evidence-scope{ color:#f08a7c; }
+/* The console's brown panels: lighter labels. */
+body.ac-term .cc-h, body.ac-term .cc-air, body.ac-term .cc-fader b, body.ac-term .pd-cxl{ color:#d8c79a !important; }
+/* Sliders: no white box behind the track. */
+body.ac-term input[type=range]{ background:transparent !important; accent-color:#f2d98a; }
+/* Selected segments (Table/Cards, the mat's Dots): dark text on the light chip. */
+body.ac-term .sv-seg button.on, body.ac-term .mt-seg button.on{ color:#1c120a !important; }
+/* The phone's Cell cards had an ear too; Sheet cards rounded. */
+body.ac-term .cell-card::before{ display:none !important; }
+body.ac-term .cell-card, body.ac-term .sheet-card{ border-radius:12px !important; }
+/* The Sheet's filter box: a field like the others. */
+body.ac-term #sheet-bulk-filter{ border:1px solid var(--t-edge2) !important; border-radius:9px !important; padding:6px 10px; background:var(--t-well) !important; }
+/* File inputs: the browser's white button in the look's colours. */
+body.ac-term input[type=file]::file-selector-button{ background:var(--t-raised); color:var(--t-txt); border:1px solid var(--t-edge2); border-radius:8px; padding:5px 10px; margin-right:10px; font:inherit; cursor:pointer; }

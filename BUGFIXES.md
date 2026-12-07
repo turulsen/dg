@@ -7995,5 +7995,31 @@ v3.34.0 (the same look, screens its first pass didn't reach):
   own `dgShellSetWidgetsHidden`, re-hides them on every screen change and
   when the page is shown again, and gives them back when A-Cell is left.
   Not covered by a test (the tests don't run inside the shell).
-Checks added to `test_acell_look_terminal`. `sw.js` `CACHE_NAME` v360.
+
+Then the Handler: "I don't think you thought the entire initial process
+through thoroughly enough. Has every single page been redesigned?" No:
+v3.34.0 was one recolouring pass checked on about 15 screens, where the
+plan had been screen by screen. So every screen and state was audited
+(55: each computer tab, Evidence's new and edit forms, Sheet cards and
+filter, Hand over, the confirm box, the note picker, Play, Arrange,
+Combat, the mat's panels, Debrief; every phone screen, the desk's four
+parts, the agent, the note, More, +, Sessions, Add a note, the tape
+editor, the five Play screens), each with a screenshot and a measured
+scan: every piece of text against what's really behind it (WCAG AA),
+leftover paper, folder ears, overflow. Findings:
+- The root cause of most: modules that bring their own styles in
+  JavaScript (Hand over, the tape editor, the ID Creator, the vault
+  picker, the gallery switch) were never recoloured, because v3.34.0's
+  generator only read the CSS files. The colours are now made in the
+  page from every rule loaded, including styles added later
+  (`assets/acell-terminal.js`); the generated file and its script are
+  gone.
+- Dark ink primary buttons became cream chips (the session menu's
+  + New session, Hand over's Hand over): red now, like every main action.
+- Olive "ready" badges, the console's labels, Stop all sound, the
+  selected Table/Cards and Dots segments, sliders on a white box, the
+  phone's Cell cards' ears, square Sheet cards, the Sheet's filter box,
+  the browser's white Choose File button: each fixed.
+The audit is now a test (`test_acell_dark_audit`). Checks also added to
+`test_acell_look_terminal`. `sw.js` `CACHE_NAME` v360.
 

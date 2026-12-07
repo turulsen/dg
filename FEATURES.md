@@ -1327,24 +1327,33 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   opens it (`penOpen`). The group drop-downs (a token's in Manage, Upload
   into) end with + New group… (`__new`, `askGroup`). `.mt-tg` is round.
 
-- **The Walnut Terminal look** (v3.34.0, A-Cell only): the Handler's pick
-  from the look lab (Glass Over Wood and Field Terminal mocked on sample
-  screens; Field Terminal, Walnut warmth). `body.ac-term` turns it on;
-  `assets/acell-look.js` sets it before the page paints from
-  `dg_acell_look` (`terminal` by default, `classic`, `auto` = follow the
-  device's dark mode) and owns the top bar's Look button and the phone's
-  More row (`@look`). Two stylesheets: `assets/acell-terminal.gen.css`,
-  **generated** by `scripts/gen-terminal-css.py` from theme-folder.css,
-  a-cell.html's `<style>` and the acell-*.css files (every colour mapped
-  by lightness onto the palette: paper to panels #24190f, ink to cream
-  #efe2c2, light edges to #3d2c1e; colour variables by name; ink chips
-  inverted), and the hand-made `assets/acell-terminal.css` (the desk, bar,
-  modes, tabs, sheet, phone bars, buttons, rounded corners, and fixes the
-  generator can't know). **Re-run the generator after changing any A-Cell
-  stylesheet**, or the new colours stay light in the dark look. Props keep
-  their paper: Initiative's post-its, the mat's map, marks, uploaded pages,
-  the ID Creator's card, the evidence pack. Agent Hub, Field Notes and
-  Friendly are unchanged. Test `test_acell_look_terminal`.
+- **The Walnut Terminal look** (v3.34.0, A-Cell only; reworked in
+  v3.34.1): the Handler's pick from the look lab (Glass Over Wood and
+  Field Terminal mocked on sample screens; Field Terminal, Walnut
+  warmth). `body.ac-term` turns it on; `assets/acell-look.js` sets it
+  before the page paints from `dg_acell_look` (`terminal` by default,
+  `classic`, `auto` = follow the device's dark mode) and owns the top
+  bar's Look button and the phone's More row (`@look`).
+  **Colours are made in the page** (`assets/acell-terminal.js`, v3.34.1):
+  it reads every A-Cell style rule from `document.styleSheets` -- the
+  stylesheets, the page's own `<style>`, and any `<style>` a module adds
+  later (Hand over, the tape editor, the ID Creator, pickers), watched
+  with a MutationObserver -- and re-emits each colour under
+  `body.ac-term`, mapped by lightness onto the palette (paper to panels
+  #24190f, ink to cream #efe2c2, light edges to #3d2c1e; colour variables
+  by name; ink chips inverted; vivid colours kept). It runs before the
+  first paint, so nothing flashes light, and needs no regenerating when a
+  stylesheet changes. v3.34.0's pre-generated file missed every module
+  with its own styles. The hand-made `assets/acell-terminal.css` (the
+  desk, bars, tabs, sheet, buttons, rounded corners, and what the mapping
+  can't know) comes after and wins. Props keep their paper: Initiative's
+  post-its, the mat's map, marks, uploaded pages, the ID Creator's card,
+  the evidence viewer, the Dice Roller's and radio's own looks. Agent
+  Hub, Field Notes and Friendly are unchanged. Tests
+  `test_acell_look_terminal` and `test_acell_dark_audit` (every audited
+  screen on the computer and a phone measured: WCAG AA contrast against
+  what's really behind the text, no leftover paper, no folder ears, no
+  overflow).
 
 ## 7. Table Radio (shared music widget)
 

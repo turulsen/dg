@@ -83,7 +83,7 @@ const SHELL_FILES = [
   'assets/acell-mobile-agents.js',
   'assets/acell-mobile-notes.js',
   'assets/acell-mobile.css',
-  'assets/acell-terminal.gen.css',
+  'assets/acell-terminal.js',
   'assets/acell-terminal.css',
   'assets/acell-look.js',
   'assets/acell-players.js',

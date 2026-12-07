@@ -5166,6 +5166,86 @@ def test_acell_look_terminal(p):
     record("acell-look", "no JS errors (look, phone)", not errs, str(errs))
     page.close()
 
+DARK_SCAN = r"""() => {
+  const PROPS = '.acm-ip,.acm-pi,.acm-sticky,.pd-q,.mt-board,.mt-svg,iframe,.sn-viewer,svg,.idc-card,.idc-prev,[class*="idcard"],.ac-cass,.cass,.tape-cass,mark,.dg-tour';
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const parse = s => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
+  const over = (top, bot) => [0, 1, 2].map(i => top[i] * top[3] + bot[i] * (1 - top[3])).concat([1]);
+  const bgOf = el => {
+    const layers = []; let e = el;
+    while (e && e.nodeType === 1) {
+      const cs = getComputedStyle(e);
+      if (cs.backgroundImage && cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null;   // a picture behind: can't tell
+      const g = cs.backgroundImage && /gradient/.test(cs.backgroundImage) ? cs.backgroundImage.match(/rgba?\([^)]+\)/) : null;
+      const c = parse(g ? g[0] : cs.backgroundColor);
+      if (c && c[3] > 0) { layers.push(c); if (c[3] >= .98) break; }
+      e = e.parentElement;
+    }
+    let col = [20, 13, 8, 1];
+    for (let i = layers.length - 1; i >= 0; i--) col = over(layers[i], col);
+    return col;
+  };
+  const vis = el => { const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > .15; };
+  const path = el => { const out = []; let e = el; for (let i = 0; i < 4 && e && e !== document.body; i++, e = e.parentElement) out.unshift(e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '')); return out.join(' > '); };
+  const low = [], paper = [], ears = [];
+  document.querySelectorAll('body *').forEach(el => {
+    if (el.closest(PROPS) || el.closest('#acell-gate') || !vis(el)) return;
+    const cs = getComputedStyle(el);
+    if (el.type === 'checkbox' || el.type === 'radio') return;
+    const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 1) || (el.tagName === 'INPUT' && el.value) || el.tagName === 'SELECT';
+    if (own && !el.disabled && !el.closest('[disabled]')) {
+      const fg = parse(cs.color), bg = bgOf(el);
+      if (fg && bg) {
+        const f = over(fg, bg), a = lum(f), b = lum(bg), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+        const big = parseFloat(cs.fontSize) >= 18.6 || (parseFloat(cs.fontSize) >= 14 && +cs.fontWeight >= 700);
+        if (ratio < (big ? 3 : 4.5)) low.push({ r: Math.round(ratio * 100) / 100, t: (el.value || el.textContent).trim().slice(0, 40), p: path(el), fg: cs.color, bg: 'rgb(' + bg.slice(0, 3).map(Math.round).join(',') + ')' });
+      }
+    }
+    const c = parse(cs.backgroundColor), r = el.getBoundingClientRect();
+    if (c && c[3] > .6 && lum(c) > .42 && r.width * r.height > 1500 && !/\b(on|act|active)\b/.test(el.className)) paper.push({ p: path(el), bg: cs.backgroundColor, size: Math.round(r.width) + 'x' + Math.round(r.height), t: el.textContent.trim().slice(0, 30) });
+    const b4 = getComputedStyle(el, '::before');
+    if (b4.content && b4.content !== 'none' && b4.content !== 'normal') { const bc = parse(b4.backgroundColor); if (bc && bc[3] > .5 && lum(bc) > .3 && parseFloat(b4.width) > 30) ears.push({ p: path(el), bg: b4.backgroundColor }); }
+  });
+  const uniq = (a, k) => { const s = new Set(); return a.filter(x => { const key = k(x); if (s.has(key)) return false; s.add(key); return true; }); };
+  return { low: uniq(low, x => x.p + x.fg + x.bg).slice(0, 40), paper: uniq(paper, x => x.p).slice(0, 20), ears: uniq(ears, x => x.p).slice(0, 10), w: document.documentElement.scrollWidth };
+}"""
+
+def test_acell_dark_audit(p):
+    """2026-12-07: every A-Cell screen in the Walnut Terminal look measured,
+    not eyeballed (the first pass checked about 15 screens and missed whole
+    modules). On the computer and a phone, across tabs, forms, pop-ups and
+    sheets: no text under WCAG AA contrast against what's really behind
+    it, no leftover paper, no folder ears, nothing wider than the screen."""
+    bad = {}
+    def check(page, name):
+        page.wait_for_timeout(450)
+        r = page.evaluate(DARK_SCAN)
+        if r["low"] or r["paper"] or r["ears"] or r["w"] > page.viewport_size["width"]:
+            bad[name] = {"low": [x["t"] + " @ " + x["p"][-60:] for x in r["low"][:3]], "paper": [x["p"][-60:] for x in r["paper"][:3]], "ears": [x["p"][-60:] for x in r["ears"][:3]], "w": r["w"]}
+    page, errs = open_acell_shell(p, width=1440, height=900)
+    page.wait_for_timeout(1000)
+    push_collection(page, "evidence")
+    check(page, "prep")
+    for t in ["players", "evidence", "music", "notes", "sheet", "cells", "ids"]:
+        page.evaluate("(t) => window.dgAcellTab(t)", t); page.wait_for_timeout(600); check(page, t)
+    page.evaluate("() => window.dgAcellTab('evidence')"); push_collection(page, "evidence"); page.wait_for_timeout(600)
+    page.click("#panel-evidence button:has-text('New Evidence')"); check(page, "evidence-new")
+    page.evaluate("() => window.dgAcellTab('sheet')"); page.wait_for_timeout(500)
+    page.click("#sheet-wrap .sheet-hand-btn >> nth=0"); check(page, "handover")
+    page.keyboard.press("Escape"); page.mouse.click(5, 5)
+    page.click("#ac-modes [data-mode=play]"); page.wait_for_timeout(1200); check(page, "play")
+    page.click("#ac-modes [data-mode=debrief]"); page.wait_for_timeout(800); check(page, "debrief")
+    page.close()
+    page, errs2 = open_phone(p)
+    page.evaluate("() => dgSessions.setCurrent('sess_4')")
+    push_collection(page, "evidence")
+    for sc in ["session", "agents", "evidence", "music", "vault", "sheet", "cells", "ids", "customise"]:
+        page.evaluate("(s) => dgAcm.go(s)", sc); page.wait_for_timeout(600); check(page, "phone-" + sc)
+    page.evaluate("() => window.dgTapeEditor && dgTapeEditor.open('tape_dread')"); check(page, "phone-tape-editor")
+    page.close()
+    record("acell-dark", "every audited screen reads in the dark look: no low contrast, leftover paper, folder ears or overflow (computer and phone)", not bad, json.dumps(bad)[:900])
+    record("acell-dark", "no JS errors (dark audit)", not errs and not errs2, str(errs + errs2))
+
 def test_acell_handover(p):
     """2026-12-06, Hand over (A-Cell, Handler only): an Agent to another
     player (the sheet, the Agent File and the sheet's own Player line;
@@ -16507,6 +16587,7 @@ def main():
         safe(test_acell_mat_no_cell, browser, area="acell-mat-cell")
         safe(test_acell_mat_tokens_panel, browser, area="mat-tokens")
         safe(test_acell_look_terminal, browser, area="acell-look")
+        safe(test_acell_dark_audit, browser, area="acell-dark")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")
         safe(test_acell_hear_here, browser, area="acell-hear")
