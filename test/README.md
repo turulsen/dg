@@ -423,6 +423,18 @@ pre-rollout app shell (old tab names, old error text) until the version
 string was finally bumped and the service worker had something to detect
 as a real update.
 
+### Firestore rules: the murder board (`test/rules/`)
+
+`test/rules/run.sh` checks the murder board's rules (`boards/...` in
+`firestore.rules`) against the real rules engine, on the Firestore
+emulator: only the Cell's members work on a board, a private note is read
+only by its author and the Handler, a player changes or removes only their
+own threads and notes, the Handler's lock stops the players and not the
+Handler, and the two note queries the notebook makes are allowed (31
+checks). It needs Java and installs its tools once into `~/.cache/dg-e2e`,
+the same place as `test/e2e/`. It isn't part of `run_tests.py` (that
+suite fakes Firestore in the page, rules and all).
+
 ## Known gap this suite documents, doesn't fix
 
 Three separate, incompatible identity/save systems: the now-unlinked

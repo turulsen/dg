@@ -108,7 +108,7 @@
   /* Two-part tabs (2026-12-07): Library is Notes · Tapes · Pages, Agents is
      Cards · Table -- existing screens, with a strip on top to move between
      them. A screen says which strip it wears (def.segs). */
-  var SEGS = { library: [['vault', 'Notes'], ['music', 'Tapes'], ['htmlpages', 'Pages']], agents: [['agents', 'Dossiers'], ['sheet', 'Sheet']] };
+  var SEGS = { library: [['vault', 'Notes'], ['music', 'Tapes'], ['htmlpages', 'Pages']], agents: [['agents', 'Dossiers'], ['sheet', 'Sheet']], evidence: [['evidence', 'Evidence'], ['board', 'Board']] };
   var LIB_OF = { vault: 'vault', vsearch: 'vault', vnote: 'vault', music: 'music', htmlpages: 'htmlpages' };
   function drawSegs(def) {
     Array.prototype.forEach.call(document.querySelectorAll('.acm-subseg'), function (x) { x.remove(); });
@@ -1481,7 +1481,9 @@
     var top = (extra && extra.segs) || name === 'evidence';
     screen(name, Object.assign({ panel: panel, tab: tab, render: function () { return { bar: { title: title, sub: (sess() || {}).name || '', back: !top } }; } }, extra || {}));
   }
-  panelScreen('evidence', 'evidence', 'Evidence', 'evidence', { after: evidenceBar });
+  panelScreen('evidence', 'evidence', 'Evidence', 'evidence', { after: evidenceBar, segs: 'evidence' });
+  // v3.36.0: the murder board, beside the list (assets/acell-board.js).
+  panelScreen('board', 'board', 'Evidence', 'evidence', { segs: 'evidence' });
   /* Evidence on a phone: New evidence and one Filter sheet (List or
      Gallery, status, Cell, operation) that works the panel's own controls. */
   function evidenceBar() {

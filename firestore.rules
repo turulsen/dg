@@ -255,6 +255,61 @@ service cloud.firestore {
       }
     }
 
+    // boards/{cellId}/ops/{opKey} (v3.36.0): the murder board, a Cell's
+    // corkboard for one operation (assets/evidence-board.js). The Cell's
+    // members read it and work on it; the Handler can change anything,
+    // lock it (players then only look) and hide a card. One document per
+    // card, thread and note, so people working at once never overwrite
+    // each other. A player changes or removes only their own threads and
+    // notes; a private note (priv) is read only by its author and the
+    // Handler -- the notebook asks for priv == false and for its own, both
+    // queries this rule can prove.
+    match /boards/{cellId}/ops/{opKey} {
+      function boardOpen() {
+        return !exists(/databases/$(database)/documents/boards/$(cellId)/ops/$(opKey))
+          || get(/databases/$(database)/documents/boards/$(cellId)/ops/$(opKey)).data.get('locked', false) != true;
+      }
+      function canWork() { return isCellMember(cellId) && boardOpen(); }
+      allow read: if isHandler() || isCellMember(cellId);
+      allow write: if isHandler();
+
+      match /cards/{evidenceId} {
+        allow read: if isHandler() || isCellMember(cellId);
+        allow create, update: if isHandler() || (canWork()
+          && request.resource.data.keys().hasOnly(['x', 'y', 'r', 'by', 'at'])
+          && request.resource.data.x is number && request.resource.data.y is number
+          && request.resource.data.by == agentCode());
+        allow delete: if isHandler();
+      }
+      match /threads/{threadId} {
+        allow read: if isHandler() || isCellMember(cellId);
+        allow create: if isHandler() || (canWork()
+          && request.resource.data.keys().hasOnly(['a', 'b', 'label', 'by', 'at'])
+          && request.resource.data.by == agentCode()
+          && request.resource.data.label is string && request.resource.data.label.size() <= 80);
+        allow update: if isHandler() || (canWork() && resource.data.by == agentCode()
+          && request.resource.data.keys().hasOnly(['a', 'b', 'label', 'by', 'at'])
+          && request.resource.data.by == agentCode()
+          && request.resource.data.label is string && request.resource.data.label.size() <= 80);
+        allow delete: if isHandler() || (canWork() && resource.data.by == agentCode());
+      }
+      match /notes/{noteId} {
+        allow read: if isHandler() || (isCellMember(cellId)
+          && (resource.data.priv == false || resource.data.by == agentCode()));
+        allow create: if isHandler() || (canWork()
+          && request.resource.data.keys().hasOnly(['x', 'y', 'on', 'by', 'text', 'priv', 'at'])
+          && request.resource.data.by == agentCode()
+          && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+          && request.resource.data.priv is bool);
+        allow update: if isHandler() || (canWork() && resource.data.by == agentCode()
+          && request.resource.data.keys().hasOnly(['x', 'y', 'on', 'by', 'text', 'priv', 'at'])
+          && request.resource.data.by == agentCode()
+          && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+          && request.resource.data.priv is bool);
+        allow delete: if isHandler() || (canWork() && resource.data.by == agentCode());
+      }
+    }
+
     match /radio/{channel} {
       allow read: if true;
       allow write: if isHandler();
