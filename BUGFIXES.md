@@ -8132,3 +8132,20 @@ value. The notebook's own copy (`--fn-ink-3`) and Agent Hub's Agent File
 v3.37.1 (part 2) finishes it for the Agent File: `agent-file.css` no
 longer keeps its own palette, so it reads the guide's value. `sw.js`
 `CACHE_NAME` v365.
+
+## A long note in Play couldn't be scrolled to its end on an iPad (v3.37.1)
+
+Reported 2026-12-08 from a live session, iPad browser, a vault note in
+Play's notebook. This finishes the 2026-11-02 fix (v3.17.x, "A long vault
+note couldn't be scrolled to its end in the notebook"), which made the note
+scroll inside its block but left the block's own height alone. The desk's
+notebook block spans 15 rows, about 1040px. On an iPad (820px tall in
+landscape) its lower part sat below the window. A swipe in the note only
+scrolls the note, so the note's end, inside that lower part, stayed off
+screen. Desktop windows mostly fit the block, so it went unseen.
+
+Now the notebook block is never taller than the window (`acell-play.css`,
+the computer desk only; the phone-width stack has its own rules): once the
+block is on screen, so is the note's end. `test_acell_play_notebook_short_window`
+opens the desk at 1180x820 with touch and fails on the old code. `sw.js`
+`CACHE_NAME` v367.

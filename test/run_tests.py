@@ -6363,6 +6363,30 @@ def test_acell_tape_steps_by_clock(p):
     record("acell-tapes", "no JS errors (tape by the clock)", not errs, str(errs))
     page.close()
 
+def test_acell_play_notebook_short_window(p):
+    """2026-12-08 (iPad, live session): a long vault note in Play's notebook
+    couldn't be scrolled to its end. The desk's notebook block spans 15 rows
+    (about 1040px); on an iPad's 820px window its lower part sat below the
+    screen, and a swipe in the note only scrolls the note. Finishes the
+    2026-11-02 fix (the note scrolls inside its block): the block is now
+    never taller than the window. Fails on the old code."""
+    md = "# Long\n\nIntro.\n\n## Scene one\n\n" + "\n\n".join("Line %d." % i for i in range(1, 80)) + "\n\nTHE LAST LINE\n\n## Scene two\n\nshort"
+    page, errs = open_acell_shell(p, width=1180, height=820, touch=True)
+    page.evaluate("(md) => dgVault.save('Pale Lantern/Session 4.md', md)", md)
+    page.evaluate("() => dgSessions.setNotes('sess_4', [{ kind: 'vault', path: 'Pale Lantern/Session 4.md' }])")
+    page.click("#ac-modes [data-mode=play]")
+    wait_for_condition(lambda: page.locator(".pd-notebook .pd-tab[data-t='Scene one']").count() == 1, timeout_ms=5000)
+    page.click(".pd-notebook .pd-tab[data-t='Scene one']")
+    page.wait_for_timeout(400)
+    r = page.evaluate("""() => { var nb = document.querySelector('.pd-notebook'); nb.scrollIntoView({ block: 'start' });
+      var pg = document.querySelector('.pd-notebook .pd-page'); pg.scrollTop = 1e6;
+      var last = Array.from(pg.querySelectorAll('p')).pop(), lr = last.getBoundingClientRect();
+      return [Math.round(nb.getBoundingClientRect().height), innerHeight, last.textContent, Math.round(lr.bottom)]; }""")
+    record("acell-notes", "iPad-size window: the notebook block fits the window", r[0] <= r[1], str(r))
+    record("acell-notes", "iPad-size window: the end of a long note is on screen when scrolled", r[2] == "THE LAST LINE" and r[3] <= r[1], str(r))
+    record("acell-notes", "no JS errors (notebook, short window)", not errs, str(errs))
+    page.close()
+
 def test_acell_session_notes_desk(p):
     """2026-10-30, the computer layout: Prep's Notes panel lists every note
     the session keeps (vault, Google Doc, uploaded page), adds a Google Doc
@@ -17197,6 +17221,7 @@ def main():
         safe(test_acell_link_suggest, browser, area="acell-links")
         safe(test_acell_mobile_release, browser, area="acell-mobile-play")
         safe(test_acell_mobile_decks, browser, area="acell-mobile")
+        safe(test_acell_play_notebook_short_window, browser, area="acell-notes")
         safe(test_acell_session_notes_desk, browser, area="acell-notes")
         safe(test_acell_tape_steps_once, browser, area="acell-tapes")
         safe(test_acell_tape_steps_by_clock, browser, area="acell-tapes")
