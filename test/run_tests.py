@@ -6851,7 +6851,7 @@ def test_acell_computer_layout(p):
     record("acell-pc", "five tabs: Session · Agents · Evidence · Library · Cells & ops", tabs == ["Session", "Agents", "Evidence", "Library", "Cells & ops"], str(tabs))
     record("acell-pc", "Session has no strip", page.is_hidden("#ac-sub"), "")
     parts = {}
-    for g, want in [("agents", ["play", "sheet"]), ("evidence", ["evidence", "ids"]), ("library", ["notes", "music"])]:
+    for g, want in [("agents", ["play", "sheet"]), ("evidence", ["evidence", "board", "ids"]), ("library", ["notes", "music"])]:
         page.click('#acell-tab-strip .tw[data-group="%s"]' % g)
         parts[g] = page.eval_on_selector_all("#ac-sub [data-sub]", "els => els.map(e => e.getAttribute('data-sub'))")
         record("acell-pc", g + "'s parts: " + " · ".join(want), parts[g] == want and page.evaluate("() => dgAcellTab()") == want[0], str(parts[g]))
@@ -15075,6 +15075,157 @@ def _field_notes_page(p, width=1300, height=860, extra_init="", docs=None):
     } catch (e) {}""" % (json.dumps(json.dumps(roster)), extra_init))
     return page, errs
 
+def push_board(page):
+    """The murder board's listeners (boards/...: cards, threads, notes, and
+    the board's own doc) get what's stored, each listener's where() honoured
+    -- what Firestore would send after a write anyone made."""
+    page.evaluate("""() => {
+      const docs = window.__dgFirestoreDocs || {};
+      (window.__dgFirestoreListeners || []).filter(l => l.path.indexOf('boards/') === 0).forEach(l => {
+        if (l.isDoc) { const d = docs[l.path]; l.success({ exists: !!d, id: l.path.split('/').pop(), data: () => d }); return; }
+        const pre = l.path + '/';
+        const w = Object.keys(docs).filter(k => k.indexOf(pre) === 0 && k.slice(pre.length).indexOf('/') === -1)
+          .filter(k => (l.wheres || []).every(x => docs[k][x[0]] === x[2]))
+          .map(k => ({ id: k.slice(pre.length), exists: true, data: () => docs[k] }));
+        l.success({ forEach: f => w.forEach(f), docs: w, size: w.length, empty: !w.length, docChanges: () => [] });
+      });
+    }""")
+
+FN_BOARD = f"boards/{FN_CELL}/ops/op_fn_a"
+
+def test_murder_board_player(p):
+    """2026-12-07 (v3.36.0), the murder board in the notebook: Evidences →
+    Board, the Cell's corkboard for one operation, across both pages.
+    Released evidence goes up from the tray; threads tie two cards; notes
+    are post-its (shared with the Cell) or pins (private: only the author
+    and the Handler). A player changes or removes only their own; the
+    Handler's lock stops changes. Everything is its own Firestore doc."""
+    fd = _field_notes_docs()
+    fd["evidence/ev_fn_2"] = {"title": "Tide chart", "body": "Low tide 04:12.", "cell_id": FN_CELL, "operation_id": "op_fn_a", "visible_to": [FN_CODE], "released": True, "created_at": 1600}
+    fd["evidence/ev_fn_3"] = {"title": "Ledger", "body": "Accounts.", "cell_id": FN_CELL, "operation_id": "op_fn_b", "visible_to": [FN_CODE], "released": True, "created_at": 900}
+    fd[FN_BOARD + "/cards/ev_fn_1"] = {"x": 100, "y": 100, "r": -2, "by": FN_MATE, "at": 1}
+    fd[FN_BOARD + "/notes/m1"] = {"x": 120, "y": 320, "on": "ev_fn_1", "by": FN_MATE, "text": "Signed twice.", "priv": False, "at": 1}
+    fd[FN_BOARD + "/notes/m2"] = {"x": 500, "y": 320, "on": "", "by": FN_MATE, "text": "Tom's secret", "priv": True, "at": 1}
+    fd[FN_BOARD + "/notes/o1"] = {"x": 700, "y": 420, "on": "", "by": FN_CODE, "text": "My hunch", "priv": True, "at": 1}
+    page, errs = _field_notes_page(p, docs=fd)
+    page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    page.click("#fn-closed .fn-cover")
+    page.click("#fn-veil .fn-tab[data-view=evidence]")
+    page.wait_for_selector("#fn-veil [data-gv-view=board]", timeout=10000)
+    page.click("#fn-veil [data-gv-view=board]")
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).filter(l => l.path.indexOf('boards/') === 0).length") >= 5, timeout_ms=8000)
+    wh = page.evaluate("() => (window.__dgFirestoreListeners || []).filter(l => l.path.endsWith('/notes')).map(l => JSON.stringify(l.wheres)).sort()")
+    record("board", "Board, beside List and Gallery: the Cell's board for the newest operation, across both pages",
+           page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === '%s/cards')" % FN_BOARD) and page.evaluate("() => document.querySelector('#fn-veil .fn-book').classList.contains('fn-spreading')"), "")
+    record("board", "a player asks only for shared notes and their own (what the rules allow)", wh == ['[["by","==","%s"]]' % FN_CODE, '[["priv","==",false]]'], str(wh))
+    push_board(page)
+    page.wait_for_selector("#fn-veil .dgb-card[data-card=ev_fn_1]", timeout=6000)
+    txt = page.inner_text("#fn-veil .dgb")
+    record("board", "the card is up; a teammate's shared note is a post-it with their name", "Signed twice." in txt and "Tom Hale" in txt, txt[:300])
+    record("board", "…a teammate's private note isn't there; your own private one is a pin", "Tom's secret" not in txt and page.locator("#fn-veil .dgb-pin[data-note=o1]").count() == 1 and page.locator("#fn-veil .dgb-pin[data-note=m2]").count() == 0, "")
+    tray = page.eval_on_selector_all("#fn-veil .dgb-tc", "els => els.map(e => e.getAttribute('data-tray'))")
+    record("board", "the tray: this operation's released evidence not yet up (not another operation's)", tray == ["ev_fn_2"], str(tray))
+    page.click("#fn-veil .dgb-tc[data-tray=ev_fn_2]")
+    wait_for_condition(lambda: fs_doc(page, FN_BOARD + "/cards/ev_fn_2"), timeout_ms=3000)
+    c = fs_doc(page, FN_BOARD + "/cards/ev_fn_2") or {}
+    record("board", "tap it in the tray: it goes up, written as this Agent's", c.get("by") == FN_CODE and isinstance(c.get("x"), (int, float)), str(c))
+    # Drag a card.
+    box = page.locator("#fn-veil .dgb-card[data-card=ev_fn_1]").bounding_box()
+    page.mouse.move(box["x"] + 30, box["y"] + 60); page.mouse.down(); page.mouse.move(box["x"] + 130, box["y"] + 90, steps=6); page.mouse.up()
+    page.wait_for_timeout(200)
+    c1 = fs_doc(page, FN_BOARD + "/cards/ev_fn_1") or {}
+    record("board", "drag a card: it moves for everyone (its position saved)", c1.get("x", 100) > 120 and c1.get("by") == FN_CODE, str(c1))
+    # A note.
+    page.click("#fn-veil .dgb-dock [data-tool=note]")
+    bb = page.locator("#fn-veil .dgb-board").bounding_box()
+    page.mouse.click(bb["x"] + bb["width"] * 0.7, bb["y"] + bb["height"] * 0.15)
+    page.fill("#fn-veil .dgb-pop textarea", "The tide was out at 4.")
+    page.click("#fn-veil .dgb-pop [data-p=nsave]")
+    page.wait_for_timeout(200)
+    mine = [w["data"] for w in fs_writes(page, FN_BOARD + "/notes/") if w["op"] == "set" and (w["data"] or {}).get("text") == "The tide was out at 4."]
+    record("board", "Note: a post-it, shared with the Cell unless switched to Private", bool(mine) and mine[-1]["by"] == FN_CODE and mine[-1]["priv"] is False and page.locator("#fn-veil .dgb-slip", has_text="The tide was out").count() == 1, str(mine[-1:]))
+    # A teammate's post-it: read only.
+    page.click("#fn-veil .dgb-dock [data-tool=move]")
+    page.click("#fn-veil .dgb-slip[data-note=m1]")
+    record("board", "a teammate's post-it opens to read, not to change", page.locator("#fn-veil .dgb-pop textarea").count() == 0 and "Only Tom Hale or the Handler" in page.inner_text("#fn-veil .dgb-pop"), page.inner_text("#fn-veil .dgb-pop")[:200])
+    page.click("#fn-veil .dgb-pop [data-p=close]")
+    # A thread.
+    page.click("#fn-veil .dgb-dock [data-tool=thread]")
+    page.click("#fn-veil .dgb-card[data-card=ev_fn_1]")
+    page.click("#fn-veil .dgb-card[data-card=ev_fn_2]")
+    page.fill("#fn-veil .dgb-pop input", "same night")
+    page.click("#fn-veil .dgb-pop [data-p=tsave]")
+    th = [w["data"] for w in fs_writes(page, FN_BOARD + "/threads/") if w["op"] == "set"]
+    record("board", "Thread: tap two cards, name it -- a red thread between them", bool(th) and th[-1]["a"] == "ev_fn_1" and th[-1]["b"] == "ev_fn_2" and th[-1]["label"] == "same night" and th[-1]["by"] == FN_CODE and page.locator("#fn-veil .dgb-tl", has_text="same night").count() == 1, str(th[-1:]))
+    # The Handler locks it.
+    page.evaluate("(p) => { window.__dgFirestoreDocs[p] = { locked: true }; }", FN_BOARD)
+    push_board(page)
+    page.click("#fn-veil .dgb-dock [data-tool=note]")
+    n0 = len(fs_writes(page, FN_BOARD + "/notes/"))
+    page.mouse.click(bb["x"] + 60, bb["y"] + bb["height"] * 0.6)
+    page.wait_for_timeout(150)
+    record("board", "locked by the Handler: it says so, and nothing can be added", "locked" in page.inner_text("#fn-veil .dgb").lower() and page.locator("#fn-veil .dgb-pop").count() == 0 and len(fs_writes(page, FN_BOARD + "/notes/")) == n0, "")
+    # Another operation's board.
+    page.select_option("#fn-veil [data-ev-filter]", "op_fn_b")
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'boards/%s/ops/op_fn_b/cards')" % FN_CELL), timeout_ms=5000)
+    record("board", "the Operation drop-down opens that operation's board (old ones stay open)", page.evaluate("() => !(window.__dgFirestoreListeners || []).some(l => l.path === '%s/cards')" % FN_BOARD), "")
+    record("board", "no JS errors (board, notebook)", not errs, str(errs))
+    page.close()
+
+def test_murder_board_handler(p):
+    """v3.36.0, the murder board in A-Cell: Evidence → Board, live. The
+    Handler sees the players' private notes (and can hide them), changes
+    or removes anything, releases evidence from the tray, hides a card
+    from the players and locks the board; on a phone too."""
+    P = "boards/cell_osiris/ops/op_pl"
+    docs = acell_cell_fixture()
+    docs[P + "/cards/ev_tide"] = {"x": 200, "y": 120, "r": 2, "by": "TOMA-RY02", "at": 1}
+    docs[P + "/notes/n2"] = {"x": 600, "y": 400, "on": "", "by": "TOMA-RY02", "text": "Ainsley lies.", "priv": True, "at": 1}
+    docs[P + "/notes/n3"] = {"x": 300, "y": 400, "on": "ev_tide", "by": "MARA-KS01", "text": "Low tide.", "priv": False, "at": 1}
+    page, errs = open_acell_shell(p, docs=docs)
+    page.wait_for_timeout(400)
+    push_collection(page, "evidence")
+    acell_open(page, "board")
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).filter(l => l.path.indexOf('boards/') === 0).length") >= 4, timeout_ms=6000)
+    wh = page.evaluate("() => (window.__dgFirestoreListeners || []).filter(l => l.path.endsWith('/notes')).map(l => JSON.stringify(l.wheres))")
+    record("board-h", "Evidence → Board: the session's Cell and operation, every note", page.input_value("#panel-board [data-acb=op]") == "op_pl" and wh == ["[]"], str(wh))
+    push_board(page)
+    page.wait_for_selector("#panel-board .dgb-card[data-card=ev_tide]", timeout=6000)
+    record("board-h", "a player's private note shows to the Handler, as a pin with whose it is", page.locator("#panel-board .dgb-pin[data-note=n2]").count() == 1 and "Tomas Reyes" in page.inner_text("#panel-board .dgb-pin[data-note=n2]"), page.inner_text("#panel-board .dgb")[:200])
+    page.click("#panel-board [data-h=priv]")
+    record("board-h", "…Private notes: hidden with one switch", page.locator("#panel-board .dgb-pin[data-note=n2]").count() == 0, "")
+    page.click("#panel-board [data-h=priv]")
+    page.click("#panel-board .dgb-slip[data-note=n3]")
+    record("board-h", "the Handler can change or remove a player's note", page.locator("#panel-board .dgb-pop textarea").count() == 1 and page.locator("#panel-board .dgb-pop [data-p=ndel]").count() == 1, "")
+    page.click("#panel-board .dgb-pop [data-p=ndel]")
+    record("board-h", "…Remove deletes it", any(w["op"] == "delete" and w["path"] == P + "/notes/n3" for w in fs_writes(page, P + "/notes/")), "")
+    tray = page.eval_on_selector_all("#panel-board .dgb-tc", "els => els.map(e => e.getAttribute('data-tray') + (e.classList.contains('un') ? ':un' : ''))")
+    record("board-h", "the tray has this operation's unreleased evidence too, marked", "ev_ledger:un" in tray, str(tray))
+    page.click("#panel-board .dgb-tc[data-tray=ev_ledger]")
+    wait_for_condition(lambda: fs_doc(page, P + "/cards/ev_ledger"), timeout_ms=5000)
+    ev = fs_doc(page, "evidence/ev_ledger") or {}
+    record("board-h", "…a tap releases it to the players and pins it up", ev.get("released") is True and (fs_doc(page, P + "/cards/ev_ledger") or {}).get("by") == "handler", str(ev.get("released")))
+    page.click("#panel-board .dgb-dock [data-tool=move]")
+    page.click("#panel-board .dgb-card[data-card=ev_tide]")
+    page.click("#panel-board .dgb-pop [data-p=hide]")
+    record("board-h", "a card can be hidden from the players", ((fs_doc(page, P) or {}).get("hidden") or {}).get("ev_tide") is True and page.locator("#panel-board .dgb-card.hid[data-card=ev_tide]").count() == 1, str(fs_doc(page, P)))
+    page.click("#panel-board [data-h=lock]")
+    record("board-h", "Lock board: the players can only look", (fs_doc(page, P) or {}).get("locked") is True, str(fs_doc(page, P)))
+    record("board-h", "no JS errors (board, A-Cell)", not errs, str(errs))
+    page.close()
+    page, errs = open_phone(p, docs=docs)
+    push_collection(page, "evidence")
+    page.click("#acm-tabs [data-acm-go=evidence]")
+    page.click("[data-acm-seg=board]")
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).filter(l => l.path.indexOf('boards/') === 0).length") >= 4, timeout_ms=6000)
+    push_board(page)
+    page.wait_for_selector("#panel-board .dgb-card[data-card=ev_tide]", timeout=6000)
+    dock = page.locator("#panel-board .dgb-dock").bounding_box(); fab = page.locator("#acm-fab").bounding_box(); tr = page.locator("#panel-board .dgb-tray").bounding_box()
+    record("board-h", "on the phone: Evidence · Board, the board above the + button, tools and tray in view", dock["y"] + dock["height"] <= fab["y"] + 4 and tr["y"] + tr["height"] <= fab["y"] + 30 and page.evaluate("() => document.documentElement.scrollWidth <= innerWidth + 1"), str([dock, tr, fab]))
+    record("board-h", "no JS errors (board, phone)", not errs, str(errs))
+    page.close()
+
 def _notebook_text(page):
     return page.evaluate("() => { const b = document.querySelector('#fn-veil [data-fn-slot=body]'); return b && !b.hidden ? b.innerText : ''; }")
 
@@ -16953,6 +17104,8 @@ def main():
         safe(test_acell_mobile_cells_add, browser, area="acell-mobile")
         safe(test_acell_mobile_mat, browser, area="acell-mobile")
         safe(test_notebook_mat_phone, browser, area="notebook-mat")
+        safe(test_murder_board_player, browser, area="board")
+        safe(test_murder_board_handler, browser, area="board-h")
         safe(test_notebook_mat, browser, area="notebook-mat")
         safe(test_table_radio_embed_needs_tap, browser, area="radio")
         safe(test_table_radio_loop_mid_track, browser, area="radio")

@@ -985,6 +985,7 @@
     if (view === 'notes' && state.notesMode === 'spread') return 'notes';
     if (view === 'fieldid' && state.fieldIdMode === 'fab') return 'fab';
     if (view === 'mat' && !splitOn()) return 'mat';   // the mat across both pages
+    if (view === 'evidence' && !splitOn() && evView() === 'board') return 'board';   // the murder board too
     return '';
   }
   // The combat mat (2026-11-17): the Cell's mat, live and read-only, drawn
@@ -1015,6 +1016,7 @@
 
   function render() {
     if (matView && state.view !== 'mat') { matView.destroy(); matView = null; }
+    if (boardView) { boardView.destroy(); boardView = null; }
     if (!state.open) return;
     if (splitOn() && state.view === 'agentfile') state.view = state.splitView;
     var view = state.view;
@@ -1039,6 +1041,7 @@
     if (!persistentSlot) { body.innerHTML = ''; body.scrollTop = 0; body.onclick = null; }
     if (kind === 'notes') { pageNotesSpread(); return; }
     if (kind === 'mat') { var sp = slot('spread'); sp.innerHTML = '<div class="fn-mat-spread"></div>'; pageMat(sp.firstChild); return; }
+    if (kind === 'board') { var sb2 = slot('spread'); sb2.innerHTML = '<div class="fn-board-spread"></div>'; pageEvidence(sb2.firstChild); return; }
     if (kind === 'fab' || persistentSlot === 'embed-fab') { pageFabricator(spread ? slot('spread') : slot('embed-fab'), spread); return; }
     var fn = {
       agentfile: pageAgentFile, fieldid: pageFieldId, req: pageRequisition, dice: pageDice,
@@ -1381,6 +1384,17 @@
   var EV_SORT_KEY = 'dg_evidence_sort';
   // List or Gallery, per device (the same key on Agent Hub and in Notes).
   var EV_VIEW_KEY = 'dg_evidence_view';
+  // v3.36.0: Board, the Cell's murder board (assets/evidence-board.js) --
+  // only here, so it's kept under the same key without the shared
+  // List | Gallery reader knowing it (that reads it as List).
+  function evView() { if (lsGet(EV_VIEW_KEY) === 'board') return 'board'; var G = window.dgEvidenceGallery; return G ? G.getView(EV_VIEW_KEY) : 'list'; }
+  function evSwitchHtml() {
+    var v = evView();
+    return '<span class="dg-gv-switch" role="group" aria-label="View">' + [['list', 'List'], ['gallery', 'Gallery'], ['board', 'Board']].map(function (x) {
+      return '<button type="button" data-gv-view="' + x[0] + '" aria-pressed="' + (v === x[0]) + '"' + (v === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
+    }).join('') + '</span>';
+  }
+  var boardView = null;
   var EV_SORTS = [['new', 'Newest first'], ['old', 'Oldest first'], ['az', 'A → Z'], ['za', 'Z → A']];
   function evSort() { var v = lsGet(EV_SORT_KEY); return EV_SORTS.some(function (o) { return o[0] === v; }) ? v : 'new'; }
   function sortEvidence(list, how) {
@@ -1440,13 +1454,43 @@
           (hasUnfiled ? '<option value="UNFILED"' + (state.evOp === 'UNFILED' ? ' selected' : '') + '>Unfiled</option>' : '') +
           '</select><label>Sort</label><select class="fn-select" data-ev-sort>' +
           EV_SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (evSort() === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
-          '</select><span class="fn-filter-tags" data-ev-tagwrap></span>' + (G ? '<label>View</label>' + G.switchHtml(G.getView(EV_VIEW_KEY)) : '') + '</div><div data-ev-list></div>';
+          '</select><span class="fn-filter-tags" data-ev-tagwrap></span>' + (G ? '<label>View</label>' + evSwitchHtml() : '') + '</div><div data-ev-list></div>';
         function draw() {
           var shown = sortEvidence(items.filter(function (h) {
             return (!state.evOp || (state.evOp === 'UNFILED' ? !h.operation_id : h.operation_id === state.evOp)) &&
               (!T || T.matches(h.htags, ownTags[h.evidence_id], state.evTag));
           }), evSort());
           var list = body.querySelector('[data-ev-list]');
+          if (boardView) { boardView.destroy(); boardView = null; }
+          // Board (v3.36.0): one operation's -- the chosen one, or the newest's.
+          if (evView() === 'board') {
+            var op = state.evOp || (items[0] && items[0].operation_id) || 'UNFILED';
+            if (!state.evOp) { state.evOp = op; var sel = body.querySelector('[data-ev-filter]'); if (sel) sel.value = op; }
+            var forOp = items.filter(function (h) { return op === 'UNFILED' ? !h.operation_id : h.operation_id === op; });
+            list.innerHTML = '<p class="fn-muted">Pinning up the board…</p>';
+            loadScriptOnce(url('assets/evidence-board.js'), function () { return !!window.dgBoard; }).then(function () {
+              if (!state.open || state.view !== 'evidence' || evView() !== 'board' || !list.isConnected) return;
+              var names = {}; names[a.code] = agentName(a);
+              (data.members || []).forEach(function (m) { names[m.code] = m.name || m.code; });
+              list.innerHTML = '<div class="fn-board" style="height:520px;margin-top:8px"></div>';
+              // The board fills the page under the filters, so its tools and tray stay on the page.
+              var slotEl = list.closest('[data-fn-slot]') || body, hostEl = list.firstChild;
+              var fitBoard = function () {
+                if (!hostEl.isConnected) { window.removeEventListener('resize', fitBoard); return; }
+                // On a phone the page runs under the notebook's tab bar: stop above it.
+                var bottom = Math.min(slotEl.getBoundingClientRect().bottom, narrow() ? window.innerHeight - 64 : Infinity);
+                var room = bottom - hostEl.getBoundingClientRect().top - 10;
+                hostEl.style.height = Math.max(320, Math.min(room > 200 ? room : window.innerHeight * 0.7, 900)) + 'px';
+              };
+              fitBoard(); window.addEventListener('resize', fitBoard);
+              boardView = window.dgBoard.mount(list.firstChild, {
+                db: window.firebase.firestore(), cellId: cellIdFor(a), opId: op === 'UNFILED' ? '' : op, me: a.code, names: names,
+                evidence: forOp.map(function (h) { return { id: h.evidence_id, title: h.title, body: h.body, photo: h.photo, released: true }; }),
+                onOpen: function (id) { if (G) G.setView(EV_VIEW_KEY, 'gallery'); state.evDetail = id; render(); }
+              });
+            }, function (e) { list.innerHTML = '<p class="fn-p">The board could not be opened: ' + esc((e && e.message) || e) + '</p>'; });
+            return;
+          }
           // Gallery: the pinboard; a tap opens that one Evidence, with a
           // way back to the board.
           if (G && G.getView(EV_VIEW_KEY) === 'gallery') {
@@ -1551,8 +1595,10 @@
         drawTagFilter();
         Array.prototype.forEach.call(body.querySelectorAll('[data-gv-view]'), function (b) {
           b.addEventListener('click', function () {
-            G.setView(EV_VIEW_KEY, b.getAttribute('data-gv-view'));
+            var was = evView(), v = b.getAttribute('data-gv-view');
+            if (v === 'board') lsSet(EV_VIEW_KEY, 'board'); else G.setView(EV_VIEW_KEY, v);
             state.evDetail = '';
+            if ((was === 'board') !== (v === 'board')) { render(); return; }
             Array.prototype.forEach.call(body.querySelectorAll('[data-gv-view]'), function (x) {
               var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on));
             });

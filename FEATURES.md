@@ -1389,6 +1389,32 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   walk all 81 functions to their homes on the phone;
   `test_acell_mobile_layout`, `test_acell_computer_layout`.
 
+- **The murder board** (v3.36.0, 2026-12-07; the Handler's mock-up,
+  then: shared notes as post-its, private as pins; a player removes only
+  their own; one board per operation, old ones open). A Cell's corkboard
+  for one operation, drawn and synced by `assets/evidence-board.js`
+  (`dgBoard.mount(el, opts)`), shown in the notebook's Evidences as
+  **Board** beside List and Gallery (`assets/field-notes.js`, across both
+  pages on a computer; the Operation drop-down picks the board) and in
+  A-Cell as Evidence → **Board** (`assets/acell-board.js`, panel
+  `board`; on the phone Evidence · Board). Cards are released evidence
+  pinned up from the tray; a thread ties two cards and can carry a label;
+  a note is a post-it (shared with the Cell) or, switched Private, a pin
+  only its author and the Handler see. A player moves any card but
+  changes or removes only their own threads and notes. The Handler sees
+  every note (a switch hides the private ones), changes or removes
+  anything, hides a card from the players, locks the board, and releases
+  unreleased evidence from the tray. Firestore:
+  `boards/{cellId}/ops/{opKey}` (`locked`, `hidden`) with `cards/{evId}`,
+  `threads/{id}`, `notes/{id}` each their own doc (people working at once
+  never overwrite each other); moves show locally at once and are written
+  about every 150 ms while dragging. The rules
+  (`firestore.rules`, `boards/...`) check Cell membership from the path,
+  the author on every player write, and the lock; a player's notes come
+  from two queries (`priv == false`, `by == me`) the rules can prove.
+  Tests: `test_murder_board_player`, `test_murder_board_handler`, and
+  `test/rules/run.sh` (31 rule checks on the Firestore emulator).
+
 ## 7. Table Radio (shared music widget)
 
 **What it's for:** keeps every player "tuned in" to whatever the
