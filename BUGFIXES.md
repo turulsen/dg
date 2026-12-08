@@ -8090,3 +8090,23 @@ YouTube, and has no iPhone. `test_table_radio_embed_needs_tap` checks the
 rule and the tap flow with a YouTube player that refuses to play until
 tapped. To confirm at the table. `sw.js` `CACHE_NAME` v362.
 
+## "As the player sees it" unreadable in the dark look (v3.36.1)
+
+Phone screenshot, 2026-12-08, A-Cell's "As Marci sees it": the Agent
+File's name, HP / WP / SAN, the stamps, the section tabs and the skills
+were dark on dark; only the stat cards (their own cream) read. This
+finishes v3.35.0's move to named colours, which caused it. The Agent
+File (assets/agent-paper.js) is the player's own paper, drawn in its own
+dark ink on Agent Hub and in the notebook. A-Cell shows it in its window
+(`.ac-sheetmodal .vn-sheet`), whose ground became a named surface, dark
+in Walnut Terminal. Before v3.35.0 the in-page recolouring also lightened
+the paper's ink; with that gone, nothing did. The dark-look audit never
+opened this window.
+
+Now the window is the player's paper in either look: inside it the named
+colours take their Classic values (acell-tokens.css), and its fields are
+paper too (acell-terminal.css). "As <player> sees it" looks as the player
+sees it. `test_acell_look_terminal` opens it on a phone in the dark look
+and checks the paper and that no word is near-invisible; it fails on the
+old code. `sw.js` `CACHE_NAME` v364.
+

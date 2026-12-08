@@ -20,7 +20,12 @@
    cassettes and the console, the ID card, the Dice Roller's and radio's
    own looks, stamps and plates.
    ══════════════════════════════════════════════════════════════════ */
-:root{
+/* Classic on :root -- and on the Agent File's window in either look
+   (2026-12-08): the Agent File is the player's own paper (Agent Hub and the
+   notebook draw it in dark ink), and "As <player> sees it" must look as they
+   see it. In Walnut Terminal its window went dark under that ink. The names
+   take their paper values inside it, whatever the look. */
+:root, body.ac-term .ac-sheetmodal .vn-sheet{
   --c-s1:#fffdf4; --c-s2:#efe6cc; --c-s3:#e9dfbf; --c-s4:#b9a274;
   --c-ink:#2a2418; --c-ink2:#5a4e38; --c-ink3:#8a7a5a;
   --c-edge1:#d8cba4; --c-edge2:#b8a878; --c-edge3:#2a2418;

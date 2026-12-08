@@ -1350,7 +1350,9 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   (`assets/acell-terminal.js`, which re-emitted every rule's colours at
   load), itself a fix for v3.34.0's generated file. The hand-made
   `assets/acell-terminal.css` (the desk, bars, tabs, sheet, buttons,
-  rounded corners) still comes after and wins. Props keep their paper:
+  rounded corners) still comes after and wins. The Agent File's window
+  (As the player sees it, Edit sheet) is the player's paper in either look
+  (v3.36.1: the names take their Classic values inside it). Props keep their paper:
   Initiative's post-its, the mat's map, marks, uploaded pages, the ID
   Creator's card, the evidence viewer, the Dice Roller's and radio's own
   looks. Agent

@@ -5201,6 +5201,17 @@ def test_acell_look_terminal(p):
     page.wait_for_selector(".evidence-card input[type=checkbox]", timeout=4000)
     ev = page.evaluate("() => { const c = document.querySelector('.evidence-card input[type=checkbox]'), b = [...document.querySelectorAll('.evidence-card .paper-btn')][0]; return [getComputedStyle(c).backgroundColor, getComputedStyle(c, '::after').backgroundColor, getComputedStyle(b).borderRadius]; }")
     record("acell-look", "phone Evidence: the Released switch shows (track and knob differ), buttons rounded", ev[0] != ev[1] and ev[1] == "rgb(239, 226, 194)" and ev[2] == "9px", str(ev))
+    # 2026-12-08 (phone screenshot, "As Marci sees it"): the Agent File's window
+    # went dark under its dark ink. It's the player's paper in either look.
+    page.evaluate("() => dgAcPlayers.editSheet('MARA-KS01', { view: true, asPlayer: true })")
+    page.wait_for_selector(".ac-sheetmodal .as-paper", timeout=8000)
+    page.wait_for_timeout(600)
+    scan = page.evaluate(DARK_SCAN)
+    # Near-invisible text (the bug: dark ink on dark, about 1.2:1); the paper's own quiet grey small print is its design, as on Agent Hub.
+    low = [x["t"] for x in scan["low"] if x["r"] < 2.5]
+    bg = page.evaluate("() => getComputedStyle(document.querySelector('.ac-sheetmodal .vn-sheet')).backgroundColor")
+    record("acell-look", "phone, Terminal: As the player sees it is the player's paper, every word readable", bg == "rgb(239, 230, 204)" and not low, f"{bg} {low[:5]}")
+    page.evaluate("() => document.querySelectorAll('.vn-modal').forEach(m => m.remove())")
     record("acell-look", "no JS errors (look, phone)", not errs, str(errs))
     page.close()
 
@@ -5287,6 +5298,38 @@ def test_acell_dark_audit(p):
     page.close()
     record("acell-dark", "every audited screen reads in the dark look: no low contrast, leftover paper, folder ears or overflow (computer and phone)", not bad, json.dumps(bad)[:900])
     record("acell-dark", "no JS errors (dark audit)", not errs and not errs2, str(errs + errs2))
+
+def test_acell_shared_windows_dark(p):
+    """2026-12-08 ("As Marci sees it" was dark on dark): every A-Cell window
+    that hosts a piece shared with the players' side -- the Agent File (view,
+    edit, as the player sees it), the Players tab's open Agent, the Play
+    desk's evidence viewer, the phone's Agent screens and Play's Agent sheet
+    -- opened in the dark look: no text near-invisible (under 3:1)."""
+    bad = {}
+    def scan(page, name):
+        page.wait_for_timeout(600)
+        low = [x["t"][:40] for x in page.evaluate(DARK_SCAN)["low"] if x["r"] < 3.0]
+        if low: bad[name] = low[:4]
+    def close(page): page.evaluate("() => document.querySelectorAll('.vn-modal').forEach(m => m.remove())")
+    page, errs = open_acell_shell(p, width=1300, height=900, storage={"dg_acell_look": "terminal"})
+    page.wait_for_timeout(600); push_collection(page, "evidence")
+    page.evaluate("() => dgAcPlayers.editSheet('MARA-KS01', { view: true })"); page.wait_for_selector(".ac-sheetmodal .as-paper"); scan(page, "agent-file")
+    page.click(".ac-sheetmodal [data-a=edit]"); scan(page, "agent-file-edit"); close(page)
+    page.evaluate("() => dgAcellTab('play')"); page.wait_for_timeout(500)
+    page.evaluate("() => dgAcellRoster.open('MARA-KS01', true)"); page.wait_for_timeout(1000); scan(page, "players-open")
+    page.click("#ac-modes [data-mode=play]"); page.wait_for_selector(".pd-fopen", timeout=6000)
+    page.click(".pd-fopen >> nth=0"); scan(page, "desk-evidence-viewer"); close(page)
+    page.close()
+    page, errs2 = open_phone(p, storage={"dg_acell_look": "terminal"})
+    page.evaluate("() => dgSessions.setCurrent('sess_4')"); push_collection(page, "evidence")
+    for t in ["file", "bonds", "history"]:
+        page.evaluate("(t) => dgAcm.go('agent', { code: 'MARA-KS01', tab: t })", t); scan(page, "phone-agent-" + t)
+    page.evaluate("() => dgAcPlayers.editSheet('MARA-KS01', { view: true, asPlayer: true })"); page.wait_for_selector(".ac-sheetmodal .as-paper"); scan(page, "phone-as-player"); close(page)
+    page.evaluate("() => dgAcm.setMode('play')"); page.wait_for_timeout(400)
+    page.evaluate("() => dgAcm.go('agent-sheet', 'MARA-KS01')"); page.wait_for_timeout(1200); scan(page, "phone-play-agent-sheet")
+    page.close()
+    record("acell-dark", "every window hosting a shared player-side piece reads in the dark look (Agent File, Players, evidence viewer, phone Agent screens)", not bad, json.dumps(bad)[:600])
+    record("acell-dark", "no JS errors (shared windows)", not errs and not errs2, str(errs + errs2))
 
 def test_acell_handover(p):
     """2026-12-06, Hand over (A-Cell, Handler only): an Agent to another
@@ -17076,6 +17119,7 @@ def main():
         safe(test_acell_mat_no_cell, browser, area="acell-mat-cell")
         safe(test_acell_mat_tokens_panel, browser, area="mat-tokens")
         safe(test_acell_look_terminal, browser, area="acell-look")
+        safe(test_acell_shared_windows_dark, browser, area="acell-dark")
         safe(test_acell_colour_tokens, browser, area="acell-tokens")
         safe(test_acell_dark_audit, browser, area="acell-dark")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
