@@ -5116,14 +5116,31 @@ ACELL_LITERAL_COLOUR_CEILING = {   # 2026-12-07, v3.35.0: what's left after the 
     'assets/acell-tape-editor.js': 6, 'assets/acell-ids.js': 4, 'a-cell.html': 156,
 }
 
+RETIRED_COLOUR_NAMES = re.compile(r'--(?:c-(?:s[1-4]|ink[23]?|edge[123]|inv(?:-ink)?|red-ink|green-ink2?|hi|blue-ink|purple-ink|amber-ink|steel-ink|tint-(?:red|blue|green))|ac-(?:ink[23]?|red|olive|paper|line)|acm-(?:ink[23]?|rule|red|paper|manila|gold)|t-(?:night|sheet|panel|raised|well|edge2?|txt[23]?|gold|red)|term-green(?:-dim)?)(?![\w-])')
+
 def test_acell_colour_tokens(p):
     """2026-12-07, v3.35.0 (the Handler: 'the entire thing should work
-    uniformly'): A-Cell's colours are named (--c-*, assets/acell-tokens.css)
-    and each look is a set of values for those names. Two guards: no file
-    gains a hard-coded colour (a ratchet -- a new style has to use a name, or
-    the ceiling is raised on purpose for a prop), and the same surfaces
-    really change between Classic and Walnut Terminal."""
-    import re
+    uniformly'): A-Cell's colours are named and each look is a set of values
+    for those names. v3.37.0: the names are the colour guide's (design/
+    tokens.json, generated into assets/dg-tokens.css by scripts/gen-tokens.py)
+    and A-Cell's five older name sets are gone. Guards: the generated CSS is
+    up to date, no retired name comes back, no file gains a hard-coded colour
+    (a ratchet -- a new style has to use a name, or the ceiling is raised on
+    purpose for a prop), only dg-tokens.css sets the guide's names, and the
+    same surfaces really change between Classic and Walnut Terminal."""
+    import re, subprocess, sys as _sys, glob
+    root = os.path.join(HERE, '..')
+    chk = subprocess.run([_sys.executable, os.path.join(root, 'scripts', 'gen-tokens.py'), '--check'], capture_output=True, text=True)
+    record("acell-tokens", "assets/dg-tokens.css matches design/tokens.json (scripts/gen-tokens.py --check)", chk.returncode == 0, (chk.stdout + chk.stderr).strip())
+    files = ['a-cell.html'] + [os.path.relpath(f, root) for f in sorted(glob.glob(os.path.join(root, 'assets', 'acell-*'))) if f.endswith(('.css', '.js'))] + ['assets/theme-folder.css', 'assets/agent-sheet.css', 'assets/evidence-md.js']
+    back = {f: sorted(set(RETIRED_COLOUR_NAMES.findall(open(os.path.join(root, f), encoding='utf-8').read()))) for f in files}
+    back = {f: v for f, v in back.items() if v}
+    record("acell-tokens", "A-Cell's retired colour names (--c-*, --ac-*, --acm-*, --t-*) are gone", not back, str(back))
+    guide = {t['name'] for t in json.load(open(os.path.join(root, 'design', 'tokens.json')))['color']['tokens']}
+    setdef = re.compile(r'(?<![\w-])--([a-z0-9-]+)\s*:')
+    redef = {f: sorted({n for n in setdef.findall(open(os.path.join(root, f), encoding='utf-8').read()) if n in guide} - {'surface-paper', 'ink-2'}) for f in files}
+    redef = {f: v for f, v in redef.items() if v}
+    record("acell-tokens", "only dg-tokens.css gives the guide's names their values", not redef, str(redef))
     col = re.compile(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)')
     dec = re.compile(r'(?<![-\w])(background(?:-color)?|color|border(?:-[a-z]+)*|outline(?:-color)?|fill)\s*:\s*([^;{}"\']+)')
     over = {}
@@ -5134,16 +5151,18 @@ def test_acell_colour_tokens(p):
         n = sum(len(col.findall(m.group(2))) for m in dec.finditer(s))
         if n > ceiling:
             over[f] = f"{n} > {ceiling}"
-    record("acell-tokens", "no A-Cell file gains a hard-coded colour (use a --c-* name)", not over, str(over))
+    record("acell-tokens", "no A-Cell file gains a hard-coded colour (use a name from design/tokens.json)", not over, str(over))
     page, errs = open_acell_shell(p, storage={"dg_acell_look": "classic"})
     page.wait_for_timeout(600)
-    probe = "() => { const s = getComputedStyle(document.documentElement); const b = getComputedStyle(document.body); return [b.getPropertyValue('--c-s1').trim(), b.getPropertyValue('--c-ink').trim(), !!document.querySelector('link[href*=\"acell-tokens.css\"]'), typeof window.dgAcTerm]; }"
+    probe = "() => { const b = getComputedStyle(document.body); return [b.getPropertyValue('--surface-card').trim(), b.getPropertyValue('--ink').trim(), !!document.querySelector('link[href*=\"dg-tokens.css\"]'), !document.querySelector('link[href*=\"acell-tokens.css\"]'), b.getPropertyValue('--ink-3').trim()]; }"
     c = page.evaluate(probe)
-    record("acell-tokens", "Classic: the names carry the paper and ink; the in-page recolouring is gone", c[:3] == ["#fffdf4", "#2a2418", True] and c[3] == "undefined", str(c))
+    record("acell-tokens", "Classic: the guide's names carry the paper and ink (ink-3 at the readable #6d5f44)", c == ["#fffdf4", "#1c1608", True, True, "#6d5f44"], str(c))
     page.evaluate("() => dgAcellLook.set('terminal')")
     page.wait_for_timeout(200)
     t = page.evaluate(probe)
     record("acell-tokens", "Walnut Terminal: the same names, dark values", t[:2] == ["#24190f", "#efe2c2"], str(t))
+    isl = page.evaluate("() => { const d = document.createElement('div'); d.className = 'acm-pi'; document.body.appendChild(d); const v = getComputedStyle(d).getPropertyValue('--ink').trim(); d.remove(); return v; }")
+    record("acell-tokens", "a post-it keeps Classic ink in Walnut Terminal (a Classic island)", isl == "#1c1608", isl)
     record("acell-tokens", "no JS errors (tokens)", not errs, str(errs))
     page.close()
 

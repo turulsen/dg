@@ -151,8 +151,8 @@
     st.id = 'dg-gv-style';
     st.textContent =
       '.dg-gv-switch{display:inline-flex;vertical-align:middle;border:1px solid rgba(28,22,8,.5);border-radius:2px;overflow:hidden}' +
-      '.dg-gv-switch button{font:9.5px "Courier Prime",monospace;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border:0;background:transparent;color:var(--c-ink2, rgba(28,22,8,.7));cursor:pointer;line-height:1.4}' +
-      '.dg-gv-switch button.on{background:var(--c-inv, rgba(28,22,8,.82));color:var(--c-inv-ink, #f3ecd8)}' +
+      '.dg-gv-switch button{font:9.5px "Courier Prime",monospace;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border:0;background:transparent;color:var(--ink-2, rgba(28,22,8,.7));cursor:pointer;line-height:1.4}' +
+      '.dg-gv-switch button.on{background:var(--inverse-surface, rgba(28,22,8,.82));color:var(--inverse-ink, #f3ecd8)}' +
       '.dg-gv{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--gv-min,150px),1fr));gap:26px 20px;padding:12px 4px 6px}' +
       '.dg-gv.compact{--gv-min:86px;gap:14px 10px;padding-top:9px}' +
       '.dg-gv-t{position:relative;display:block;width:100%;text-align:center;font:inherit;color:#1c1608;cursor:pointer;border:0;' +

@@ -12,24 +12,12 @@
    ══════════════════════════════════════════════ */
 
 :root{
-  /* Paper system */
-  --paper:#f4eed8;
+  /* Colours: assets/dg-tokens.css (generated from design/tokens.json,
+     v3.37.0) defines --ink, --ink-2, --ink-3, --ink-placeholder, --rule
+     and the rest of the guide's names. The paper's texture stays here. */
   --paper-line:rgba(180,148,72,.18);
   --paper-margin:rgba(180,60,60,.22);
   --paper-shadow:0 4px 18px rgba(0,0,0,.22), 0 1px 4px rgba(0,0,0,.12);
-
-  /* Ink system */
-  --ink:#1c1608;
-  --ink-2:#4a3f28;
-  --ink-3:#8a7a5a;
-  --ink-placeholder:#b8a878;
-
-  /* Accent */
-  --red:#8b1a1a;
-  --green:#1a4a1a;
-
-  /* Rule */
-  --rule:rgba(160,130,70,.35);
 
   /* Tab strip */
   --tab-inactive:#bab3a0;
@@ -182,7 +170,7 @@ body.folder-theme{
 
 /* ── PAPER ── */
 .paper{
-  background:var(--paper);
+  background:var(--surface-paper);
   border-radius:1px;
   box-shadow:var(--paper-shadow);
   position:relative;
@@ -229,7 +217,7 @@ body.folder-theme{
 .hole{
   width:16px; height:16px;
   border-radius:50%;
-  background:color-mix(in srgb, var(--paper) 60%, transparent);
+  background:color-mix(in srgb, var(--surface-paper) 60%, transparent);
   box-shadow:inset 0 1px 4px rgba(0,0,0,.35), inset 0 0 0 1px rgba(0,0,0,.1);
 }
 
@@ -277,13 +265,13 @@ body.folder-theme{
   font-size:9px;
   letter-spacing:.14em;
   text-transform:uppercase;
-  border:1.5px solid var(--red);
-  color:var(--red);
+  border:1.5px solid var(--red-ink);
+  color:var(--red-ink);
   padding:3px 10px;
   opacity:.85;
   transform:rotate(-1deg);
 }
-.stamp.stamp-green{ border-color:var(--green); color:var(--green); transform:rotate(.6deg); }
+.stamp.stamp-green{ border-color:var(--green-ink); color:var(--green-ink); transform:rotate(.6deg); }
 
 /* ── PAPER BODY TEXT / ACTIONS ── */
 .dossier-line{ font-family:'Courier Prime',monospace; font-size:12px; color:var(--ink-2); line-height:1.8; margin-bottom:var(--s5); }
@@ -305,8 +293,8 @@ body.folder-theme{
   display:inline-block;
   transition:border-color .15s, background .15s;
 }
-.paper-btn:hover{ border-color:var(--red); background:rgba(139,26,26,.08); }
-.paper-btn.primary{ border-color:var(--red); color:var(--red); }
+.paper-btn:hover{ border-color:var(--red-ink); background:rgba(139,26,26,.08); }
+.paper-btn.primary{ border-color:var(--red-ink); color:var(--red-ink); }
 
 @media (max-width:560px){
   .tw{ padding:0 12px; height:34px; }

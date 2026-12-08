@@ -2,7 +2,8 @@
    page and each Agent's folder in the Agent Hub. Friendly's dossier
    layout (friendly.html .pv-*), in the shared paper/ink palette. */
 .as-paper{
-  --as-ink:#1c1608; --as-ink-2:#4a3f28; --as-ink-3:#8a7a5a; --as-rule:rgba(160,130,70,.5); --as-red:#8b1a1a;
+  /* The guide's names (assets/dg-tokens.css); the sanity tiers in agent-wear.css age --as-ink and --as-ink-2. */
+  --as-ink:var(--ink); --as-ink-2:var(--ink-2); --as-ink-3:var(--ink-3); --as-rule:var(--rule-strong); --as-red:var(--red-ink);
   font-family:'Courier Prime',monospace; color:var(--as-ink-2); font-size:12px; line-height:1.55;
 }
 .as-paper *, .as-paper *::before, .as-paper *::after{ box-sizing:border-box; }

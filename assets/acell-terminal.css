@@ -12,89 +12,74 @@
    evidence photos, stamps.
    ══════════════════════════════════════════════════════════════════ */
 body.ac-term{
-  /* The named colours' Walnut values (assets/acell-tokens.css). */
-  --c-s1:#24190f; --c-s2:#24190f; --c-s3:#2e2015; --c-s4:#3a2a1c;
-  --c-ink:#efe2c2; --c-ink2:#c9b88a; --c-ink3:#a8966c;
-  --c-edge1:#3d2c1e; --c-edge2:#5a4630; --c-edge3:#8a7a5a;
-  --c-inv:#e9dcb8; --c-inv-ink:#1c120a;
-  --c-red-ink:#f08a7c; --c-green-ink:#a8d08a;
-  --c-hi:rgba(242,217,138,.16);
-  --c-blue-ink:#8fb4e8; --c-purple-ink:#c4a6f0; --c-amber-ink:#e0b060; --c-green-ink2:#8fc070;
-  --c-steel-ink:#8fb8d0;
-  --c-tint-red:#3a1e16; --c-tint-blue:#1c2830; --c-tint-green:#222c18;
-  --t-night:#140d08; --t-sheet:#1c130c; --t-panel:#24190f; --t-raised:#2e2015; --t-well:#100a06;
-  --t-edge:#352619; --t-edge2:#4a3622; --t-txt:#efe2c2; --t-txt2:#c9b88a; --t-txt3:#a8966c;
-  --t-gold:#f2d98a; --t-red:#a3221c; --t-glow:0 0 18px rgba(163,34,28,.55);
-  /* the shared folder theme */
-  --paper:#24190f; --paper-line:rgba(255,236,190,.07); --paper-margin:rgba(163,34,28,.35); --paper-shadow:0 14px 26px rgba(0,0,0,.45), inset 0 1px rgba(255,255,255,.04);
-  --ink:#efe2c2; --ink-2:#c9b88a; --ink-3:#a8966c; --ink-placeholder:#7a6a4a; --rule:#3d2c1e; --red:#e0574d; --green:#a8d08a;
+  /* The colours' Walnut values come from assets/dg-tokens.css (generated
+     from design/tokens.json, v3.37.0). Only the frame's own effects stay here. */
+  --t-glow:0 0 18px rgba(163,34,28,.55);
+  --paper-line:rgba(255,236,190,.07); --paper-margin:rgba(163,34,28,.35); --paper-shadow:0 14px 26px rgba(0,0,0,.45), inset 0 1px rgba(255,255,255,.04);
   --tab-inactive:#1c130c; --tab-active:#1c130c;
-  /* A-Cell's own */
-  --ac-ink:#efe2c2; --ac-ink2:#c9b88a; --ac-ink3:#a8966c; --ac-red:#e0574d; --ac-paper:#24190f; --ac-line:#3d2c1e;
-  background:radial-gradient(1100px 480px at 72% -12%, rgba(163,34,28,.26), transparent 62%), #140d08 !important;
+  background:radial-gradient(1100px 480px at 72% -12%, rgba(163,34,28,.26), transparent 62%), var(--walnut-night) !important;
   background-attachment:fixed !important;
-  color:#efe2c2;
+  color:var(--ink);
 }
-body.ac-term.acm, body.ac-term #acm-loose, body.ac-term .pd-init{ --acm-ink:#efe2c2; --acm-ink2:#c9b88a; --acm-ink3:#a8966c; --acm-rule:#4a3622; --acm-red:#e0574d; --acm-paper:#24190f; --acm-manila:#1c130c; --acm-gold:#f2d98a; }
-/* Post-its keep their paper and their ink. */
-body.ac-term .acm-pi, body.ac-term .acm-sticky, body.ac-term .pd-q{ color:#2a2418; --acm-ink:#1c1608; --acm-ink2:#4a3f28; --acm-ink3:#6b5a3a; }
-body.ac-term ::placeholder{ color:#7a6a4a; }
+/* Post-its keep their paper and their ink: they are Classic islands in design/tokens.json. */
+body.ac-term .acm-pi, body.ac-term .acm-sticky, body.ac-term .pd-q{ color:var(--ink); }
+body.ac-term ::placeholder{ color:var(--ink-placeholder); }
 body.ac-term ::selection{ background:rgba(242,217,138,.35); }
 
 /* ── The computer: the bar, the modes ── */
-body.ac-term .ac-top{ background:rgba(28,19,12,.85); border:1px solid var(--t-edge); border-radius:16px; padding:10px 14px; margin-top:12px; box-shadow:0 10px 26px rgba(0,0,0,.4); color:var(--t-txt2); }
-body.ac-term .ac-pill{ background:var(--t-well); border-color:var(--t-edge2); border-radius:10px; color:var(--t-txt); }
-body.ac-term .ac-modes{ background:var(--t-well); border:1px solid var(--t-edge2); border-radius:12px; padding:3px; }
-body.ac-term .ac-modes button{ border:0; border-radius:9px; color:var(--t-txt3); }
-body.ac-term .ac-modes button.on{ background:var(--t-red); color:#fff; box-shadow:var(--t-glow); }
+body.ac-term .ac-top{ background:rgba(28,19,12,.85); border:1px solid var(--edge-hairline); border-radius:16px; padding:10px 14px; margin-top:12px; box-shadow:0 10px 26px rgba(0,0,0,.4); color:var(--ink-2); }
+body.ac-term .ac-pill{ background:var(--walnut-well); border-color:var(--edge-line); border-radius:10px; color:var(--ink); }
+body.ac-term .ac-modes{ background:var(--walnut-well); border:1px solid var(--edge-line); border-radius:12px; padding:3px; }
+body.ac-term .ac-modes button{ border:0; border-radius:9px; color:var(--ink-3); }
+body.ac-term .ac-modes button.on{ background:var(--red-action); color:#fff; box-shadow:var(--t-glow); }
 /* the folder: tabs and the sheet */
 body.ac-term .folder{ filter:none !important; }
-body.ac-term .folder-body{ background:var(--t-sheet) !important; border:1px solid var(--t-edge); border-radius:16px !important; box-shadow:0 24px 50px rgba(0,0,0,.5); }
+body.ac-term .folder-body{ background:var(--walnut-sheet) !important; border:1px solid var(--edge-hairline); border-radius:16px !important; box-shadow:0 24px 50px rgba(0,0,0,.5); }
 body.ac-term .folder-body::before, body.ac-term .folder-body::after{ display:none !important; }
 body.ac-term .tw{ background:transparent !important; border:1px solid transparent !important; border-radius:10px !important; box-shadow:none !important; }
-body.ac-term .tw span{ color:var(--t-txt3) !important; }
-body.ac-term .tw:hover:not(.active){ background:var(--t-raised) !important; }
-body.ac-term .tw.active{ background:var(--t-panel) !important; border-color:var(--t-edge) !important; box-shadow:inset 3px 0 var(--t-red) !important; }
-body.ac-term .tw.active span{ color:var(--t-gold) !important; }
+body.ac-term .tw span{ color:var(--ink-3) !important; }
+body.ac-term .tw:hover:not(.active){ background:var(--surface-well) !important; }
+body.ac-term .tw.active{ background:var(--surface-card) !important; border-color:var(--edge-hairline) !important; box-shadow:inset 3px 0 var(--red-action) !important; }
+body.ac-term .tw.active span{ color:var(--gold) !important; }
 
 /* ── Panels, fields, buttons: rounded, soft edges ── */
 body.ac-term .ac-panel, body.ac-term .pd-o, body.ac-term .paper, body.ac-term .sheet-wrap, body.ac-term .cell-card, body.ac-term .ac-topen{ border-radius:14px; }
-body.ac-term .pd-o{ background:var(--t-panel); border:1px solid var(--t-edge); box-shadow:0 14px 26px rgba(0,0,0,.4); overflow:hidden; }
+body.ac-term .pd-o{ background:var(--surface-card); border:1px solid var(--edge-hairline); box-shadow:0 14px 26px rgba(0,0,0,.4); overflow:hidden; }
 body.ac-term input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), body.ac-term select, body.ac-term textarea{
-  background-color:var(--t-well); color:var(--t-txt); border-color:var(--t-edge2); border-radius:9px; }
+  background-color:var(--walnut-well); color:var(--ink); border-color:var(--edge-line); border-radius:9px; }
 /* The Agent File's window stays the player's paper (acell-tokens.css): its fields too. */
 body.ac-term .ac-sheetmodal .vn-sheet input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), body.ac-term .ac-sheetmodal .vn-sheet select, body.ac-term .ac-sheetmodal .vn-sheet textarea{
-  background-color:var(--c-s1); color:var(--c-ink); border-color:var(--c-edge2); }
-body.ac-term input:focus-visible, body.ac-term select:focus-visible, body.ac-term textarea:focus-visible, body.ac-term button:focus-visible{ outline:2px solid var(--t-gold); outline-offset:1px; }
+  background-color:var(--surface-card); color:var(--ink); border-color:var(--edge-line); }
+body.ac-term input:focus-visible, body.ac-term select:focus-visible, body.ac-term textarea:focus-visible, body.ac-term button:focus-visible{ outline:2px solid var(--gold); outline-offset:1px; }
 body.ac-term button, body.ac-term .paper-btn, body.ac-term .ac-btn, body.ac-term .acm-btn, body.ac-term .mt-btn{ border-radius:9px; }
-body.ac-term .paper-btn{ background:var(--t-raised); color:var(--t-txt); border-color:var(--t-edge2); }
-body.ac-term .paper-btn:hover{ background:var(--t-well); }
-body.ac-term .ac-btn.p, body.ac-term .acm-btn.k, body.ac-term .paper-btn.primary{ background:var(--t-red) !important; color:#fff !important; border-color:var(--t-red) !important; box-shadow:var(--t-glow); }
+body.ac-term .paper-btn{ background:var(--surface-well); color:var(--ink); border-color:var(--edge-line); }
+body.ac-term .paper-btn:hover{ background:var(--walnut-well); }
+body.ac-term .ac-btn.p, body.ac-term .acm-btn.k, body.ac-term .paper-btn.primary{ background:var(--red-action) !important; color:#fff !important; border-color:var(--red-action) !important; box-shadow:var(--t-glow); }
 /* the vault's notes: cream text, gold links */
 body.ac-term .vn-h{ color:#f4ead2; }
 body.ac-term .vn-link{ color:#f2a090; border-bottom-color:rgba(242,160,144,.45); }
-body.ac-term .vn-ta{ background:var(--t-well); color:var(--t-txt); }
+body.ac-term .vn-ta{ background:var(--walnut-well); color:var(--ink); }
 body.ac-term .vn-flash{ background:rgba(242,217,138,.22); box-shadow:0 0 0 4px rgba(242,217,138,.22); }
 
 /* ── The phone: bars, the page, sheets ── */
-body.ac-term .acm-bar{ background:rgba(16,10,6,.94) !important; background-image:none !important; border-bottom:1px solid #2e2016 !important; color:var(--t-txt); }
-body.ac-term .acm-seal{ border-color:var(--t-gold); color:var(--t-gold); border-radius:10px; box-shadow:0 0 12px rgba(242,217,138,.25); }
-body.ac-term .acm-ib{ background:var(--t-panel); border-color:var(--t-edge); border-radius:10px; color:var(--t-txt); }
+body.ac-term .acm-bar{ background:rgba(16,10,6,.94) !important; background-image:none !important; border-bottom:1px solid #2e2016 !important; color:var(--ink); }
+body.ac-term .acm-seal{ border-color:var(--gold); color:var(--gold); border-radius:10px; box-shadow:0 0 12px rgba(242,217,138,.25); }
+body.ac-term .acm-ib{ background:var(--surface-card); border-color:var(--edge-hairline); border-radius:10px; color:var(--ink); }
 body.ac-term .acm-tabs{ background:#100a06 !important; border-top:1px solid #2e2016 !important; }
-body.ac-term .acm-tab{ color:var(--t-txt3); }
-body.ac-term .acm-tab.on{ color:var(--t-gold); }
-body.ac-term .acm-fab{ border-color:var(--t-sheet); box-shadow:0 0 22px rgba(163,34,28,.7), 0 8px 18px rgba(0,0,0,.5); }
-body.ac-term .acm-fold{ background:var(--t-sheet) !important; border:1px solid #2e2016; border-radius:18px; box-shadow:0 18px 36px rgba(0,0,0,.45); }
-body.ac-term .acm-sheet{ background:var(--t-sheet) !important; border-top:1px solid var(--t-edge); border-radius:20px 20px 0 0; }
-body.ac-term .acm-toast{ background:var(--t-panel); color:var(--t-txt); border:1px solid var(--t-red); border-radius:12px; }
-body.ac-term .acm-seg{ background:var(--t-well); border:1px solid var(--t-edge2); border-radius:12px; padding:3px; }
+body.ac-term .acm-tab{ color:var(--ink-3); }
+body.ac-term .acm-tab.on{ color:var(--gold); }
+body.ac-term .acm-fab{ border-color:var(--walnut-sheet); box-shadow:0 0 22px rgba(163,34,28,.7), 0 8px 18px rgba(0,0,0,.5); }
+body.ac-term .acm-fold{ background:var(--walnut-sheet) !important; border:1px solid #2e2016; border-radius:18px; box-shadow:0 18px 36px rgba(0,0,0,.45); }
+body.ac-term .acm-sheet{ background:var(--walnut-sheet) !important; border-top:1px solid var(--edge-hairline); border-radius:20px 20px 0 0; }
+body.ac-term .acm-toast{ background:var(--surface-card); color:var(--ink); border:1px solid var(--red-action); border-radius:12px; }
+body.ac-term .acm-seg{ background:var(--walnut-well); border:1px solid var(--edge-line); border-radius:12px; padding:3px; }
 body.ac-term .acm-seg button{ border-radius:9px; }
-body.ac-term .acm-modes button.on, body.ac-term .acm-seg button.on{ background:var(--t-red) !important; color:#fff !important; box-shadow:var(--t-glow); }
+body.ac-term .acm-modes button.on, body.ac-term .acm-seg button.on{ background:var(--red-action) !important; color:#fff !important; box-shadow:var(--t-glow); }
 body.ac-term .acm-card, body.ac-term .acm-row, body.ac-term .acm-blk > div:not(.acm-h){ border-radius:12px; }
 body.ac-term.acm-panel .folder-body{ border-radius:0 !important; border:0; }
 
 /* ── The combat mat: its dock and chips go dark, the map stays paper ── */
-body.ac-term .mt-dock .mt-chip, body.ac-term .mt-dock .mt-tools, body.ac-term .mt-dock > .mt-kit, body.ac-term .mt-dock > .mt-penp, body.ac-term .mt-dock .mt-morep{ background:#1c130c; border:1px solid var(--t-edge); border-radius:14px; }
+body.ac-term .mt-dock .mt-chip, body.ac-term .mt-dock .mt-tools, body.ac-term .mt-dock > .mt-kit, body.ac-term .mt-dock > .mt-penp, body.ac-term .mt-dock .mt-morep{ background:#1c130c; border:1px solid var(--edge-hairline); border-radius:14px; }
 body.ac-term .mt-dock .mt-tools .mt-tool{ border-radius:9px; }
 
 /* ── Less glow for those who ask for less motion ── */
@@ -102,7 +87,7 @@ body.ac-term .mt-dock .mt-tools .mt-tool{ border-radius:9px; }
 
 /* ── The Look switch (computer: the top bar; phone: More) ── */
 .ac-look{ font:inherit; font-family:'Courier Prime',monospace; font-size:11px; letter-spacing:.12em; text-transform:uppercase; background:none; color:#cdbf95; border:1px solid #5d5038; padding:6px 10px; cursor:pointer; }
-body.ac-term .ac-look{ background:var(--t-well); border-color:var(--t-edge2); color:var(--t-txt2); border-radius:9px; }
+body.ac-term .ac-look{ background:var(--walnut-well); border-color:var(--edge-line); color:var(--ink-2); border-radius:9px; }
 
 /* Initiative's post-its: paper and dark ink inside (the generated rules
    for .acm-g etc. would otherwise turn their text cream). */
@@ -116,22 +101,22 @@ body.ac-term .acm-ip .pd-name, body.ac-term .acm-ip .pd-file, body.ac-term .acm-
 body.ac-term .acm-ip .pd-file{ border-color:#2a2418 !important; background:transparent !important; }
 /* Controls with no colour of their own (the browser's black). */
 :where(body.ac-term) :where(button, select, input, textarea){ color:#efe2c2; }
-body.ac-term .acm-tag{ color:var(--t-txt2) !important; }
-body.ac-term .ac-rack{ background:linear-gradient(#2e2015,#1f150c); border-color:var(--t-edge); border-radius:14px; }
+body.ac-term .acm-tag{ color:var(--ink-2) !important; }
+body.ac-term .ac-rack{ background:linear-gradient(#2e2015,#1f150c); border-color:var(--edge-hairline); border-radius:14px; }
 body.ac-term .ac-shelf{ border-bottom-color:#100a06; }
 body.ac-term .mt-chips button.on{ color:#1c120a !important; }
-body.ac-term .mt-kith button{ background:var(--t-raised); color:var(--t-txt); border:1px solid var(--t-edge2); }
+body.ac-term .mt-kith button{ background:var(--surface-well); color:var(--ink); border:1px solid var(--edge-line); }
 /* Session prep's panels: rounded, a step lighter than the sheet. */
-body.ac-term .ac-pn{ border-radius:14px; overflow:hidden; border-color:var(--t-edge) !important; box-shadow:0 14px 26px rgba(0,0,0,.4), inset 0 1px rgba(255,255,255,.04); }
-body.ac-term .ac-ph{ border-bottom-color:var(--t-edge) !important; }
+body.ac-term .ac-pn{ border-radius:14px; overflow:hidden; border-color:var(--edge-hairline) !important; box-shadow:0 14px 26px rgba(0,0,0,.4), inset 0 1px rgba(255,255,255,.04); }
+body.ac-term .ac-ph{ border-bottom-color:var(--edge-hairline) !important; }
 
 /* ── 2026-12-07, from the Handler's phone screenshots ── */
 /* Folder ears: the tab above the phone's folder and each Agent's dossier. */
 body.ac-term .acm-fold::before, body.ac-term .acm-dos::before, body.ac-term .pd-dos::before{ display:none !important; }
 /* The Agents screen's dossiers: dark panels, cream names (they stayed manila with cream text). */
-body.ac-term .acm-dos{ background:var(--t-panel) !important; background-image:none !important; border:1px solid var(--t-edge) !important; border-radius:14px; transform:none !important; box-shadow:0 12px 24px rgba(0,0,0,.4); margin-top:10px; }
+body.ac-term .acm-dos{ background:var(--surface-card) !important; background-image:none !important; border:1px solid var(--edge-hairline) !important; border-radius:14px; transform:none !important; box-shadow:0 12px 24px rgba(0,0,0,.4); margin-top:10px; }
 body.ac-term .acm-dos .acm-g b{ color:#f4ead2 !important; }
-body.ac-term .acm-dos .acm-g small, body.ac-term .acm-dos .acm-g span{ color:var(--t-txt3) !important; }
+body.ac-term .acm-dos .acm-g small, body.ac-term .acm-dos .acm-g span{ color:var(--ink-3) !important; }
 /* Buttons on the phone's borrowed panels (Evidence, Cells, Sheet) were forced square. */
 body.ac-term.acm-panel .paper-btn, body.ac-term.acm-panel .ac-btn, body.ac-term.acm-panel .vn-btn{ border-radius:9px !important; }
 /* Evidence's Released switch: a visible track and knob. */
@@ -140,14 +125,14 @@ body.ac-term.acm-panel .evidence-card input[type="checkbox"]::after{ background:
 body.ac-term.acm-panel .evidence-card input[type="checkbox"]:checked{ background:#5f8a46 !important; }
 /* ✓ In session: readable green. */
 body.ac-term .paper-btn.ac-ev-add.on{ color:#a8d08a !important; border-color:#5f8a46 !important; background:rgba(95,138,70,.14) !important; }
-body.ac-term .evidence-card{ border-radius:14px; border-style:solid !important; border-color:var(--t-edge) !important; }
+body.ac-term .evidence-card{ border-radius:14px; border-style:solid !important; border-color:var(--edge-hairline) !important; }
 body.ac-term .evidence-card .ev-cell-tag, body.ac-term .evidence-card [class*="-tag"], body.ac-term .evidence-card [class*="chip"]{ border-radius:6px; }
 
 /* ── 2026-12-07, from the full-screen audit ── */
 /* Primary buttons that were dark ink: red, like every main action. */
-body.ac-term .vn-btn.p, body.ac-term .ho-b .p{ background:var(--t-red) !important; color:#fff !important; border-color:var(--t-red) !important; box-shadow:var(--t-glow); }
+body.ac-term .vn-btn.p, body.ac-term .ho-b .p{ background:var(--red-action) !important; color:#fff !important; border-color:var(--red-action) !important; box-shadow:var(--t-glow); }
 body.ac-term .acm-fab.open{ background:#3a2a1c !important; }
-body.ac-term .acm-btn.sr{ background:var(--t-red) !important; color:#fff !important; }
+body.ac-term .acm-btn.sr{ background:var(--red-action) !important; color:#fff !important; }
 /* Olive "ready" badges: a readable green. */
 body.ac-term .ac-badge.g{ color:#a8d08a !important; border-color:#5f8a46 !important; }
 body.ac-term .evidence-scope{ color:#f08a7c; }
@@ -161,10 +146,10 @@ body.ac-term .sv-seg button.on, body.ac-term .mt-seg button.on{ color:#1c120a !i
 body.ac-term .cell-card::before{ display:none !important; }
 body.ac-term .cell-card, body.ac-term .sheet-card{ border-radius:12px !important; }
 /* The Sheet's filter box: a field like the others. */
-body.ac-term #sheet-bulk-filter{ border:1px solid var(--t-edge2) !important; border-radius:9px !important; padding:6px 10px; background:var(--t-well) !important; }
+body.ac-term #sheet-bulk-filter{ border:1px solid var(--edge-line) !important; border-radius:9px !important; padding:6px 10px; background:var(--walnut-well) !important; }
 /* File inputs: the browser's white button in the look's colours. */
-body.ac-term input[type=file]::file-selector-button{ background:var(--t-raised); color:var(--t-txt); border:1px solid var(--t-edge2); border-radius:8px; padding:5px 10px; margin-right:10px; font:inherit; cursor:pointer; }
+body.ac-term input[type=file]::file-selector-button{ background:var(--surface-well); color:var(--ink); border:1px solid var(--edge-line); border-radius:8px; padding:5px 10px; margin-right:10px; font:inherit; cursor:pointer; }
 /* A tab's parts (v3.35.0), as the look's other segmented switches */
-body.ac-term .ac-sub{ background:var(--t-well); border:1px solid var(--t-edge2); border-radius:12px; padding:3px; }
+body.ac-term .ac-sub{ background:var(--walnut-well); border:1px solid var(--edge-line); border-radius:12px; padding:3px; }
 body.ac-term .ac-sub button{ border-radius:9px; border-right:0; }
-body.ac-term .ac-sub button.on{ background:var(--t-red); color:#fff; box-shadow:var(--t-glow); }
+body.ac-term .ac-sub button.on{ background:var(--red-action); color:#fff; box-shadow:var(--t-glow); }

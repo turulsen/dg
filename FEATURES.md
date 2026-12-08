@@ -1334,15 +1334,26 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   before the page paints from `dg_acell_look` (`terminal` by default,
   `classic`, `auto` = follow the device's dark mode) and owns the top
   bar's Look button and the phone's More row (`@look`).
-  **Colours are named** (`assets/acell-tokens.css`, v3.35.0): every
-  A-Cell style -- the `acell-*.css` files, the page's own `<style>`, and
-  the styles Hand over, the tape editor and the ID Creator add in
-  JavaScript -- uses `--c-*` names (surfaces `--c-s1`..`s4`, text
-  `--c-ink`..`ink3`, edges `--c-edge1`..`3`, `--c-inv`/`--c-inv-ink`
-  for an inverted chip, coloured inks, `--c-tint-*` for callouts and lit
-  toggles, `--c-hi` for a selected row). Classic sets them on `:root`,
-  Walnut Terminal on `body.ac-term` (top of `assets/acell-terminal.css`).
-  A new style uses a name, not a hex code. Props keep literal colours on
+  **Colours are named** (v3.35.0; the colour guide's names since
+  v3.37.0): the colour guide ("Delta Green Hub" design guide) is the
+  source. Its export is `design/tokens.json`; `scripts/gen-tokens.py`
+  writes `assets/dg-tokens.css` from it (`--check` fails when the CSS is
+  stale; `test_acell_colour_tokens` runs it). Every page that loads
+  `theme-folder.css` loads `dg-tokens.css` first. Names: surfaces
+  `--surface-card/paper/sheet/well/deep`, text `--ink`, `--ink-2`,
+  `--ink-3`, `--ink-placeholder`, edges `--edge-hairline/line/strong`,
+  `--rule`, `--rule-strong`, `--inverse-surface`/`--inverse-ink`, coloured
+  inks (`--red-ink`, `--red-action`, `--green-ink`, `--blue-ink`, ...),
+  `--tint-*`, `--highlight`, `--gold`, and fixed prop colours (walnut,
+  leather, manila, terminal green, post-its, cork, thread). Classic is on
+  `:root`, Walnut Terminal on `body.ac-term`; Classic islands keep paper
+  values in either look (the Agent File window, post-its). Older names
+  still read by unconverted pages (`--paper`, `--red`, `--green`) are
+  generated as aliases. To change a colour: change it in the guide,
+  export `tokens.json` to `design/`, run the script, commit both. Every
+  A-Cell style uses these names (A-Cell's v3.35.0 `--c-*` set and the
+  older `--ac-*`, `--acm-*`, `--t-*` sets are gone; the test fails if one
+  comes back). A new style uses a name, not a hex code. Props keep literal colours on
   purpose (post-its, cassettes and the console, the radio, the mat's map,
   stamps, the ID card, and dark frames the same in both looks).
   `test_acell_colour_tokens` holds a per-file ceiling on hard-coded
@@ -1352,11 +1363,11 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   `assets/acell-terminal.css` (the desk, bars, tabs, sheet, buttons,
   rounded corners) still comes after and wins. The Agent File's window
   (As the player sees it, Edit sheet) is the player's paper in either look
-  (v3.36.1: the names take their Classic values inside it). Props keep their paper:
+  (v3.36.1: the names take their Classic values inside it; a Classic island in `design/tokens.json` since v3.37.0). Props keep their paper:
   Initiative's post-its, the mat's map, marks, uploaded pages, the ID
   Creator's card, the evidence viewer, the Dice Roller's and radio's own
   looks. Agent
-  Hub, Field Notes and Friendly are unchanged. Tests
+  Hub, Field Notes and Friendly keep their own looks (since v3.37.0 they read the guide's `--ink-3` and `--ink-placeholder`; their own colours move onto the guide in parts 2 and 3). Tests
   `test_acell_look_terminal` and `test_acell_dark_audit` (every audited
   screen on the computer and a phone measured: WCAG AA contrast against
   what's really behind the text, no leftover paper, no folder ears, no

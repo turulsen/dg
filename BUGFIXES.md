@@ -8110,3 +8110,23 @@ sees it. `test_acell_look_terminal` opens it on a phone in the dark look
 and checks the paper and that no word is near-invisible; it fails on the
 old code. `sw.js` `CACHE_NAME` v364.
 
+
+## Quiet text and hint text too faint to read (v3.37.0)
+
+Found while making the colour guide (2026-12-08), not reported at the
+table. The quiet ink (`--ink-3`, #8a7a5a: captions, labels, small print
+on every folder page and in A-Cell) measured 3.6:1 on the paper, under
+the 4.5:1 that small text needs. Hint text in empty fields
+(`--ink-placeholder`, #b8a878) measured 2.3:1. In A-Cell's Walnut Terminal
+the hint text was #7a6a4a on the dark panels, also under 4.5:1.
+
+The guide now sets `--ink-3` to #6d5f44 (5.4:1 on the paper, 4.7:1 or more
+on every paper ground) and #a8966c in Walnut Terminal (4.7:1 or more on
+every dark ground), and hint text to the same value, so it reads and still
+looks lighter than typed text. Fixed once, in `design/tokens.json`;
+`assets/dg-tokens.css` is generated from it and loaded by every page that
+uses the folder theme. Part of the palette work (A-Cell's five colour
+name sets became the guide's one). `test_acell_colour_tokens` checks the
+value. The notebook's own copy (`--fn-ink-3`) and Agent Hub's Agent File
+(`agent-file.css`) still hold the old value until parts 2 and 3. `sw.js`
+`CACHE_NAME` v365.
