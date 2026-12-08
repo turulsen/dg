@@ -5201,6 +5201,17 @@ def test_acell_look_terminal(p):
     page.wait_for_selector(".evidence-card input[type=checkbox]", timeout=4000)
     ev = page.evaluate("() => { const c = document.querySelector('.evidence-card input[type=checkbox]'), b = [...document.querySelectorAll('.evidence-card .paper-btn')][0]; return [getComputedStyle(c).backgroundColor, getComputedStyle(c, '::after').backgroundColor, getComputedStyle(b).borderRadius]; }")
     record("acell-look", "phone Evidence: the Released switch shows (track and knob differ), buttons rounded", ev[0] != ev[1] and ev[1] == "rgb(239, 226, 194)" and ev[2] == "9px", str(ev))
+    # 2026-12-08 (phone screenshot, "As Marci sees it"): the Agent File's window
+    # went dark under its dark ink. It's the player's paper in either look.
+    page.evaluate("() => dgAcPlayers.editSheet('MARA-KS01', { view: true, asPlayer: true })")
+    page.wait_for_selector(".ac-sheetmodal .as-paper", timeout=8000)
+    page.wait_for_timeout(600)
+    scan = page.evaluate(DARK_SCAN)
+    # Near-invisible text (the bug: dark ink on dark, about 1.2:1); the paper's own quiet grey small print is its design, as on Agent Hub.
+    low = [x["t"] for x in scan["low"] if x["r"] < 2.5]
+    bg = page.evaluate("() => getComputedStyle(document.querySelector('.ac-sheetmodal .vn-sheet')).backgroundColor")
+    record("acell-look", "phone, Terminal: As the player sees it is the player's paper, every word readable", bg == "rgb(239, 230, 204)" and not low, f"{bg} {low[:5]}")
+    page.evaluate("() => document.querySelectorAll('.vn-modal').forEach(m => m.remove())")
     record("acell-look", "no JS errors (look, phone)", not errs, str(errs))
     page.close()
 
