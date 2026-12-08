@@ -1417,7 +1417,12 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   changes or removes only their own threads and notes. The Handler sees
   every note (a switch hides the private ones), changes or removes
   anything, hides a card from the players, locks the board, and releases
-  unreleased evidence from the tray. Firestore:
+  unreleased evidence from the tray. A card's pop-up has **Open evidence**
+  (the notebook shows that one evidence, its back button returning to the
+  board; A-Cell opens it in the Play desk's evidence viewer,
+  `dgAcPlay.openEvidence`) and **Open image** (the photo full-screen with
+  zoom, `assets/evidence-viewer.js`; a PDF in the browser's viewer), since
+  v3.37.1. Firestore:
   `boards/{cellId}/ops/{opKey}` (`locked`, `hidden`) with `cards/{evId}`,
   `threads/{id}`, `notes/{id}` each their own doc (people working at once
   never overwrite each other); moves show locally at once and are written
@@ -1425,7 +1430,8 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   (`firestore.rules`, `boards/...`) check Cell membership from the path,
   the author on every player write, and the lock; a player's notes come
   from two queries (`priv == false`, `by == me`) the rules can prove.
-  Tests: `test_murder_board_player`, `test_murder_board_handler`, and
+  Tests: `test_murder_board_player`, `test_murder_board_handler`,
+  `test_murder_board_open_evidence`, and
   `test/rules/run.sh` (31 rule checks on the Firestore emulator).
 
 ## 7. Table Radio (shared music widget)

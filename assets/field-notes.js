@@ -1486,7 +1486,7 @@
               boardView = window.dgBoard.mount(list.firstChild, {
                 db: window.firebase.firestore(), cellId: cellIdFor(a), opId: op === 'UNFILED' ? '' : op, me: a.code, names: names,
                 evidence: forOp.map(function (h) { return { id: h.evidence_id, title: h.title, body: h.body, photo: h.photo, released: true }; }),
-                onOpen: function (id) { if (G) G.setView(EV_VIEW_KEY, 'gallery'); state.evDetail = id; render(); }
+                onOpen: function (id) { if (G) G.setView(EV_VIEW_KEY, 'gallery'); state.evDetail = id; state.evFromBoard = true; render(); }
               });
             }, function (e) { list.innerHTML = '<p class="fn-p">The board could not be opened: ' + esc((e && e.message) || e) + '</p>'; });
             return;
@@ -1496,7 +1496,7 @@
           if (G && G.getView(EV_VIEW_KEY) === 'gallery') {
             var one = state.evDetail && shown.filter(function (h) { return h.evidence_id === state.evDetail; })[0];
             if (!one) {
-              state.evDetail = '';
+              state.evDetail = ''; state.evFromBoard = false;
               list.innerHTML = shown.length ? G.html(shown.map(function (h) {
                 var d = h.created_at ? new Date(Number(h.created_at)).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
                 return { id: h.evidence_id, title: h.title, body: h.body, photo: h.photo, meta: (h.operation_id ? opName(h.operation_id) : 'Unfiled') + (d ? ' · ' + d : '') };
@@ -1508,7 +1508,7 @@
             }
             shown = [one];
           }
-          list.innerHTML = (state.evDetail && G && G.getView(EV_VIEW_KEY) === 'gallery' ? '<button type="button" class="fn-btn fn-small" data-ev-back>← Back to the gallery</button>' : '') +
+          list.innerHTML = (state.evDetail && G && G.getView(EV_VIEW_KEY) === 'gallery' ? '<button type="button" class="fn-btn fn-small" data-ev-back>' + (state.evFromBoard ? '← Back to the board' : '← Back to the gallery') + '</button>' : '') +
             (shown.length ? shown.map(function (h) {
             var scope = h.cell_id ? ((cellsById[h.cell_id] && cellsById[h.cell_id].name) || h.cell_id) : 'All Cells';
             var when = h.created_at ? new Date(Number(h.created_at)).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '';
@@ -1530,7 +1530,12 @@
             return window.dgStore.saveHandoutTags(a.code, id, tags);
           });
           var back = list.querySelector('[data-ev-back]');
-          if (back) back.addEventListener('click', function () { state.evDetail = ''; draw(); });
+          // Opened from the board: back goes to the board (2026-12-08).
+          if (back) back.addEventListener('click', function () {
+            state.evDetail = '';
+            if (state.evFromBoard) { state.evFromBoard = false; lsSet(EV_VIEW_KEY, 'board'); render(); return; }
+            draw();
+          });
           // A photo opens full-screen with its own zoom on a tap; a PDF
           // is a link Safari's PDF viewer opens. (Both used to be a bare
           // <img>: a PDF showed broken, a photo couldn't be enlarged.)
@@ -1597,7 +1602,7 @@
           b.addEventListener('click', function () {
             var was = evView(), v = b.getAttribute('data-gv-view');
             if (v === 'board') lsSet(EV_VIEW_KEY, 'board'); else G.setView(EV_VIEW_KEY, v);
-            state.evDetail = '';
+            state.evDetail = ''; state.evFromBoard = false;
             if ((was === 'board') !== (v === 'board')) { render(); return; }
             Array.prototype.forEach.call(body.querySelectorAll('[data-gv-view]'), function (x) {
               var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on));

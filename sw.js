@@ -32,7 +32,7 @@
    through this whole migration -- not random flakiness, one bad path
    silently breaking the update mechanism itself.
    ══════════════════════════════════════════════ */
-const CACHE_NAME = 'dg-hub-shell-v367';
+const CACHE_NAME = 'dg-hub-shell-v368';
 
 const SHELL_FILES = [
   './',

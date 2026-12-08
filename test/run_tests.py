@@ -15303,6 +15303,43 @@ def test_murder_board_player(p):
     record("board", "no JS errors (board, notebook)", not errs, str(errs))
     page.close()
 
+def test_murder_board_open_evidence(p):
+    """2026-12-08 (the user, testing the board): Open on a card opens that
+    evidence and its back button returns to the board, not the gallery;
+    Open image shows the card's photo full-screen."""
+    PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    fd = _field_notes_docs()
+    fd["evidence/ev_fn_1"]["photo"] = PNG
+    fd[FN_BOARD + "/cards/ev_fn_1"] = {"x": 100, "y": 100, "r": -2, "by": FN_MATE, "at": 1}
+    init = "localStorage.setItem('dg_tours_off','1');localStorage.setItem('dg_fn_orders_ack', JSON.stringify({'%s': 1790000000000}));" % FN_CODE
+    page, errs = _field_notes_page(p, docs=fd, extra_init=init)
+    page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    page.click("#fn-closed .fn-cover")
+    page.click("#fn-veil .fn-tab[data-view=evidence]")
+    page.wait_for_selector("#fn-veil [data-gv-view=board]", timeout=10000)
+    page.click("#fn-veil [data-gv-view=board]")
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).filter(l => l.path.indexOf('boards/') === 0).length") >= 5, timeout_ms=8000)
+    push_board(page)
+    page.wait_for_selector("#fn-veil .dgb-card[data-card=ev_fn_1]", timeout=6000)
+    page.click("#fn-veil .dgb-card[data-card=ev_fn_1]")
+    page.wait_for_selector("#fn-veil .dgb-pop [data-p=img]", timeout=3000)
+    page.click("#fn-veil .dgb-pop [data-p=img]")
+    wait_for_condition(lambda: page.locator(".dg-ev-viewer").count() == 1, timeout_ms=3000)
+    record("board-open", "Open image: the card's photo full-screen, with zoom", page.locator(".dg-ev-viewer").count() == 1, "")
+    page.evaluate("() => window.dgEvidenceViewer.close()")
+    page.wait_for_timeout(200)
+    if not page.locator("#fn-veil .dgb-pop [data-p=open]").count(): page.click("#fn-veil .dgb-card[data-card=ev_fn_1]")
+    page.click("#fn-veil .dgb-pop [data-p=open]")
+    page.wait_for_selector("#fn-veil [data-ev-back]", timeout=4000)
+    record("board-open", "Open evidence: that one evidence, with a way back to the board",
+           page.locator("#fn-veil .fn-card-sheet").count() == 1 and "Coroner" in page.inner_text("#fn-veil .fn-card-sheet") and "back to the board" in page.inner_text("#fn-veil [data-ev-back]").lower(), page.inner_text("#fn-veil [data-ev-back]"))
+    page.click("#fn-veil [data-ev-back]")
+    wait_for_condition(lambda: page.locator("#fn-veil .dgb-board").count() == 1, timeout_ms=6000)
+    record("board-open", "…back returns to the board, not the gallery", page.locator("#fn-veil .dgb-board").count() == 1 and page.locator("#fn-veil [data-gv-id]").count() == 0, "")
+    record("board-open", "no JS errors (board, open evidence)", not errs, str(errs))
+    page.close()
+
 def test_murder_board_handler(p):
     """v3.36.0, the murder board in A-Cell: Evidence → Board, live. The
     Handler sees the players' private notes (and can hide them), changes
@@ -15311,6 +15348,7 @@ def test_murder_board_handler(p):
     P = "boards/cell_osiris/ops/op_pl"
     docs = acell_cell_fixture()
     docs[P + "/cards/ev_tide"] = {"x": 200, "y": 120, "r": 2, "by": "TOMA-RY02", "at": 1}
+    docs["evidence/ev_tide"]["photo"] = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
     docs[P + "/notes/n2"] = {"x": 600, "y": 400, "on": "", "by": "TOMA-RY02", "text": "Ainsley lies.", "priv": True, "at": 1}
     docs[P + "/notes/n3"] = {"x": 300, "y": 400, "on": "ev_tide", "by": "MARA-KS01", "text": "Low tide.", "priv": False, "at": 1}
     page, errs = open_acell_shell(p, docs=docs)
@@ -15340,6 +15378,19 @@ def test_murder_board_handler(p):
     page.click("#panel-board .dgb-card[data-card=ev_tide]")
     page.click("#panel-board .dgb-pop [data-p=hide]")
     record("board-h", "a card can be hidden from the players", ((fs_doc(page, P) or {}).get("hidden") or {}).get("ev_tide") is True and page.locator("#panel-board .dgb-card.hid[data-card=ev_tide]").count() == 1, str(fs_doc(page, P)))
+    # 2026-12-08: Open evidence shows the evidence itself; Open image the photo full-screen.
+    if not page.locator("#panel-board .dgb-pop [data-p=img]").count(): page.click("#panel-board .dgb-card[data-card=ev_tide]")
+    page.wait_for_selector("#panel-board .dgb-pop [data-p=img]", timeout=3000)
+    page.click("#panel-board .dgb-pop [data-p=img]")
+    record("board-h", "Open image: the card's photo full-screen, with zoom", page.locator(".dg-ev-viewer").count() == 1, "")
+    page.keyboard.press("Escape")
+    page.evaluate("() => window.dgEvidenceViewer.close()")
+    if not page.locator("#panel-board .dgb-pop [data-p=open]").count(): page.click("#panel-board .dgb-card[data-card=ev_tide]")
+    page.click("#panel-board .dgb-pop [data-p=open]")
+    page.wait_for_timeout(300)
+    t = page.inner_text(".pd-evmodal") if page.locator(".pd-evmodal").count() else ""
+    record("board-h", "Open evidence: that evidence, in the evidence viewer (not the Evidence tab's list)", page.locator(".pd-evmodal").count() == 1 and "Tide" in t and page.locator("#panel-board").is_visible(), t[:120])
+    if page.locator(".pd-evmodal [data-vclose]").count(): page.click(".pd-evmodal [data-vclose]")
     page.click("#panel-board [data-h=lock]")
     record("board-h", "Lock board: the players can only look", (fs_doc(page, P) or {}).get("locked") is True, str(fs_doc(page, P)))
     record("board-h", "no JS errors (board, A-Cell)", not errs, str(errs))
@@ -17238,6 +17289,7 @@ def main():
         safe(test_acell_mobile_mat, browser, area="acell-mobile")
         safe(test_notebook_mat_phone, browser, area="notebook-mat")
         safe(test_murder_board_player, browser, area="board")
+        safe(test_murder_board_open_evidence, browser, area="board-open")
         safe(test_murder_board_handler, browser, area="board-h")
         safe(test_notebook_mat, browser, area="notebook-mat")
         safe(test_table_radio_embed_needs_tap, browser, area="radio")

@@ -8149,3 +8149,25 @@ the computer desk only; the phone-width stack has its own rules): once the
 block is on screen, so is the note's end. `test_acell_play_notebook_short_window`
 opens the desk at 1180x820 with touch and fails on the old code. `sw.js`
 `CACHE_NAME` v367.
+
+## The murder board's Open didn't open the evidence (v3.37.1)
+
+Reported 2026-12-08 while testing the board. A card's Open button was
+meant to show that evidence. In A-Cell it only switched to the Evidence
+tab, which shows the locker as a list or gallery, so the Handler still
+had to find the item. In the notebook it did show the evidence, but its
+back button said "Back to the gallery" and went there, not to the board.
+
+Now A-Cell opens the evidence in the Play desk's evidence viewer
+(`acell-play.js`'s `evView`, exported as `dgAcPlay.openEvidence`; Prev /
+Next are off for evidence not in the session), and the notebook's back
+button returns to the board when the evidence was opened from it. Added
+on the same request: **Open image** on a card shows its photo full-screen
+with zoom.
+
+Found while testing it: closing the photo viewer
+(`assets/evidence-viewer.js`) before its photo finished loading threw
+"Cannot read properties of null" from the late load handler. It now
+ignores a load that arrives after closing. Tests:
+`test_murder_board_open_evidence` and new checks in
+`test_murder_board_handler`. `sw.js` `CACHE_NAME` v368.

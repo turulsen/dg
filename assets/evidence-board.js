@@ -241,7 +241,7 @@
         if (!e) { S.pop = null; popwrap.innerHTML = ''; return; }
         var src = photoOf(e);
         h = '<h3>' + esc(e.title || 'Untitled') + '</h3>' + (src ? '<img class="big" src="' + esc(src) + '" alt="">' : '') + (e.body ? '<div class="body">' + esc(plain(e.body).slice(0, 600)) + '</div>' : '') +
-          '<div class="row">' + (opts.onOpen ? '<button type="button" class="dgb-btn" data-p="open">Open</button>' : '') + '<span class="sp"></span>' +
+          '<div class="row">' + (opts.onOpen ? '<button type="button" class="dgb-btn" data-p="open">Open evidence</button>' : '') + (src ? '<button type="button" class="dgb-btn" data-p="img">Open image</button>' : '') + '<span class="sp"></span>' +
           (H ? '<button type="button" class="dgb-btn" data-p="hide">' + (hidden(p.id) ? 'Show to players' : 'Hide from players') + '</button><button type="button" class="dgb-btn" data-p="untray">Back to tray</button>' : '') +
           '<button type="button" class="dgb-btn k" data-p="close">Close</button></div>';
       }
@@ -392,6 +392,15 @@
       }
       if (p.kind === 'card') {
         if (a === 'open' && opts.onOpen) { var id2 = p.id; S.pop = null; drawPop(); opts.onOpen(id2); return; }
+        // The photo full-screen, with its own zoom (assets/evidence-viewer.js);
+        // a PDF opens in the browser's own viewer (2026-12-08).
+        if (a === 'img') {
+          var ie = evById(p.id), isrc = photoOf(ie), V = window.dgEvidenceViewer;
+          if (!isrc) return;
+          if (V && V.isPdf(isrc)) { window.open(V.pdfHref(isrc), '_blank', 'noopener'); return; }
+          if (V) V.open(isrc, (ie && ie.title) || 'Evidence'); else window.open(isrc, '_blank', 'noopener');
+          return;
+        }
         if (a === 'hide') { var hd = Object.assign({}, S.meta.hidden || {}); if (hd[p.id]) delete hd[p.id]; else hd[p.id] = true; S.meta.hidden = hd; base.set({ hidden: hd }, { merge: true }).catch(fail); draw(); return; }
         if (a === 'untray') { delete S.cards[p.id]; base.collection('cards').doc(p.id).delete().catch(fail); S.pop = null; draw(); return; }
       }

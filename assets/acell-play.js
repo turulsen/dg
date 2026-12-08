@@ -535,8 +535,9 @@
      Release / Unrelease, Edit, and ‹ Prev / Next › through the box. ── */
   function evView(id) {
     var E = window.dgAcellEvidence, s = A.session();
-    if (!E || !s) return;
-    var ids = s.evidence.filter(function (x) { return E.find(x); }), h = E.find(id);
+    if (!E) return;
+    // Opened from the board (2026-12-08) it may not be in the session: no Prev / Next then.
+    var ids = s ? (s.evidence || []).filter(function (x) { return E.find(x); }) : [], h = E.find(id);
     if (!h) return;
     var at = ids.indexOf(id), es = A.evidenceState(h);
     var where = [h.operation_id && E.opName ? E.opName(h.operation_id) : '', h.cell_id && E.cellName ? E.cellName(h.cell_id) : '', h.created_at ? new Date(+h.created_at).toLocaleDateString([], { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ');
@@ -914,5 +915,5 @@
   document.addEventListener('dg-vault', function () { if (st.open && A.session() && !st.ed) soon(); else if (st.open) { var s = A.session(); if (s) drawNotebook(s); } });
   window.addEventListener('resize', function () { if (st.open) placeDice(); });
 
-  window.dgAcPlay = { layout: function () { return clone(L); }, build: build, cue: cue, markStart: markStart, arrange: function (on) { st.arrange = !!on; drawTools(); build(); } };
+  window.dgAcPlay = { layout: function () { return clone(L); }, build: build, cue: cue, markStart: markStart, openEvidence: evView, arrange: function (on) { st.arrange = !!on; drawTools(); build(); } };
 })();

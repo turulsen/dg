@@ -67,7 +67,9 @@
         db: f.firestore(), cellId: st.cell, opId: st.op, me: 'handler', handler: true, names: names(st.cell),
         evidence: evidenceFor(st.cell, st.op),
         photoSrc: E() && E().photoSrc ? function (p, cb) { E().photoSrc(p, cb); } : null,
-        onOpen: function () { window.dgAcellTab('evidence'); },
+        // The evidence itself, in the Play desk's viewer (2026-12-08; it
+        // used to switch to the Evidence tab's list).
+        onOpen: function (id) { if (window.dgAcPlay && window.dgAcPlay.openEvidence) window.dgAcPlay.openEvidence(id); else window.dgAcellTab('evidence'); },
         onRelease: function (id) { return E().release(id, true); }
       });
     }, function (e) { host.innerHTML = '<p>Sign in as the Handler to open the board: ' + esc((e && e.message) || e) + '</p>'; });
