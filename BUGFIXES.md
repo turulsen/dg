@@ -8171,3 +8171,26 @@ Found while testing it: closing the photo viewer
 ignores a load that arrives after closing. Tests:
 `test_murder_board_open_evidence` and new checks in
 `test_murder_board_handler`. `sw.js` `CACHE_NAME` v368.
+
+## The murder board didn't save a player's arrangement (v3.37.1)
+
+Reported 2026-12-08 while testing the board as a player, with the v3.36.0
+Firestore rules deployed: moving cards showed "Not saved:
+permission-denied". The board still read fine.
+
+The rules save a player's card, thread or note only when its `by` is the
+signed-in Agent. The notebook's board wrote through the page's one
+Firebase sign-in, assuming it was still the notebook's Agent. It often
+isn't: Agent Hub signs that same sign-in in as each Agent on the device's
+roster while loading their evidence (`listHandoutNotes`,
+`saveHandoutTags`), so the page ends up signed in as whichever Agent
+loaded last. Reading still works (they're in the same Cell); every write
+is refused. The notebook's other writes already sign in as their Agent
+first (`dgStore.signInAgent`); the board's didn't.
+
+Now every board write signs in as this viewer first (`opts.auth` in
+`assets/evidence-board.js`, cheap when it already is) and retries once
+after a fresh sign-in if refused; the notebook also signs in just before
+opening the board. `test_murder_board_saves_as_this_agent` switches the
+page's sign-in to a teammate, moves a card under rules-like refusals, and
+fails on the old code. `sw.js` `CACHE_NAME` v369.

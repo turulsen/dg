@@ -1469,6 +1469,8 @@
             var forOp = items.filter(function (h) { return op === 'UNFILED' ? !h.operation_id : h.operation_id === op; });
             list.innerHTML = '<p class="fn-muted">Pinning up the board…</p>';
             loadScriptOnce(url('assets/evidence-board.js'), function () { return !!window.dgBoard; }).then(function () {
+              return a.friendly ? null : window.dgStore.signInAgent(a.code);
+            }).then(function () {
               if (!state.open || state.view !== 'evidence' || evView() !== 'board' || !list.isConnected) return;
               var names = {}; names[a.code] = agentName(a);
               (data.members || []).forEach(function (m) { names[m.code] = m.name || m.code; });
@@ -1485,6 +1487,9 @@
               fitBoard(); window.addEventListener('resize', fitBoard);
               boardView = window.dgBoard.mount(list.firstChild, {
                 db: window.firebase.firestore(), cellId: cellIdFor(a), opId: op === 'UNFILED' ? '' : op, me: a.code, names: names,
+                // The page's sign-in can be another Agent's by now (Agent Hub signs
+                // it in as each Agent on the roster): every write signs in as this one.
+                auth: a.friendly ? null : function () { return window.dgStore.signInAgent(a.code); },
                 evidence: forOp.map(function (h) { return { id: h.evidence_id, title: h.title, body: h.body, photo: h.photo, released: true }; }),
                 onOpen: function (id) { if (G) G.setView(EV_VIEW_KEY, 'gallery'); state.evDetail = id; state.evFromBoard = true; render(); }
               });

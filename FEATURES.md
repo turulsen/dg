@@ -1428,10 +1428,12 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   never overwrite each other); moves show locally at once and are written
   about every 150 ms while dragging. The rules
   (`firestore.rules`, `boards/...`) check Cell membership from the path,
-  the author on every player write, and the lock; a player's notes come
+  the author on every player write, and the lock (so every board write
+  signs in as the viewer first, `opts.auth`, since v3.37.1: Agent Hub
+  signs the page in as each Agent on the roster); a player's notes come
   from two queries (`priv == false`, `by == me`) the rules can prove.
   Tests: `test_murder_board_player`, `test_murder_board_handler`,
-  `test_murder_board_open_evidence`, and
+  `test_murder_board_open_evidence`, `test_murder_board_saves_as_this_agent`, and
   `test/rules/run.sh` (31 rule checks on the Firestore emulator).
 
 ## 7. Table Radio (shared music widget)

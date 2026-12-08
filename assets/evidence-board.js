@@ -25,7 +25,8 @@
      opts.evidence  [{ id, title, body, photo, released }] this viewer may see, for this Cell and operation
      opts.photoSrc  (photo, cb) -> resolves a stored photo to an address (optional)
      opts.onOpen    (evidenceId) -> open it in the list (optional)
-     opts.onRelease (evidenceId) -> Promise, the Handler releasing from the tray */
+     opts.onRelease (evidenceId) -> Promise, the Handler releasing from the tray
+     opts.auth      () -> Promise: signed in as opts.me (run before every write; optional) */
 (function () {
   'use strict';
   if (window.dgBoard) return;
@@ -260,17 +261,31 @@
     }
     function blocked() { if (locked()) { toast('The Handler has locked this board.'); return true; } return false; }
     function fail(e) { toast('Not saved: ' + ((e && (e.code || e.message)) || e)); }
+    // Every write signs in as this viewer first (2026-12-08). The page's one
+    // Firebase sign-in can belong to another Agent by then: Agent Hub signs
+    // it in as each Agent on the device's roster while loading their
+    // evidence, so the board read fine (same Cell) and every save was
+    // refused (permission-denied: by != the signed-in Agent). opts.auth()
+    // makes it this viewer again (cheap when it already is); a refusal
+    // still gets one fresh sign-in and a second try.
+    function save(write) {
+      var auth = opts.auth ? function () { return Promise.resolve(opts.auth()); } : function () { return Promise.resolve(); };
+      return auth().then(write).catch(function (e) {
+        if (!opts.auth || !e || e.code !== 'permission-denied') throw e;
+        return auth().then(write);
+      }).catch(fail);
+    }
 
     /* ── Writes: local first (snappy), then Firestore ── */
-    function putCard(id, c) { S.cards[id] = c; return base.collection('cards').doc(id).set({ x: Math.round(c.x), y: Math.round(c.y), r: c.r || 0, by: me, at: Date.now() }).catch(fail); }
+    function putCard(id, c) { S.cards[id] = c; return save(function () { return base.collection('cards').doc(id).set({ x: Math.round(c.x), y: Math.round(c.y), r: c.r || 0, by: me, at: Date.now() }); }); }
     // A player's own notes arrive by the "by me" listener (notesB), shared
     // ones by the "not private" one (notes); the Handler's one listener has all.
     function putNote(id, n) {
       if (H) S.notes[id] = n;
       else { S.notesB[id] = n; if (n.priv) delete S.notes[id]; else S.notes[id] = n; }
-      return base.collection('notes').doc(id).set({ x: Math.round(n.x), y: Math.round(n.y), on: n.on || '', by: n.by, text: String(n.text || '').slice(0, 1000), priv: !!n.priv, at: Date.now() }).catch(fail); }
-    function putThread(id, t) { S.threads[id] = t; return base.collection('threads').doc(id).set({ a: t.a, b: t.b, label: String(t.label || '').slice(0, 80), by: t.by, at: Date.now() }).catch(fail); }
-    function putMeta(patch) { S.meta = Object.assign({}, S.meta, patch); return base.set(patch, { merge: true }).catch(fail); }
+      return save(function () { return base.collection('notes').doc(id).set({ x: Math.round(n.x), y: Math.round(n.y), on: n.on || '', by: n.by, text: String(n.text || '').slice(0, 1000), priv: !!n.priv, at: Date.now() }); }); }
+    function putThread(id, t) { S.threads[id] = t; return save(function () { return base.collection('threads').doc(id).set({ a: t.a, b: t.b, label: String(t.label || '').slice(0, 80), by: t.by, at: Date.now() }); }); }
+    function putMeta(patch) { S.meta = Object.assign({}, S.meta, patch); return save(function () { return base.set(patch, { merge: true }); }); }
 
     /* ── Pointer: drag, tap ── */
     function boardPt(e) { var r = board.getBoundingClientRect(), z = scale(); return [(e.clientX - r.left) / z, (e.clientY - r.top) / z]; }
@@ -383,12 +398,12 @@
           var id = p.draft ? newId(me) : p.id;
           putNote(id, n); S.pop = null; draw(); return;
         }
-        if (a === 'ndel') { if (blocked()) return; delete S.notes[p.id]; delete S.notesB[p.id]; base.collection('notes').doc(p.id).delete().catch(fail); S.pop = null; draw(); return; }
+        if (a === 'ndel') { if (blocked()) return; delete S.notes[p.id]; delete S.notesB[p.id]; save(function () { return base.collection('notes').doc(p.id).delete(); }); S.pop = null; draw(); return; }
       }
       if (p.kind === 'thread') {
         var t = S.threads[p.id];
         if (a === 'tsave') { if (blocked()) return; t.label = (popwrap.querySelector('[data-p=label]') || {}).value || ''; putThread(p.id, t); S.pop = null; draw(); return; }
-        if (a === 'tdel') { if (blocked()) return; delete S.threads[p.id]; base.collection('threads').doc(p.id).delete().catch(fail); S.pop = null; draw(); return; }
+        if (a === 'tdel') { if (blocked()) return; delete S.threads[p.id]; save(function () { return base.collection('threads').doc(p.id).delete(); }); S.pop = null; draw(); return; }
       }
       if (p.kind === 'card') {
         if (a === 'open' && opts.onOpen) { var id2 = p.id; S.pop = null; drawPop(); opts.onOpen(id2); return; }
@@ -401,8 +416,8 @@
           if (V) V.open(isrc, (ie && ie.title) || 'Evidence'); else window.open(isrc, '_blank', 'noopener');
           return;
         }
-        if (a === 'hide') { var hd = Object.assign({}, S.meta.hidden || {}); if (hd[p.id]) delete hd[p.id]; else hd[p.id] = true; S.meta.hidden = hd; base.set({ hidden: hd }, { merge: true }).catch(fail); draw(); return; }
-        if (a === 'untray') { delete S.cards[p.id]; base.collection('cards').doc(p.id).delete().catch(fail); S.pop = null; draw(); return; }
+        if (a === 'hide') { var hd = Object.assign({}, S.meta.hidden || {}); if (hd[p.id]) delete hd[p.id]; else hd[p.id] = true; S.meta.hidden = hd; save(function () { return base.set({ hidden: hd }, { merge: true }); }); draw(); return; }
+        if (a === 'untray') { delete S.cards[p.id]; save(function () { return base.collection('cards').doc(p.id).delete(); }); S.pop = null; draw(); return; }
       }
     }
 

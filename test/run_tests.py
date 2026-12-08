@@ -419,6 +419,8 @@ NOTES_FIRESTORE_STUB = """
           return Promise.resolve(docSnapshot(docPath));
         },
         set: function (data, opts) {
+          // A test can refuse a write as the rules would (permission-denied).
+          if (window.__dgFsDenySet && window.__dgFsDenySet(docPath, data)) return Promise.reject(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }));
           try { writeDoc('set', docPath, data, opts); } catch (e) { return Promise.reject(e); }
           return Promise.resolve();
         },
@@ -15303,6 +15305,42 @@ def test_murder_board_player(p):
     record("board", "no JS errors (board, notebook)", not errs, str(errs))
     page.close()
 
+def test_murder_board_saves_as_this_agent(p):
+    """2026-12-08 (live, testing the board as a player): cards moved on the
+    board showed "Not saved: permission-denied". Agent Hub signs the page's
+    one Firebase sign-in in as each Agent on the device's roster while
+    loading their evidence, so by the time a card moved the page could be
+    signed in as another Agent: the board still read (same Cell), but the
+    rules refuse a card whose by isn't the signed-in Agent. Every board
+    write now signs in as this Agent first. Fails on the old code."""
+    fd = _field_notes_docs()
+    fd[FN_BOARD + "/cards/ev_fn_1"] = {"x": 100, "y": 100, "r": -2, "by": FN_MATE, "at": 1}
+    init = "localStorage.setItem('dg_tours_off','1');localStorage.setItem('dg_fn_orders_ack', JSON.stringify({'%s': 1790000000000}));" % FN_CODE
+    page, errs = _field_notes_page(p, docs=fd, extra_init=init)
+    page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    page.click("#fn-closed .fn-cover")
+    page.click("#fn-veil .fn-tab[data-view=evidence]")
+    page.wait_for_selector("#fn-veil [data-gv-view=board]", timeout=10000)
+    page.click("#fn-veil [data-gv-view=board]")
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).filter(l => l.path.indexOf('boards/') === 0).length") >= 5, timeout_ms=8000)
+    push_board(page)
+    page.wait_for_selector("#fn-veil .dgb-card[data-card=ev_fn_1]", timeout=6000)
+    # The rules: a card is saved only as the signed-in Agent.
+    page.evaluate("() => { window.__dgFsDenySet = function (path, data) { if (path.indexOf('boards/') !== 0) return false; var u = window.__dgFirestoreAuthUser; return !u || (u.uid !== 'handler' && data && data.by !== u.uid); }; }")
+    # Agent Hub signs the page in as another Agent on the roster.
+    page.evaluate("(c) => window.dgStore.signInAgent(c)", FN_MATE)
+    wait_for_condition(lambda: page.evaluate("() => window.__dgFirestoreAuthUser && window.__dgFirestoreAuthUser.uid") == FN_MATE, timeout_ms=3000)
+    box = page.locator("#fn-veil .dgb-card[data-card=ev_fn_1]").bounding_box()
+    page.mouse.move(box["x"] + 30, box["y"] + 60); page.mouse.down(); page.mouse.move(box["x"] + 160, box["y"] + 90, steps=6); page.mouse.up()
+    wait_for_condition(lambda: (fs_doc(page, FN_BOARD + "/cards/ev_fn_1") or {}).get("by") == FN_CODE, timeout_ms=4000)
+    c = fs_doc(page, FN_BOARD + "/cards/ev_fn_1") or {}
+    toast = page.inner_text("#fn-veil .dgb-toast") if page.locator("#fn-veil .dgb-toast").count() else ""
+    record("board-auth", "a card moved while the page was signed in as another Agent is saved, as this Agent", c.get("by") == FN_CODE and c.get("x", 100) > 150, str(c))
+    record("board-auth", "…with no \"Not saved\" message", "Not saved" not in toast, toast)
+    record("board-auth", "no JS errors (board, sign-in)", not errs, str(errs))
+    page.close()
+
 def test_murder_board_open_evidence(p):
     """2026-12-08 (the user, testing the board): Open on a card opens that
     evidence and its back button returns to the board, not the gallery;
@@ -17290,6 +17328,7 @@ def main():
         safe(test_notebook_mat_phone, browser, area="notebook-mat")
         safe(test_murder_board_player, browser, area="board")
         safe(test_murder_board_open_evidence, browser, area="board-open")
+        safe(test_murder_board_saves_as_this_agent, browser, area="board-auth")
         safe(test_murder_board_handler, browser, area="board-h")
         safe(test_notebook_mat, browser, area="notebook-mat")
         safe(test_table_radio_embed_needs_tap, browser, area="radio")
