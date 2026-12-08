@@ -5166,6 +5166,50 @@ def test_acell_colour_tokens(p):
     record("acell-tokens", "no JS errors (tokens)", not errs, str(errs))
     page.close()
 
+PLAYER_LITERAL_COLOUR_CEILING = {   # 2026-12-08, v3.37.1: palette part 2 -- what's left are props and local looks (post-its, the Clearance terminal's greens, tab tints, photo frames)
+    'agent-hub.html': 44, 'index.html': 14, 'hub.html': 15, 'friendly.html': 25,
+    'assets/agent-file.css': 56, 'assets/agent-paper.css': 25, 'assets/agent-sheet.css': 10, 'assets/theme-folder.css': 6,
+}
+
+def test_player_colour_tokens(p):
+    """2026-12-08, v3.37.1 (palette part 2): Agent Hub, Clearance (index),
+    the Hub shell and Friendly use the colour guide's names. Guards: none
+    reads a retired name (--paper, --red, --green, --term-green), the Agent
+    File no longer keeps its own copy of the palette, no file gains a
+    hard-coded colour, and the pages really get the guide's values."""
+    import re
+    root = os.path.join(HERE, '..')
+    retired = re.compile(r'var\(--(?:paper|red|green|term-green(?:-dim)?)\)')
+    back = {f: len(retired.findall(open(os.path.join(root, f), encoding='utf-8').read())) for f in PLAYER_LITERAL_COLOUR_CEILING}
+    back = {f: n for f, n in back.items() if n}
+    record("player-tokens", "no player page reads a retired colour name", not back, str(back))
+    guide = {t['name'] for t in json.load(open(os.path.join(root, 'design', 'tokens.json')))['color']['tokens']}
+    setdef = re.compile(r'(?<![\w-])--([a-z0-9-]+)\s*:')
+    redef = {f: sorted({n for n in setdef.findall(open(os.path.join(root, f), encoding='utf-8').read()) if n in guide or n in ('paper', 'red', 'green')}) for f in PLAYER_LITERAL_COLOUR_CEILING}
+    redef = {f: v for f, v in redef.items() if v}
+    record("player-tokens", "only dg-tokens.css gives the guide's names their values (the Agent File's own copy is gone)", not redef, str(redef))
+    col = re.compile(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)')
+    dec = re.compile(r'(?<![-\w])(background(?:-color)?|color|border(?:-[a-z]+)*|outline(?:-color)?|fill)\s*:\s*([^;{}"\']+)')
+    over = {}
+    for f, ceiling in PLAYER_LITERAL_COLOUR_CEILING.items():
+        s = open(os.path.join(root, f), encoding='utf-8').read()
+        if f.endswith('.html'):
+            s = ''.join(re.findall(r'<style[^>]*>(.*?)</style>', s, re.S))
+        n = sum(len(col.findall(m.group(2))) for m in dec.finditer(s))
+        if n > ceiling:
+            over[f] = f"{n} > {ceiling}"
+    record("player-tokens", "no player page gains a hard-coded colour (use a name from design/tokens.json)", not over, str(over))
+    page = p.new_page()
+    errs = []
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    for path in ("index.html", "hub.html", "friendly.html", "agent-hub.html"):
+        page.goto(BASE + "/" + path)
+        page.wait_for_timeout(300)
+        v = page.evaluate("() => { const b = getComputedStyle(document.body); return [b.getPropertyValue('--ink-3').trim(), b.getPropertyValue('--surface-paper').trim(), !!document.querySelector('link[href*=\"dg-tokens.css\"]')]; }")
+        record("player-tokens", f"{path} gets the guide's values (readable ink-3, paper)", v == ["#6d5f44", "#f4eed8", True], str(v))
+    record("player-tokens", "no JS errors (player tokens)", not errs, str(errs))
+    page.close()
+
 def test_acell_look_terminal(p):
     """2026-12-07, v3.34.0: the Walnut Terminal look (the Handler's pick
     from the look lab). On by default (body.ac-term); Look in the top bar
@@ -17140,6 +17184,7 @@ def main():
         safe(test_acell_look_terminal, browser, area="acell-look")
         safe(test_acell_shared_windows_dark, browser, area="acell-dark")
         safe(test_acell_colour_tokens, browser, area="acell-tokens")
+        safe(test_player_colour_tokens, browser, area="player-tokens")
         safe(test_acell_dark_audit, browser, area="acell-dark")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")

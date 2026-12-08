@@ -58,7 +58,7 @@
     text-transform:uppercase; color:var(--ink-2);
   }
   .fr-cell-filter{
-    background:var(--paper); border:1px solid var(--rule); color:var(--ink);
+    background:var(--surface-paper); border:1px solid var(--rule); color:var(--ink);
     padding:7px 9px; font-family:'Courier Prime',monospace; font-size:13px; min-width:170px;
   }
   .fr-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
@@ -166,14 +166,14 @@
   /* ── Dossier: A-Cell Play's single-Agent view ── */
   #fr-view.paper{ padding:0; overflow:visible; }
   .pv-sticky{
-    position:sticky; top:0; z-index:2; background:var(--paper);
+    position:sticky; top:0; z-index:2; background:var(--surface-paper);
     display:flex; align-items:center; gap:14px; flex-wrap:wrap;
     padding:16px 20px 12px; border-bottom:2px solid var(--ink);
   }
   .pv-photo{
     width:52px; height:52px; flex-shrink:0; border-radius:2px; background:var(--ink-2);
     display:flex; align-items:center; justify-content:center;
-    font-family:'Special Elite',monospace; font-size:19px; color:var(--paper);
+    font-family:'Special Elite',monospace; font-size:19px; color:var(--surface-paper);
   }
   .pv-sticky-info{ min-width:0; flex:1 1 180px; }
   .pv-bio{ font-family:'Special Elite',monospace; font-size:19px; color:var(--ink); overflow-wrap:anywhere; }
@@ -200,7 +200,7 @@
     display:flex; justify-content:space-between; align-items:baseline; gap:10px;
   }
   .pv-sec-hd button{
-    background:none; border:none; color:var(--red); cursor:pointer; padding:0;
+    background:none; border:none; color:var(--red-ink); cursor:pointer; padding:0;
     font-family:'Courier Prime',monospace; font-size:10px; letter-spacing:.06em; text-transform:none;
   }
   .pv-stats{ display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
@@ -211,10 +211,10 @@
     text-align:center; border:1px solid var(--rule); padding:8px 4px 6px; cursor:pointer;
     background:transparent; font:inherit; color:inherit;
   }
-  .pv-stat:hover, .roll:hover{ border-color:var(--red); background:rgba(139,26,26,.06); }
+  .pv-stat:hover, .roll:hover{ border-color:var(--red-ink); background:rgba(139,26,26,.06); }
   .pv-stat .lbl{ font-size:9px; color:var(--ink-3); letter-spacing:.1em; font-family:'Courier Prime',monospace; }
   .pv-stat .val{ font-family:'Special Elite',monospace; font-size:19px; color:var(--ink); }
-  .pv-stat .x5{ font-family:'Courier Prime',monospace; font-size:11px; color:var(--red); }
+  .pv-stat .x5{ font-family:'Courier Prime',monospace; font-size:11px; color:var(--red-ink); }
   .pv-stat .ft{ font-family:'Courier Prime',monospace; font-size:9px; color:var(--ink-3); margin-top:2px; }
   .pv-skills{ display:grid; grid-template-columns:repeat(auto-fill,minmax(135px,1fr)); gap:5px 12px; }
   .roll{
@@ -254,7 +254,7 @@
   .fr-more{ margin-top:14px; }
   .fr-more > summary{
     cursor:pointer; list-style:none; font-family:'Special Elite',monospace; font-size:11px;
-    letter-spacing:.08em; color:var(--red); padding:8px 0; border-bottom:1px solid var(--rule);
+    letter-spacing:.08em; color:var(--red-ink); padding:8px 0; border-bottom:1px solid var(--rule);
   }
   .fr-more > summary::-webkit-details-marker{ display:none; }
   .fr-more > summary::before{ content:'> '; }

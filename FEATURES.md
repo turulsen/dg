@@ -1367,7 +1367,7 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   Initiative's post-its, the mat's map, marks, uploaded pages, the ID
   Creator's card, the evidence viewer, the Dice Roller's and radio's own
   looks. Agent
-  Hub, Field Notes and Friendly keep their own looks (since v3.37.0 they read the guide's `--ink-3` and `--ink-placeholder`; their own colours move onto the guide in parts 2 and 3). Tests
+  Hub, Field Notes and Friendly keep their own looks (since v3.37.0 they read the guide's `--ink-3` and `--ink-placeholder`; since v3.37.1 Agent Hub, Clearance, the Hub shell and Friendly use only the guide's names, guarded by `test_player_colour_tokens`; the notebook follows in part 3). Tests
   `test_acell_look_terminal` and `test_acell_dark_audit` (every audited
   screen on the computer and a phone measured: WCAG AA contrast against
   what's really behind the text, no leftover paper, no folder ears, no

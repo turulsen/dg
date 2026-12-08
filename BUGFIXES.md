@@ -8128,5 +8128,7 @@ looks lighter than typed text. Fixed once, in `design/tokens.json`;
 uses the folder theme. Part of the palette work (A-Cell's five colour
 name sets became the guide's one). `test_acell_colour_tokens` checks the
 value. The notebook's own copy (`--fn-ink-3`) and Agent Hub's Agent File
-(`agent-file.css`) still hold the old value until parts 2 and 3. `sw.js`
+(`agent-file.css`) still hold the old value until parts 2 and 3.
+v3.37.1 (part 2) finishes it for the Agent File: `agent-file.css` no
+longer keeps its own palette, so it reads the guide's value. `sw.js`
 `CACHE_NAME` v365.
