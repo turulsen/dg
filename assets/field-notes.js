@@ -1491,6 +1491,10 @@
                 // it in as each Agent on the roster): every write signs in as this one.
                 auth: a.friendly ? null : function () { return window.dgStore.signInAgent(a.code); },
                 evidence: forOp.map(function (h) { return { id: h.evidence_id, title: h.title, body: h.body, photo: h.photo, released: true }; }),
+                // This Agent's evidence from their other operations, to pin up here (shared with the Cell).
+                others: items.filter(function (h) { return op === 'UNFILED' ? !!h.operation_id : h.operation_id !== op; })
+                  .map(function (h) { return { id: h.evidence_id, title: h.title || '', body: h.body || '', photo: h.photo || '', op: h.operation_id || '' }; }),
+                opName: function (id) { return opName(id); },
                 onOpen: function (id) { if (G) G.setView(EV_VIEW_KEY, 'gallery'); state.evDetail = id; state.evFromBoard = true; render(); }
               });
             }, function (e) { list.innerHTML = '<p class="fn-p">The board could not be opened: ' + esc((e && e.message) || e) + '</p>'; });

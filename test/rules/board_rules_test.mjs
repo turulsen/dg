@@ -17,6 +17,20 @@ await t('another member moves the card', assertSucceeds(setDoc(doc(B, P + '/card
 await t('a card with extra fields is refused', assertFails(setDoc(doc(A, P + '/cards/e2'), { x: 1, y: 1, r: 0, by: 'AAA', at: 1, hidden: true })));
 await t('a card written as someone else is refused', assertFails(setDoc(doc(A, P + '/cards/e2'), { x: 1, y: 1, r: 0, by: 'BBB', at: 1 })));
 await t('a player cannot take a card off', assertFails(deleteDoc(doc(A, P + '/cards/e1'))));
+// v3.37.1: evidence from another operation, pinned up with a copy (pinning shares it).
+await env.withSecurityRulesDisabled(async c => {
+  await setDoc(doc(c.firestore(), 'evidence/x1'), { title: 'Diary', body: 'Found in the boat.', photo: 'https://x/p.jpg', operation_id: 'op2', visible_to: ['AAA'], released: true });
+  await setDoc(doc(c.firestore(), 'evidence/x2'), { title: 'Ledger', operation_id: 'op2', visible_to: ['AAA'], released: true });
+});
+const SH = { title: 'Diary', body: 'Found in the boat.', photo: 'https://x/p.jpg', op: 'op2' };
+await t('A pins up evidence from another op, with its copy', assertSucceeds(setDoc(doc(A, P + '/cards/x1'), { x: 1, y: 1, r: 0, by: 'AAA', at: 1, share: SH })));
+await t('B (not given it) reads the card and its copy', assertSucceeds(getDoc(doc(B, P + '/cards/x1'))));
+await t('B moves it, keeping the copy', assertSucceeds(setDoc(doc(B, P + '/cards/x1'), { x: 40, y: 1, r: 0, by: 'BBB', at: 2, share: SH })));
+await t('B cannot change the copy', assertFails(setDoc(doc(B, P + '/cards/x1'), { x: 40, y: 1, r: 0, by: 'BBB', at: 3, share: Object.assign({}, SH, { body: 'forged' }) })));
+await t('a copy that does not match the evidence is refused', assertFails(setDoc(doc(A, P + '/cards/x2'), { x: 1, y: 1, r: 0, by: 'AAA', at: 1, share: { title: 'Not the ledger', body: '', photo: '', op: 'op2' } })));
+await t('B cannot pin up evidence they were not given', assertFails(setDoc(doc(B, P + '/cards/x2'), { x: 1, y: 1, r: 0, by: 'BBB', at: 1, share: { title: 'Ledger', body: '', photo: '', op: 'op2' } })));
+await t('A pins up the ledger (missing fields copy as empty)', assertSucceeds(setDoc(doc(A, P + '/cards/x2'), { x: 1, y: 1, r: 0, by: 'AAA', at: 1, share: { title: 'Ledger', body: '', photo: '', op: 'op2' } })));
+await t('a copy with extra fields is refused', assertFails(setDoc(doc(A, P + '/cards/x3'), { x: 1, y: 1, r: 0, by: 'AAA', at: 1, share: Object.assign({ cell: 'c9' }, SH) })));
 await t('shared note by A', assertSucceeds(setDoc(doc(A, P + '/notes/n1'), { x: 1, y: 1, on: '', by: 'AAA', text: 'hi', priv: false, at: 1 })));
 await t('private note by A', assertSucceeds(setDoc(doc(A, P + '/notes/n2'), { x: 1, y: 1, on: '', by: 'AAA', text: 'secret', priv: true, at: 1 })));
 await t('B reads the shared note', assertSucceeds(getDoc(doc(B, P + '/notes/n1'))));

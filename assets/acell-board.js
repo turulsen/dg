@@ -30,6 +30,12 @@
     return items.filter(function (h) { return (!h.cell_id || h.cell_id === cellId) && (opId ? h.operation_id === opId : !h.operation_id); })
       .map(function (h) { return { id: h.evidence_id, title: h.title, body: h.body, photo: h.photo, released: !!h.released }; });
   }
+  // The Cell's evidence from its other operations (and unfiled), to pin up here.
+  function othersFor(cellId, opId) {
+    var items = (E() && E().items()) || [];
+    return items.filter(function (h) { return (!h.cell_id || h.cell_id === cellId) && (opId ? h.operation_id !== opId : !!h.operation_id); })
+      .map(function (h) { return { id: h.evidence_id, title: h.title || '', body: h.body || '', photo: h.photo || '', op: h.operation_id || '' }; });
+  }
   function names(cellId) { var n = {}; A.members(cellId).forEach(function (a) { n[a.code] = a.name; }); return n; }
 
   function draw() {
@@ -66,6 +72,8 @@
       st.view = window.dgBoard.mount(host, {
         db: f.firestore(), cellId: st.cell, opId: st.op, me: 'handler', handler: true, names: names(st.cell),
         evidence: evidenceFor(st.cell, st.op),
+        others: othersFor(st.cell, st.op),
+        opName: function (id) { return E() && E().opName ? E().opName(id) : id; },
         photoSrc: E() && E().photoSrc ? function (p, cb) { E().photoSrc(p, cb); } : null,
         // The evidence itself, in the Play desk's viewer (2026-12-08; it
         // used to switch to the Evidence tab's list).

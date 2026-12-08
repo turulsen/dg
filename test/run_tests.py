@@ -15256,7 +15256,7 @@ def test_murder_board_player(p):
     txt = page.inner_text("#fn-veil .dgb")
     record("board", "the card is up; a teammate's shared note is a post-it with their name", "Signed twice." in txt and "Tom Hale" in txt, txt[:300])
     record("board", "…a teammate's private note isn't there; your own private one is a pin", "Tom's secret" not in txt and page.locator("#fn-veil .dgb-pin[data-note=o1]").count() == 1 and page.locator("#fn-veil .dgb-pin[data-note=m2]").count() == 0, "")
-    tray = page.eval_on_selector_all("#fn-veil .dgb-tc", "els => els.map(e => e.getAttribute('data-tray'))")
+    tray = page.eval_on_selector_all("#fn-veil .dgb-tc[data-tray]", "els => els.map(e => e.getAttribute('data-tray'))")
     record("board", "the tray: this operation's released evidence not yet up (not another operation's)", tray == ["ev_fn_2"], str(tray))
     page.click("#fn-veil .dgb-tc[data-tray=ev_fn_2]")
     wait_for_condition(lambda: fs_doc(page, FN_BOARD + "/cards/ev_fn_2"), timeout_ms=3000)
@@ -15339,6 +15339,48 @@ def test_murder_board_saves_as_this_agent(p):
     record("board-auth", "a card moved while the page was signed in as another Agent is saved, as this Agent", c.get("by") == FN_CODE and c.get("x", 100) > 150, str(c))
     record("board-auth", "…with no \"Not saved\" message", "Not saved" not in toast, toast)
     record("board-auth", "no JS errors (board, sign-in)", not errs, str(errs))
+    page.close()
+
+def test_murder_board_from_other_op(p):
+    """2026-12-08 (the Handler: "in one operation a player has a book that
+    can be useful in another op"; pinning shares it): the tray's "+ From
+    another operation" lists this Agent's evidence from their other
+    operations; Pin up puts it on this board with a copy (share), marked
+    where it came from, and a teammate's card from elsewhere shows from its
+    copy though this Agent was never given it."""
+    fd = _field_notes_docs()
+    fd["evidence/ev_fn_2"] = {"title": "Tide chart", "body": "Low tide 04:12.", "cell_id": FN_CELL, "operation_id": "op_fn_a", "visible_to": [FN_CODE], "released": True, "created_at": 1600}
+    fd["evidence/ev_fn_3"] = {"title": "Ledger", "body": "Accounts.", "cell_id": FN_CELL, "operation_id": "op_fn_b", "visible_to": [FN_CODE], "released": True, "created_at": 900}
+    fd[FN_BOARD + "/cards/ev_mate"] = {"x": 500, "y": 300, "r": 1, "by": FN_MATE, "at": 1, "share": {"title": "Secret map", "body": "Where the boat sank.", "photo": "", "op": "op_fn_b"}}
+    init = "localStorage.setItem('dg_tours_off','1');localStorage.setItem('dg_fn_orders_ack', JSON.stringify({'%s': 1790000000000}));" % FN_CODE
+    page, errs = _field_notes_page(p, docs=fd, extra_init=init)
+    page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    page.click("#fn-closed .fn-cover")
+    page.click("#fn-veil .fn-tab[data-view=evidence]")
+    page.wait_for_selector("#fn-veil [data-gv-view=board]", timeout=10000)
+    page.click("#fn-veil [data-gv-view=board]")
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).filter(l => l.path.indexOf('boards/') === 0).length") >= 5, timeout_ms=8000)
+    push_board(page)
+    page.wait_for_selector("#fn-veil .dgb-card[data-card=ev_mate]", timeout=6000)
+    mate = page.inner_text("#fn-veil .dgb-card[data-card=ev_mate]")
+    record("board-other", "a teammate's card from another operation shows from its copy, marked where it came from", "Secret map" in mate and "from" in mate.lower(), mate)
+    page.click("#fn-veil .dgb-tc[data-others]")
+    page.wait_for_selector("#fn-veil .dgb-pop [data-p=pinother]", timeout=3000)
+    lst = page.inner_text("#fn-veil .dgb-pop")
+    record("board-other", "+ From another operation: this Agent's evidence from their other operations (not this one's)", "Ledger" in lst and "Tide chart" not in lst, lst[:200])
+    page.click("#fn-veil .dgb-pop [data-p=pinother][data-o=ev_fn_3]")
+    wait_for_condition(lambda: (fs_doc(page, FN_BOARD + "/cards/ev_fn_3") or {}).get("share"), timeout_ms=4000)
+    c = fs_doc(page, FN_BOARD + "/cards/ev_fn_3") or {}
+    record("board-other", "Pin up: on this board with a copy of the evidence (what the rules check)", c.get("by") == FN_CODE and c.get("share") == {"title": "Ledger", "body": "Accounts.", "photo": "", "op": "op_fn_b"}, str(c))
+    page.wait_for_selector("#fn-veil .dgb-card[data-card=ev_fn_3]", timeout=3000)
+    record("board-other", "…and it's on the board, marked where it came from", "from" in page.inner_text("#fn-veil .dgb-card[data-card=ev_fn_3]").lower(), page.inner_text("#fn-veil .dgb-card[data-card=ev_fn_3]"))
+    box = page.locator("#fn-veil .dgb-card[data-card=ev_mate]").bounding_box()
+    page.mouse.move(box["x"] + 30, box["y"] + 60); page.mouse.down(); page.mouse.move(box["x"] + 120, box["y"] + 80, steps=6); page.mouse.up()
+    wait_for_condition(lambda: (fs_doc(page, FN_BOARD + "/cards/ev_mate") or {}).get("by") == FN_CODE, timeout_ms=4000)
+    m = fs_doc(page, FN_BOARD + "/cards/ev_mate") or {}
+    record("board-other", "moving a card from elsewhere keeps its copy", (m.get("share") or {}).get("title") == "Secret map", str(m))
+    record("board-other", "no JS errors (board, other operations)", not errs, str(errs))
     page.close()
 
 def test_murder_board_open_evidence(p):
@@ -15429,6 +15471,13 @@ def test_murder_board_handler(p):
     t = page.inner_text(".pd-evmodal") if page.locator(".pd-evmodal").count() else ""
     record("board-h", "Open evidence: that evidence, in the evidence viewer (not the Evidence tab's list)", page.locator(".pd-evmodal").count() == 1 and "Tide" in t and page.locator("#panel-board").is_visible(), t[:120])
     if page.locator(".pd-evmodal [data-vclose]").count(): page.click(".pd-evmodal [data-vclose]")
+    # ev_log is the Cell's unfiled evidence: from another operation, for this board.
+    page.click("#panel-board .dgb-tc[data-others]")
+    page.wait_for_selector("#panel-board .dgb-pop [data-p=pinother][data-o=ev_log]", timeout=3000)
+    page.click("#panel-board .dgb-pop [data-p=pinother][data-o=ev_log]")
+    wait_for_condition(lambda: (fs_doc(page, P + "/cards/ev_log") or {}).get("share"), timeout_ms=4000)
+    c = fs_doc(page, P + "/cards/ev_log") or {}
+    record("board-h", "the Handler pins up the Cell's evidence from elsewhere (+ From another operation), with its copy", c.get("by") == "handler" and (c.get("share") or {}).get("op") == "", str(c))
     page.click("#panel-board [data-h=lock]")
     record("board-h", "Lock board: the players can only look", (fs_doc(page, P) or {}).get("locked") is True, str(fs_doc(page, P)))
     record("board-h", "no JS errors (board, A-Cell)", not errs, str(errs))
@@ -17328,6 +17377,7 @@ def main():
         safe(test_notebook_mat_phone, browser, area="notebook-mat")
         safe(test_murder_board_player, browser, area="board")
         safe(test_murder_board_open_evidence, browser, area="board-open")
+        safe(test_murder_board_from_other_op, browser, area="board-other")
         safe(test_murder_board_saves_as_this_agent, browser, area="board-auth")
         safe(test_murder_board_handler, browser, area="board-h")
         safe(test_notebook_mat, browser, area="notebook-mat")

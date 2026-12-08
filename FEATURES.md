@@ -1422,7 +1422,14 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   board; A-Cell opens it in the Play desk's evidence viewer,
   `dgAcPlay.openEvidence`) and **Open image** (the photo full-screen with
   zoom, `assets/evidence-viewer.js`; a PDF in the browser's viewer), since
-  v3.37.1. Firestore:
+  v3.37.1. **Evidence from another operation** (v3.37.1, the Handler's
+  call: pinning shares it): the tray's "+ From another operation" lists a
+  player's evidence from their other operations (the Handler's: the
+  Cell's), and Pin up puts it on this board as a card carrying a copy
+  (`share { title, body, photo, op }`), marked "from <operation>", so
+  everyone in the Cell sees it; the original stays filed where it was. The
+  rules check the copy against the evidence and that the one pinning it
+  was given it; moving the card keeps the copy. Firestore:
   `boards/{cellId}/ops/{opKey}` (`locked`, `hidden`) with `cards/{evId}`,
   `threads/{id}`, `notes/{id}` each their own doc (people working at once
   never overwrite each other); moves show locally at once and are written
@@ -1433,8 +1440,9 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   signs the page in as each Agent on the roster); a player's notes come
   from two queries (`priv == false`, `by == me`) the rules can prove.
   Tests: `test_murder_board_player`, `test_murder_board_handler`,
-  `test_murder_board_open_evidence`, `test_murder_board_saves_as_this_agent`, and
-  `test/rules/run.sh` (31 rule checks on the Firestore emulator).
+  `test_murder_board_open_evidence`, `test_murder_board_saves_as_this_agent`,
+  `test_murder_board_from_other_op`, and
+  `test/rules/run.sh` (39 rule checks on the Firestore emulator).
 
 ## 7. Table Radio (shared music widget)
 

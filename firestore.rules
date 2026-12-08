@@ -274,11 +274,30 @@ service cloud.firestore {
       allow write: if isHandler();
 
       match /cards/{evidenceId} {
+        // A card from another operation (v3.37.1, the Handler's call:
+        // pinning shares it) carries a copy of the evidence, share
+        // { title, body, photo, op }, so the whole Cell sees it. A new or
+        // changed copy must match the evidence itself, and the one pinning
+        // it must have been given it; moving the card keeps the copy as is.
+        function shareMatches() {
+          let s = request.resource.data.share;
+          let ev = get(/databases/$(database)/documents/evidence/$(evidenceId)).data;
+          return s.keys().hasOnly(['title', 'body', 'photo', 'op'])
+            && s.title == ev.get('title', '') && s.body == ev.get('body', '')
+            && s.photo == ev.get('photo', '') && s.op == ev.get('operation_id', '')
+            && ev.visible_to.hasAny([agentCode(), 'ALL']);
+        }
+        function shareOk() {
+          return !('share' in request.resource.data)
+            || (resource != null && 'share' in resource.data && request.resource.data.share == resource.data.share)
+            || shareMatches();
+        }
         allow read: if isHandler() || isCellMember(cellId);
         allow create, update: if isHandler() || (canWork()
-          && request.resource.data.keys().hasOnly(['x', 'y', 'r', 'by', 'at'])
+          && request.resource.data.keys().hasOnly(['x', 'y', 'r', 'by', 'at', 'share'])
           && request.resource.data.x is number && request.resource.data.y is number
-          && request.resource.data.by == agentCode());
+          && request.resource.data.by == agentCode()
+          && shareOk());
         allow delete: if isHandler();
       }
       match /threads/{threadId} {
