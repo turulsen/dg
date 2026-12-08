@@ -16,9 +16,9 @@
   (function styles() {
     var s = document.createElement('style');
     s.textContent =
-      '#panel-board .acb-hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px;font-family:"Courier Prime",monospace;font-size:13px;color:var(--c-ink2)}' +
-      '#panel-board .acb-hd select{font:13px "Courier Prime",monospace;padding:6px 8px;border:1px solid var(--c-edge2);background:var(--c-s1);color:var(--c-ink);max-width:260px}' +
-      '#panel-board .acb-hd b{font:400 18px "Special Elite",monospace;color:var(--c-ink);margin-right:6px}' +
+      '#panel-board .acb-hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px;font-family:"Courier Prime",monospace;font-size:13px;color:var(--ink-2)}' +
+      '#panel-board .acb-hd select{font:13px "Courier Prime",monospace;padding:6px 8px;border:1px solid var(--edge-line);background:var(--surface-card);color:var(--ink);max-width:260px}' +
+      '#panel-board .acb-hd b{font:400 18px "Special Elite",monospace;color:var(--ink);margin-right:6px}' +
       '#panel-board .acb-host{height:520px}' +
       'body.acm #panel-board .acb-hd span{display:none}';
     document.head.appendChild(s);
