@@ -156,15 +156,24 @@
   function place(id) { var r = L.items[id]; return 'grid-column:' + (r.x + 1) + ' / span ' + r.w + ';grid-row:' + (r.y + 1) + ' / span ' + r.h; }
   function builtKey() { var s = A.session(); return (s ? s.id : '') + '|' + JSON.stringify(L) + '|' + st.arrange + '|' + !!st.saving + '|' + (st.arrange ? JSON.stringify(A.store(MINE_KEY, {})) : ''); }
   // The Dice Roller's block is as tall as the roller (2026-11-03: it kept
-  // its rows when the roller was shorter). Not while arranging.
+  // its rows when the roller was shorter). While arranging too (2026-12-09:
+  // there the block kept its rows and its title bar pushed the roller past
+  // its frame, so the block and what you saw differed): the title bar counts.
   function hugDice(px) {
     var r = L.items.dice, sec = panel.querySelector('.pd-o[data-o=dice]'), o = ob('dice');
-    if (!r || !sec || !o || st.arrange || !px || window.innerWidth <= 720) return;
-    var cs = getComputedStyle(sec), co = getComputedStyle(o);
-    var px2 = px + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(co.paddingTop) + parseFloat(co.paddingBottom);
+    if (!r || !sec || !o || !px || window.innerWidth <= 720) return;
+    var cs = getComputedStyle(sec), co = getComputedStyle(o), bar = sec.querySelector('.pd-oh');
+    var px2 = px + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(co.paddingTop) + parseFloat(co.paddingBottom) + (bar ? bar.offsetHeight : 0);
     var rows = Math.max(MIN.dice[1], Math.ceil((px2 + GAP) / (ROW + GAP)));
     if (rows === r.h) return;
-    r.h = rows; save();
+    var others = function () { return JSON.stringify(Object.keys(L.items).filter(function (k) { return k !== 'dice'; }).map(function (k) { return L.items[k]; })); };
+    var before = others();
+    r.h = rows;
+    // Grown onto what's under it: that moves out of the way; shrunk: the gap closes.
+    settle('dice');
+    if (autoClose()) compact();
+    save();
+    if (others() !== before) { st.built = ''; build(); return; }
     sec.setAttribute('style', place('dice'));
     st.built = builtKey();
   }
@@ -174,6 +183,7 @@
     var key = builtKey();
     if (st.built === key) return;
     releaseDice();
+    lockerBack();   // the evidence box lends it again if it's showing All evidence
     if (window.dgAcConsole && window.dgAcConsole.lent && window.dgAcConsole.lent() && panel.contains(document.getElementById('ac-console'))) window.dgAcConsole.detach();
     if (st.ed) { st.ed.destroy(); st.ed = null; st.edFor = ''; } if (st.ved) { st.ved.destroy(); st.ved = null; st.vedFor = ''; }
     st.htmlFor = '';
@@ -544,17 +554,50 @@
   }
 
   /* ── Evidence box ── */
+  // The evidence box (2026-12-09, the Handler's mock-up): This session --
+  // the session's evidence, released or not at a tap, taken off with ✕, and
+  // + New evidence filed to the session -- and All evidence: the Prep tab's
+  // locker itself, lent to the box (assets/acell-library.js), so adding,
+  // editing, releasing, sharing and deleting all work in Play.
+  function locker() { return window.dgEvidenceLocker; }
+  function lockerBack() { var K = locker(); if (K && K.lent()) K.back(); }
   function drawEvidence(s) {
-    var el = ob('evidence'), E = window.dgAcellEvidence;
+    var el = ob('evidence'), E = window.dgAcellEvidence, K = locker();
     if (!el) return;
     if (E) E.start();
-    el.innerHTML = '<div class="pd-lid">Evidence · ' + esc(s.name) + '</div>' + (s.evidence.length ? s.evidence.map(function (id) {
+    var phone = document.body.classList.contains('acm');
+    var tab = st.evTab === 'all' && K && !phone ? 'all' : 'session';
+    var tabs = '<div class="pd-evtabs" role="tablist">' + [['session', 'This session · ' + s.evidence.length], ['all', 'All evidence']].map(function (t) {
+      return '<button type="button" role="tab" aria-selected="' + (tab === t[0]) + '" class="' + (tab === t[0] ? 'on' : '') + '" data-pd="evtab" data-t="' + t[0] + '">' + esc(t[1]) + '</button>';
+    }).join('') + '</div>';
+    if (tab === 'all') {
+      var host = el.querySelector('.pd-locker');
+      if (!host) { el.innerHTML = tabs + '<div class="pd-locker"></div>'; host = el.querySelector('.pd-locker'); }
+      else { var tb = el.querySelector('.pd-evtabs'); if (tb) tb.outerHTML = tabs; }
+      K.lend(host);
+      return;
+    }
+    if (K && K.lent() && el.contains(document.getElementById('panel-evidence'))) K.back();
+    var rows = s.evidence.map(function (id) {
       var h = E && E.find(id);
       if (!h) return '<div class="pd-f"><span>' + (E && E.items().length ? '(deleted)' : 'Loading…') + '</span></div>';
       var es = A.evidenceState(h);
-      return '<div class="pd-f" data-ev="' + esc(id) + '"><button type="button" class="pd-fopen" data-pd="ev-open" title="Open it">' + esc(h.title || 'Untitled') + '</button>' +
-        (es.released ? '<i class="ok">released' + (es.unseen.length ? ' · unseen: ' + esc(es.unseen.join(', ')) : '') + '</i>' : '<button type="button" data-pd="release">release ▸</button>') + '</div>';
-    }).join('') : '<div class="pd-hint">Nothing in the box (Prep → Evidence → + Add to session).</div>');
+      var meta = [h.operation_id && E.opName ? E.opName(h.operation_id) : (h.cell_id && E.cellName ? E.cellName(h.cell_id) : ''),
+        es.released ? 'released' + (es.unseen.length ? ' · unseen: ' + es.unseen.join(', ') : '') : 'not released',
+        (h.restricted_to || []).length ? 'to ' + (h.restricted_to || []).map(function (c) { var a = A.agent && A.agent(c); return (a && a.name) || c; }).join(', ') + ' only' : ''].filter(Boolean).join(' · ');
+      return '<div class="pd-f pd-fr" data-ev="' + esc(id) + '"><span class="pd-fth" data-evth="' + esc(id) + '"></span>' +
+        '<span class="pd-fmain"><button type="button" class="pd-fopen" data-pd="ev-open" title="Open it">' + esc(h.title || 'Untitled') + '</button><small>' + esc(meta) + '</small></span>' +
+        (es.released ? '<button type="button" class="pd-rel on" data-pd="unrelease" title="Take it back from the players">Released ✓</button>' : '<button type="button" class="pd-rel" data-pd="release">Release ▸</button>') +
+        '<button type="button" class="pd-fx" data-pd="ev-off" aria-label="Take it off this session" title="Take it off this session (it stays in the locker)">✕</button></div>';
+    }).join('');
+    el.innerHTML = tabs + '<div class="pd-evbar"><button type="button" class="ac-btn p" data-pd="ev-new">+ New evidence</button>' + (K && !phone ? '<button type="button" class="ac-btn" data-pd="evtab" data-t="all">+ From the locker…</button>' : '') + '</div>' +
+      (rows || '<div class="pd-hint">Nothing in the box yet: + New evidence, or add from the locker.</div>');
+    // Thumbnails: a photo's address can take a moment (a legacy Drive one goes through the proxy).
+    if (E && E.photoSrc) s.evidence.forEach(function (id) {
+      var h = E.find(id), th = el.querySelector('[data-evth="' + id + '"]');
+      if (!h || !h.photo || !th || (E.isPdf && E.isPdf(h.photo))) return;
+      E.photoSrc(h.photo, function (src) { if (src && th.isConnected) th.style.backgroundImage = 'url("' + String(src).replace(/"/g, '%22') + '")'; });
+    });
   }
 
   /* ── The evidence viewer (2026-11-08): an item of the session's box,
@@ -636,8 +679,8 @@
       dice.moved = true;
       own.classList.add('pd-docked');
       if (own.classList.contains('dr-collapsed') && window.dgDice && window.dgDice._toggle) { window.dgDice._toggle(); dice.opened = true; }
-      hugDice(own.offsetHeight);
-      if (window.ResizeObserver && !dice.ro) { dice.ro = new ResizeObserver(function () { if (own.parentNode === ob('dice')) hugDice(own.offsetHeight); }); dice.ro.observe(own); }
+      hugDice(natH(own));
+      if (window.ResizeObserver && !dice.ro) { dice.ro = new ResizeObserver(function () { if (own.parentNode === ob('dice')) hugDice(natH(own)); }); Array.prototype.forEach.call(own.children, function (c) { dice.ro.observe(c); }); }
       return;
     }
     var p = outerPanel();
@@ -650,6 +693,17 @@
       follow();
     }
   }
+  // The roller's own height, from what's in it: its frame is stretched to
+  // fill the block (2026-12-09), so its offsetHeight is the block's.
+  function natH(el) {
+    var cs = getComputedStyle(el), h = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    Array.prototype.forEach.call(el.children, function (c) {
+      var k = getComputedStyle(c);
+      if (k.position === 'absolute' || k.position === 'fixed' || k.display === 'none') return;
+      h += c.offsetHeight + parseFloat(k.marginTop) + parseFloat(k.marginBottom);
+    });
+    return Math.round(h);
+  }
   function follow() {
     cancelAnimationFrame(dice.raf);
     var p = dice.outer;
@@ -657,8 +711,8 @@
     var slot = ob('dice'), frame = window.frameElement;
     var hold = slot && slot.querySelector('.pd-diceslot');
     if (!slot || !hold || !frame) { releaseDice(); return; }
-    var h = p.offsetHeight || 260;
-    if (Math.abs(h - dice.h) > 2) { dice.h = h; hold.style.height = h + 'px'; hugDice(h); }
+    var h = natH(p) || 260;
+    if (Math.abs(h - dice.h) > 2) { dice.h = h; hugDice(h); }
     var r = hold.getBoundingClientRect(), fr = frame.getBoundingClientRect();
     var visible = r.bottom > 0 && r.top < window.innerHeight;
     var ps = p.style;
@@ -668,6 +722,8 @@
     ps.setProperty('right', 'auto', 'important');
     ps.setProperty('bottom', 'auto', 'important');
     ps.setProperty('width', Math.round(r.width) + 'px', 'important');
+    // As tall as its block: the roller's frame is the block's (2026-12-09).
+    ps.setProperty('height', Math.round(r.height) + 'px', 'important');
     // Laid over the desk from the Hub's page, it would float above any
     // A-Cell pop-up (2026-11-02: over an open Agent File): hidden while one
     // is open.
@@ -685,7 +741,7 @@
     }
     var p = dice.outer;
     if (p) {
-      ['position', 'left', 'top', 'right', 'bottom', 'width'].forEach(function (k) { p.style.removeProperty(k); });
+      ['position', 'left', 'top', 'right', 'bottom', 'width', 'height'].forEach(function (k) { p.style.removeProperty(k); });
       p.style.visibility = '';
       try { if (dice.opened && !p.classList.contains('dr-collapsed') && window.parent.dgDice) window.parent.dgDice._toggle(); } catch (e) { /* gone */ }
     }
@@ -731,10 +787,25 @@
       case 'nb-go': goNote(b.getAttribute('data-path')); return;
       case 'nb-sess': setNote(+b.getAttribute('data-i')); return;
       case 'ev-open': evView(b.closest('[data-ev]').getAttribute('data-ev')); return;
-      case 'release': {
-        var id = b.closest('[data-ev]').getAttribute('data-ev');
-        b.disabled = true; b.textContent = 'releasing…';
-        window.dgAcellEvidence.release(id, true).catch(function (err) { b.disabled = false; b.textContent = 'release ▸'; b.title = (err && err.message) || String(err); });
+      case 'release': case 'unrelease': {
+        var id = b.closest('[data-ev]').getAttribute('data-ev'), on = a === 'release', was0 = b.textContent;
+        b.disabled = true; b.textContent = on ? 'releasing…' : 'taking back…';
+        window.dgAcellEvidence.release(id, on).catch(function (err) { b.disabled = false; b.textContent = was0; b.title = (err && err.message) || String(err); });
+        return;
+      }
+      case 'evtab': st.evTab = b.getAttribute('data-t'); drawEvidence(A.session()); return;
+      case 'ev-off': { var so = A.session(), eid = b.closest('[data-ev]').getAttribute('data-ev'); if (so && so.evidence.indexOf(eid) >= 0) S().toggleIn(so.id, 'evidence', eid); return; }
+      case 'ev-new': {
+        // The add form, in the box (the locker lent): filed to this session's
+        // Cell and operation, and put in the session once it's saved.
+        var sn = A.session(), E2 = window.dgAcellEvidence;
+        if (!sn || !E2) return;
+        if (locker() && !document.body.classList.contains('acm')) { st.evTab = 'all'; drawEvidence(sn); }
+        E2.newItem({ cell_id: sn.cell_id, operation_id: sn.operation_id, onSaved: function (ids) {
+          var cur = A.session();
+          if (!cur || cur.id !== sn.id) return;
+          ids.forEach(function (x) { if (cur.evidence.indexOf(x) < 0) S().toggleIn(cur.id, 'evidence', x); });
+        } });
         return;
       }
       case 'fire': b.classList.add('hit'); setTimeout(function () { b.classList.remove('hit'); }, 250); (window.dgAcConsole && window.dgAcConsole.fire ? window.dgAcConsole.fire(b.getAttribute('data-id')) : m.fire(b.getAttribute('data-id'))); return;
@@ -924,6 +995,7 @@
       build();
     } else if (was) {
       releaseDice();
+      lockerBack();
       if (window.dgAcConsole && panel.contains(document.getElementById('ac-console'))) window.dgAcConsole.detach();
       if (st.ed) { st.ed.destroy(); st.ed = null; st.edFor = ''; } if (st.ved) { st.ved.destroy(); st.ved = null; st.vedFor = ''; }
       if (window.dgSessionNotes && window.dgSessionNotes.current() && window.dgSessionNotes.current().docked) window.dgSessionNotes.close();

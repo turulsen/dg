@@ -202,7 +202,12 @@ body[data-ac-mode="play"] footer.site-footer{ display:none; }
 .pd-init .acm-xs{ align-self:center; }
 .pd-grid .pd-pad{ transform:none; }
 .pd-grid .pd-pad > .pd-ob{ overflow:auto; }
-.pd-grid .pd-dice > .pd-ob{ overflow:auto; }
+.pd-grid .pd-dice > .pd-ob{ overflow:hidden; display:flex; flex-direction:column; }
+/* The roller fills its block (2026-12-09): the block's rows hug the roller,
+   rounded up to a whole row, and the roller's frame takes up the rest, so
+   what you see is the room it takes on the desk. */
+.pd-grid .pd-dice #dr-panel.pd-docked{ flex:1 1 auto; height:auto !important; }
+.pd-grid .pd-dice .pd-diceslot{ flex:1 1 auto; }
 .pd-grid .pd-pads > .pd-ob{ background:rgba(0,0,0,.25); padding:6px; }
 .pd-grid .pd-padgrid{ grid-template-columns:repeat(auto-fill,minmax(54px,1fr)); }
 @media (max-width:720px){
@@ -351,3 +356,22 @@ body.acm .acm-cxbox [data-cc=live] .cc-mini{ min-height:34px; min-width:38px; }
 /* The combat mat on the desk (assets/acell-mat.js) */
 .pd-grid .pd-mat > .pd-ob{ overflow:hidden; display:flex; flex-direction:column; }
 .pd-grid .pd-mat .mt-ed{ flex:1; }
+
+/* The evidence box's two tabs (2026-12-09): This session and All evidence
+   (the Prep tab's locker, lent to the box). */
+.pd-evtabs{ display:inline-flex; border:1px solid var(--edge-line); border-radius:10px; padding:3px; margin:0 0 8px; background:var(--surface-well); }
+.pd-evtabs button{ font:10.5px 'Special Elite','Courier New',monospace; letter-spacing:.1em; text-transform:uppercase; border:0; background:transparent; color:var(--ink-3); padding:6px 11px; border-radius:8px; cursor:pointer; }
+.pd-evtabs button.on{ background:var(--red-action); color:#fff; }
+.pd-evbar{ display:flex; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
+.pd-f.pd-fr{ display:flex; flex-wrap:nowrap; gap:8px; align-items:center; padding:6px 7px; }
+.pd-f.pd-fr .pd-fth{ flex:0 0 40px; width:40px; height:32px; background:var(--surface-deep) center/cover no-repeat; border:1px solid var(--edge-hairline); }
+.pd-f.pd-fr .pd-fmain{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.pd-f.pd-fr .pd-fmain small{ font-size:10.5px; color:var(--ink-3); overflow-wrap:anywhere; }
+.pd-f .pd-rel{ flex:none; font:10.5px 'Courier Prime',monospace; border:1px solid var(--red-ink); color:var(--red-ink); background:transparent; border-radius:10px; padding:2px 8px; cursor:pointer; white-space:nowrap; }
+.pd-f .pd-rel.on{ border-color:var(--green-ink); color:var(--green-ink); }
+.pd-f .pd-fx{ flex:none; border:0; background:transparent; color:var(--ink-3); cursor:pointer; font-size:13px; padding:2px 4px; }
+.pd-locker{ min-height:0; }
+.pd-locker > .tab-panel.ev-lent{ display:block; padding:0; }
+/* The locker in a narrow box: its sidebar above the list, buttons wrapping. */
+.pd-locker .evidence-layout{ display:block; }
+.pd-locker .evidence-sidebar{ width:auto; max-width:none; margin-bottom:8px; }
