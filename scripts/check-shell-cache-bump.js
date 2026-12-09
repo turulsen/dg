@@ -47,9 +47,10 @@ function readShellFilesAt(ref) {
   }
   // LAZY_FILES (cached on first fetch, 2026-12-09) follow the same rule.
   const lazy = src.match(/const LAZY_FILES = \[([\s\S]*?)\];/);
-  return Array.from((match[1] + (lazy ? lazy[1] : '')).matchAll(/'([^']+)'/g))
-    .map((m) => m[1])
-    .filter((f) => f !== './');
+  // Each list parsed on its own: a comment's apostrophe inside one must
+  // not pair up with the other's quotes.
+  const names = (body) => Array.from(body.matchAll(/'([^'\n]+)'/g)).map((m) => m[1]);
+  return names(match[1]).concat(lazy ? names(lazy[1]) : []).filter((f) => f !== './');
 }
 
 const shellFiles = readShellFilesAt(headRef);
