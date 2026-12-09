@@ -5982,23 +5982,13 @@
   // own RETROSPECTIVE.md).
   // Each group's colour on the library shelf (2026-12-09): the loops' spines, each
   // group's cartridges (STINGER_GROUPS[].color).
-  var AMBIENT_COLOR = '#3f6fa8';
+  var AMBIENT_COLOR = '#005400';
   var AMBIENT_LAYERS = [
-    { id: 'alien-lunch', label: 'Alien Lunch' },
-    { id: 'any-human-heart', label: 'Any Human Heart' },
-    { id: 'haunted', label: 'Haunted' },
-    { id: 'howling-city-bells', label: 'Howling City Bells' },
-    { id: 'music-box-morning', label: 'Music Box Morning' },
-    { id: 'drone-dead', label: 'Drone: Dead' },
-    { id: 'drone-low', label: 'Drone: Low' },
-    // Added 2026-12-09 (the Handler's sound pack; levelled to about -16 LUFS).
-    { id: 'dark-suspense', label: 'Dark Suspense' },
     { id: 'horror-piano', label: 'Horror Piano' },
-    { id: 'throat-chant-sinister', label: 'Sinister Throat Chant' },
-    { id: 'winter-wind', label: 'Winter Wind' },
-    { id: 'blazing-fire', label: 'Blazing Fire' },
-    { id: 'crying-baby', label: 'Crying Baby' },
-    { id: 'civil-defense-siren', label: 'Civil Defense Siren' }
+    { id: 'any-human-heart', label: 'Heartbeat Horror' },
+    { id: 'haunted', label: 'Haunted' },
+    { id: 'drone-dead', label: 'The Dead' },
+    { id: 'drone-low', label: 'Thrill' }
   ];
   // Mirrors backend/Code.gs's own STINGER_HISTORY_LENGTH -- kept in sync
   // manually since the direct-Firestore write below (fireStingerDirect_)
@@ -6010,63 +6000,61 @@
   var SOUND_REMOVE_GRACE_MS = 8000;
   var endedStingers = {};
   var STINGER_GROUPS = [
-    { label: 'Screams & Laughter', color: '#b3241c', stingers: [
-      { id: 'scream-01', label: 'Scream 01' },
-      { id: 'scream-02', label: 'Scream 02' },
-      { id: 'scream-03', label: 'Scream 03' },
-      { id: 'manic-laugh-01', label: 'Manic Laugh 01' },
-      { id: 'manic-laugh-02', label: 'Manic Laugh 02' },
-      { id: 'manic-laugh-03', label: 'Manic Laugh 03' },
-      { id: 'evil-baby-cry', label: 'Evil Baby Cry' },
-      { id: 'evil-baby-sound', label: 'Evil Baby Sound' }
+    // Sorted by the Handler, 2026-12-09 (names, groups, order and colours;
+    // the sounds levelled to about -16 LUFS).
+    { label: 'Weather', color: '#009b9d', stingers: [
+      { id: 'thunder-01', label: 'Thunder' },
+      { id: 'thunder-02', label: 'Heavy Rain' },
+      { id: 'winter-wind', label: 'Winter Wind' }
     ] },
-    { label: 'Impacts & Weather', color: '#c47a1a', stingers: [
-      { id: 'impact-ghost', label: 'Impact: Ghost' },
-      { id: 'impact-metal', label: 'Impact: Metal' },
-      { id: 'impact-slam', label: 'Impact: Slam' },
+    { label: 'Bells, Textures', color: '#875100', stingers: [
+      { id: 'howling-city-bells', label: 'Howling City Bells' },
+      { id: 'blazing-fire', label: 'Blazing Fire' },
+      { id: 'alien-lunch', label: 'Disgusting Splatter' },
+      { id: 'impact-metal', label: 'Metal Impact' },
+      { id: 'chains-dragging', label: 'Chains Dragging' },
       { id: 'explosion', label: 'Explosion' },
-      { id: 'thunder-01', label: 'Thunder 01' },
-      { id: 'thunder-02', label: 'Thunder 02' }
+      { id: 'music-box-morning', label: 'Music Box' }
     ] },
-    { label: 'Bells, Rhythm & Texture', color: '#8a6a2a', stingers: [
-      { id: 'bells-distant', label: 'Bells: Distant' },
-      { id: 'bells-vinyl', label: 'Bells: Vinyl' },
-      { id: 'hell-drum-loop-01', label: 'Hell Drum Loop 01' },
-      { id: 'hell-drum-loop-02', label: 'Hell Drum Loop 02' },
-      { id: 'weird-choir-vinyl-crackle', label: 'Weird Choir (Vinyl Crackle)' }
-    ] },
-    { label: 'Creatures & Voices', color: '#4f8a3a', stingers: [
-      { id: 'cat-whimper-01', label: 'Cat Whimper 01' },
-      { id: 'cat-whimper-02', label: 'Cat Whimper 02' },
-      { id: 'dog-whimper', label: 'Dog Whimper' },
-      { id: 'child-laugh-01', label: 'Child Laugh 01' },
-      { id: 'child-laugh-02', label: 'Child Laugh 02' },
-      { id: 'whispers-dark', label: 'Whispers in the Dark' },
-      { id: 'woman-crying', label: 'Woman Crying' },
-      { id: 'gibbon-call', label: 'Gibbon Calling' },
-      { id: 'dolphin-clicks', label: 'Dolphin Clicks' },
-      { id: 'cat-meow', label: 'Cat Meow' },
-      { id: 'dog-barking', label: 'Dog Barking' }
+    { label: 'Entities', color: '#a000dd', stingers: [
+      { id: 'whispers-dark', label: 'Demon' },
+      { id: 'dark-suspense', label: 'Shoggoth' },
+      { id: 'azathoth-calling', label: 'Azathoth Calling' },
+      { id: 'scream-02', label: 'Inhuman Scream' },
+      { id: 'scream-03', label: 'Horror Scream' },
+      { id: 'evil-baby-cry', label: 'Evil Baby Cry' }
     ] },
     { label: 'Gunfire & Violence', color: '#6b6b6b', stingers: [
-      { id: 'gunshot-pistol', label: 'Gunshot: Pistol' },
-      { id: 'gunshot-shotgun', label: 'Gunshot: Shotgun' },
-      { id: 'shotgun-cock', label: 'Shotgun: Racked' },
-      { id: 'gunfire-automatic', label: 'Gunfire: Automatic' },
-      { id: 'body-torn-apart', label: 'Body Torn Apart' },
-      { id: 'chains-dragging', label: 'Chains Dragging' }
+      { id: 'gunshot-pistol', label: 'Pistol' },
+      { id: 'gunshot-shotgun', label: 'Shotgun Shot' },
+      { id: 'shotgun-cock', label: 'Shotgun Reload' },
+      { id: 'gunfire-automatic', label: 'Automatic Rifle' },
+      { id: 'body-torn-apart', label: 'Body Torn Apart' }
     ] },
-    // Added 2026-12-09 (the Handler's sound pack; levelled to about -16 LUFS).
-    { label: 'Rites & Chants', color: '#7a3fa0', stingers: [
-      { id: 'witch-incantation-01', label: 'Witch Incantation 01' },
-      { id: 'witch-incantation-02', label: 'Witch Incantation 02' },
-      { id: 'azathoth-calling', label: 'Azathoth Calling' },
-      { id: 'throat-singing-kargyraa', label: 'Throat Singing (Kargyraa)' },
-      { id: 'tribal-ritual-speech', label: 'Tribal Ritual Speech' }
+    { label: 'Rites & Chants', color: '#eb7eff', stingers: [
+      { id: 'witch-incantation-02', label: 'Witch Incantation' },
+      { id: 'throat-singing-kargyraa', label: 'Throat Singing' },
+      { id: 'tribal-ritual-speech', label: 'Ritual Speech' },
+      { id: 'throat-chant-sinister', label: 'Ritual Chant' }
     ] },
-    // Added 2026-11-02 (18 s, -15.7 LUFS, level with the rest).
     { label: 'Street & Sirens', color: '#1f7a7a', stingers: [
-      { id: 'police-siren', label: 'Police Siren' }
+      { id: 'police-siren', label: 'Police Siren' },
+      { id: 'civil-defense-siren', label: 'Civil Defense Siren' }
+    ] },
+    { label: 'Animals', color: '#d3001d', stingers: [
+      { id: 'cat-whimper-02', label: 'Cat Whimper' },
+      { id: 'cat-meow', label: 'Cat Meow' },
+      { id: 'dog-whimper', label: 'Dog Whimper' },
+      { id: 'dog-barking', label: 'Dog Barking' },
+      { id: 'gibbon-call', label: 'Gibbon Calling' },
+      { id: 'dolphin-clicks', label: 'Dolphin Clicks' }
+    ] },
+    { label: 'Human Sounds', color: '#7a8a9a', stingers: [
+      { id: 'child-laugh-02', label: 'Horror Child Laugh' },
+      { id: 'woman-crying', label: 'Woman Crying' },
+      { id: 'scream-01', label: 'Nooooo' },
+      { id: 'manic-laugh-03', label: 'Witch Laugh' },
+      { id: 'crying-baby', label: 'Crying Baby' }
     ] }
   ];
   // The ambient/stinger instance state last confirmed for currentChannel

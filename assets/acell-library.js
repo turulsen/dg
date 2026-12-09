@@ -264,6 +264,8 @@
     // The effects by group, each group in its own colour (2026-12-09).
     var cgroups = m.stingerGroups().map(function (g) { return { label: g.label, color: g.color || '', carts: g.stingers.filter(function (x) { return hit(x.label); }) }; }).filter(function (g) { return g.carts.length; });
     var loopColor = m.ambientColor ? m.ambientColor() : '';
+    // A light group colour gets dark lettering (the Handler picks the colours).
+    function light(c) { var m2 = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m2) return false; var n = parseInt(m2[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 160; }
     function spine(kind, ref, label, foot) {
       var c = kind === 'ambient' && loopColor ? loopColor : CASE[hash(ref) % CASE.length], h = kind === 'ambient' ? 120 : 132 + hash(label) % 22;
       return '<button type="button" class="ac-spn' + (onTape(t, kind, ref) ? ' used' : '') + (mu.pop === kind + ':' + ref ? ' on' : '') + '" style="--c:' + c + ';--h:' + h + 'px" data-kind="' + kind + '" data-ref="' + esc(ref) + '" title="' + esc(label) + '">' +
@@ -276,7 +278,7 @@
     if (mu.f === 'all' || mu.f === 'loops') html += '<div class="ac-shelf"><div class="ac-spines ac-loops">' + loops.map(function (a) { return spine('ambient', a.id, a.label, '∞'); }).join('') + '</div><span class="ac-sl">Ambience · loops</span></div>';
     if (mu.f === 'all' || mu.f === 'effects') html += cgroups.map(function (g) {
       return '<div class="ac-cgroup" style="--gc:' + esc(g.color || '#6b5a3a') + '"><div class="ac-cgl">' + esc(g.label) + ' · ' + g.carts.length + '</div><div class="ac-carts">' + g.carts.map(function (x) {
-        return '<button type="button" class="ac-cart' + (onTape(t, 'stinger', x.id) ? ' used' : '') + (mu.pop === 'stinger:' + x.id ? ' on' : '') + '" style="--c:' + esc(g.color || CART[hash(x.id) % CART.length]) + '" data-kind="stinger" data-ref="' + esc(x.id) + '">' + esc(x.label) + '</button>';
+        return '<button type="button" class="ac-cart' + (onTape(t, 'stinger', x.id) ? ' used' : '') + (mu.pop === 'stinger:' + x.id ? ' on' : '') + '" style="--c:' + esc(g.color || CART[hash(x.id) % CART.length]) + (light(g.color) ? ';color:#1c1608' : '') + '" data-kind="stinger" data-ref="' + esc(x.id) + '">' + esc(x.label) + '</button>';
       }).join('') + '</div></div>';
     }).join('') + (cgroups.length ? '' : '<span class="ac-rnone">No effect matches.</span>') + '<div class="ac-sl2">Effects · cartridges</div>';
     html += '<div class="ac-blank"><label class="ac-bt">⇪ Upload an .mp3 to the library<input type="file" accept="audio/mpeg,.mp3" hidden data-mu-file></label></div>' +

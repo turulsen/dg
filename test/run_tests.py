@@ -4124,7 +4124,7 @@ def acell_cell_fixture():
         "cells/cell_osiris": {"name": "Osiris", "member_codes": ["MARA-KS01", "TOMA-RY02", "ILSE-VR03", "WEND-PR04"], "channel": "3"},
         "sessions/sess_4": {"name": "Session 4 — The lighthouse", "cell_id": "cell_osiris", "operation_id": "op_pl", "date": "2026-11-01", "state": "prep",
                             "note_path": "Pale Lantern/Session 4.md", "evidence": ["ev_log"], "tracks": [{"kind": "ambient", "ref": "drone-low", "title": "Drone: Low"}],
-                            "pads": ["scream-01", "impact-ghost"], "npcs": [{"name": "Keeper", "dex": 14}], "quick_notes": [], "away": [], "created_at": 1, "updated_at": 1},
+                            "pads": ["scream-01", "thunder-01"], "npcs": [{"name": "Keeper", "dex": 14}], "quick_notes": [], "away": [], "created_at": 1, "updated_at": 1},
         "vault/" + "UGFsZSBMYW50ZXJuL1Nlc3Npb24gNC5tZA": {"path": "Pale Lantern/Session 4.md", "content":
             "# Session 4 — The lighthouse\n\nOpening: the causeway at low tide.\n\n## Scene 3 · The harbour\n\n- [x] Meet [[Ruth Ainsley]]\n\n## Scene 4 · The keeper's log\n\n- [x] Agents reach the lighthouse before high tide\n- [ ] The log's last entry is dated after his death\n> [!danger] Handler only\n> The Keeper is still in the lamp room.\n- [ ] SAN 0/1D4 on the final page\n- [ ] The lamp lights itself `⚡ Whispers`\n\n## Scene 5 · The lamp room\n\n- [ ] \n", "synced": None, "pending": None},
         "evidence/ev_log": {"evidence_id": "ev_log", "title": "Keeper's log", "body": "14 March. Fog again.", "cell_id": "cell_osiris", "operation_id": "", "released": False, "restricted_to": []},
@@ -4136,7 +4136,7 @@ def acell_cell_fixture():
         "operations/op_pl": {"operation_id": "op_pl", "name": "Pale Lantern", "cell_id": "cell_osiris", "created_at": 1, "vault_folder": "Pale Lantern"},
         "tapes/tape_dread": {"name": "Lighthouse · dread", "color": "#2a2a2a", "scope": "operation", "operation_id": "op_pl", "cell_id": "cell_osiris",
                              "tracks": [{"kind": "track", "ref": "trk_2", "title": "Lighthouse at Dusk", "dur": 381}, {"kind": "track", "ref": "trk_1", "title": "Tension Rising", "dur": 182}],
-                             "loops": ["drone-low"], "pads": ["scream-01", "impact-ghost", "whispers-dark"], "created_at": 1, "updated_at": 1},
+                             "loops": ["drone-low"], "pads": ["scream-01", "thunder-01", "whispers-dark"], "created_at": 1, "updated_at": 1},
     }
     return docs
 
@@ -4344,7 +4344,7 @@ def test_acell_library(p):
     wait_for_condition(lambda: page.locator("#ac-shelf .ac-spn[data-kind=track]").count() == 2, timeout_ms=5000)
     nloops = page.evaluate("() => window.dgAcellMusic.ambientList().length")
     record("acell-library", "the shelf: tracks (their time on the spine), every loop, effects as cartridges",
-           page.locator("#ac-shelf .ac-spn[data-kind=ambient]").count() == nloops >= 14 and page.locator("#ac-shelf .ac-cart").count() > 10
+           page.locator("#ac-shelf .ac-spn[data-kind=ambient]").count() == nloops >= 5 and page.locator("#ac-shelf .ac-cart").count() > 10
            and page.inner_text("#ac-shelf .ac-spn[data-ref=trk_1] em") == "3:02", page.inner_text("#ac-shelf .ac-spn[data-ref=trk_1]"))
     # 2026-12-09: the cartridges stand in their groups, each group in its own colour.
     grp = page.evaluate("""() => { var gs = window.dgAcellMusic.stingerGroups(); return [document.querySelectorAll('#ac-shelf .ac-cgroup').length, gs.length,
@@ -4377,11 +4377,11 @@ def test_acell_library(p):
     wait_for_condition(lambda: "scream-02" in ((fs_doc(page, "tapes/" + tid) or {}).get("pads") or []), timeout_ms=4000)
     d = fs_doc(page, "tapes/" + tid) or {}
     record("acell-library", "a loop goes under it, a cartridge becomes one of its pads", d.get("loops") == ["haunted"] and d.get("pads") == ["scream-02"], str(d)[:300])
-    page.click("#ac-shelf .ac-cart[data-ref=impact-ghost]")
+    page.click("#ac-shelf .ac-cart[data-ref=thunder-01]")
     page.click("#ac-shelf .ac-pop [data-mu=table]")
-    wait_for_condition(lambda: any(any(s.get("id") == "impact-ghost" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), timeout_ms=4000)
+    wait_for_condition(lambda: any(any(s.get("id") == "thunder-01" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), timeout_ms=4000)
     record("acell-library", "⚡ Fire on the table fires the effect on the broadcast",
-           any(any(s.get("id") == "impact-ghost" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), "")
+           any(any(s.get("id") == "thunder-01" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), "")
 
     acell_open(page, "notes")
     wait_for_condition(lambda: page.locator("#ac-vault .vn-pi[data-vp]").count() == 1, timeout_ms=5000)
@@ -6790,7 +6790,7 @@ def test_acell_desk_player(p):
     page.click(".pd-deck .cc-scr-t[data-i='1']")
     wait_for_condition(lambda: (fs_doc(page, "radio/2") or {}).get("track_title") == "Tension Rising", timeout_ms=4000)
     record("acell-desk-player", "any track on the tape, from the player's screen", (fs_doc(page, "radio/2") or {}).get("track_title") == "Tension Rising", "")
-    record("acell-desk-player", "the tape's pads are on the Effect pads", "Scream 01" in page.inner_text(".pd-pads"), page.inner_text(".pd-pads")[:100])
+    record("acell-desk-player", "the tape's pads are on the Effect pads", "Nooooo" in page.inner_text(".pd-pads"), page.inner_text(".pd-pads")[:100])
     page.eval_on_selector(".pd-deck [data-cc=mix-effects]", "el => { el.value = 30; el.dispatchEvent(new Event('input', { bubbles: true })); }")
     wait_for_condition(lambda: (fs_doc(page, "radio/2") or {}).get("effects_volume") == 30, timeout_ms=4000)
     record("acell-desk-player", "the effects level, for everyone on the channel", (fs_doc(page, "radio/2") or {}).get("effects_volume") == 30, "")
@@ -6936,7 +6936,7 @@ def test_acell_hear_here(p):
     record("acell-hear", "the player stays on Pads after a change to the broadcast", fr.evaluate("() => !!document.querySelector('.acm-cxbox #ac-console')"), "")
     record("acell-hear", "the rest of the library is folded under the tape's pads and loops", fr.locator(".acm-lib").count() == 1 and not fr.evaluate("() => document.querySelector('.acm-lib').open"), "")
     # A tape from another Cell left in the channel's deck isn't this game's.
-    fr.evaluate("() => dgTapes.create({ name: 'Elsewhere', scope: 'cell', cell_id: 'cell_other', pads: ['manic-laugh-02', 'bells-distant', 'cat-whimper-01'], loops: [], tracks: [] }).then(function (t) { window.__other = t.id; })")
+    fr.evaluate("() => dgTapes.create({ name: 'Elsewhere', scope: 'cell', cell_id: 'cell_other', pads: ['manic-laugh-03', 'thunder-02', 'cat-whimper-02'], loops: [], tracks: [] }).then(function (t) { window.__other = t.id; })")
     page.wait_for_timeout(300)
     oid = fr.evaluate("() => window.__other")
     push_firestore_doc_snapshot(fr, "radio/" + ch2, True, {"channel": ch2, "tape": {"id": oid, "name": "Elsewhere", "color": "#333"}})
@@ -7725,7 +7725,7 @@ def test_acell_console(p):
     record("acell-console", "its tracks become the cue list, auto-advance on", "Lighthouse at Dusk" in page.inner_text("#ac-console [data-cc=cues]") and "Tension Rising" in page.inner_text("#ac-console [data-cc=cues]") and page.is_checked("#ac-console [data-cc=auto]"), page.inner_text("#ac-console [data-cc=cues]"))
     push_firestore_doc_snapshot(page, "radio/2", True, fs_doc(page, "radio/2"))
     wait_for_condition(lambda: page.locator("#ac-console [data-cc=live] .cc-row[data-kind=ambient]").count() == 1, timeout_ms=4000)
-    record("acell-console", "On air now lists it", "Drone: Low" in page.inner_text("#ac-console [data-cc=live]"), page.inner_text("#ac-console [data-cc=live]"))
+    record("acell-console", "On air now lists it", "Thrill" in page.inner_text("#ac-console [data-cc=live]"), page.inner_text("#ac-console [data-cc=live]"))
     page.click("#ac-console [data-cc=live] .cc-row[data-kind=ambient] [data-cc=s-stop]")
     wait_for_condition(lambda: not (fs_doc(page, "radio/2") or {}).get("ambient_layers"), timeout_ms=4000)
     record("acell-console", "✕ stops that loop", not (fs_doc(page, "radio/2") or {}).get("ambient_layers"), "")
@@ -8640,7 +8640,7 @@ def test_acell_soundboard(p):
     # subscribes unconditionally at load, independent of which tab is
     # active -- but renderAmbientGrid()/renderActiveSounds_() only ever
     # run from INSIDE that listener's callback, so the ambient toggle
-    # buttons (including [data-layer="alien-lunch"] below) don't exist in
+    # buttons (including [data-layer="haunted"] below) don't exist in
     # the DOM at all until a first snapshot is delivered. Every real
     # Firestore listener always delivers one almost immediately -- this
     # stub never does on its own, so this test has to seed it itself, the
@@ -8655,30 +8655,30 @@ def test_acell_soundboard(p):
 
     # Ambient toggle: turn a loop on -- straight Firestore write to
     # radio/1 (channel dial defaults to 1), no Apps Script POST.
-    page.click('[data-layer="alien-lunch"]')
+    page.click('[data-layer="haunted"]')
     wait_for_condition(lambda: get_firestore_doc(page, "radio/1") is not None)
     doc = get_firestore_doc(page, "radio/1")
     layers = (doc or {}).get("ambient_layers", [])
     record("soundboard", "toggling an ambient layer on writes it to radio/{channel} directly",
-           any(l.get("id") == "alien-lunch" for l in layers), str(doc))
+           any(l.get("id") == "haunted" for l in layers), str(doc))
     record("soundboard", "the ambient toggle sends no Apps Script POST at all",
            len(posts) == 0, str(posts))
-    wait_for_condition(lambda: page.locator('[data-layer="alien-lunch"]').get_attribute("class") and
-                        "active" in page.locator('[data-layer="alien-lunch"]').get_attribute("class"))
+    wait_for_condition(lambda: page.locator('[data-layer="haunted"]').get_attribute("class") and
+                        "active" in page.locator('[data-layer="haunted"]').get_attribute("class"))
     record("soundboard", "the ambient grid button shows active once the write lands",
-           "active" in (page.locator('[data-layer="alien-lunch"]').get_attribute("class") or ""), "")
+           "active" in (page.locator('[data-layer="haunted"]').get_attribute("class") or ""), "")
 
     # Active Sounds panel should now show a row for it.
     active_row = wait_for_condition(lambda: page.locator(".rdo-active-row").first
                                      if page.locator(".rdo-active-row").count() > 0 else None)
     record("soundboard", "the Active Sounds panel shows a row for the active ambient loop",
-           active_row is not None and "Alien Lunch" in page.inner_text(".rdo-active-row"), page.inner_text("#soundboard-active-list"))
+           active_row is not None and "Haunted" in page.inner_text(".rdo-active-row"), page.inner_text("#soundboard-active-list"))
 
     # Pause it from the Active Sounds row.
     page.click('.rdo-active-row [data-action="playpause"]')
     def paused_state():
         d = get_firestore_doc(page, "radio/1")
-        l = next((x for x in (d or {}).get("ambient_layers", []) if x.get("id") == "alien-lunch"), None)
+        l = next((x for x in (d or {}).get("ambient_layers", []) if x.get("id") == "haunted"), None)
         return l if (l and l.get("paused")) else None
     paused_layer = wait_for_condition(paused_state)
     record("soundboard", "pausing an active ambient loop sets paused:true directly in Firestore",
@@ -8693,7 +8693,7 @@ def test_acell_soundboard(p):
     page.click('.rdo-active-row [data-action="playpause"]')
     def resumed_state():
         d = get_firestore_doc(page, "radio/1")
-        l = next((x for x in (d or {}).get("ambient_layers", []) if x.get("id") == "alien-lunch"), None)
+        l = next((x for x in (d or {}).get("ambient_layers", []) if x.get("id") == "haunted"), None)
         return l if (l and not l.get("paused")) else None
     resumed_layer = wait_for_condition(resumed_state)
     record("soundboard", "resuming clears paused and shifts started_at instead of resetting position",
@@ -8704,7 +8704,7 @@ def test_acell_soundboard(p):
     page.click('.rdo-active-row [data-action="loop"]')
     def loop_off():
         d = get_firestore_doc(page, "radio/1")
-        l = next((x for x in (d or {}).get("ambient_layers", []) if x.get("id") == "alien-lunch"), None)
+        l = next((x for x in (d or {}).get("ambient_layers", []) if x.get("id") == "haunted"), None)
         return l if (l and l.get("loop") is False) else None
     unlooped = wait_for_condition(loop_off)
     record("soundboard", "toggling Loop off on the Active Sounds row writes loop:false directly",
@@ -8715,12 +8715,12 @@ def test_acell_soundboard(p):
     page.click('.rdo-active-row [data-action="stop"]')
     def layer_gone():
         d = get_firestore_doc(page, "radio/1")
-        return d if (d and not any(x.get("id") == "alien-lunch" for x in d.get("ambient_layers", []))) else None
+        return d if (d and not any(x.get("id") == "haunted" for x in d.get("ambient_layers", []))) else None
     stopped_doc = wait_for_condition(layer_gone)
     record("soundboard", "Stop on an ambient row removes it from ambient_layers via the same path as the grid toggle",
            stopped_doc is not None, str(stopped_doc))
     record("soundboard", "the ambient grid button drops back to inactive once the row is stopped",
-           "active" not in (page.locator('[data-layer="alien-lunch"]').get_attribute("class") or ""), "")
+           "active" not in (page.locator('[data-layer="haunted"]').get_attribute("class") or ""), "")
 
     # Stinger: fire one, then pause/seek/loop/stop it the same way.
     page.click('[data-stinger="scream-01"]')
@@ -8731,12 +8731,12 @@ def test_acell_soundboard(p):
     record("soundboard", "firing a stinger sends no Apps Script POST either",
            not any(pp.get("action") == "trigger_stinger" for pp in posts), str(posts))
 
-    stinger_row = wait_for_condition(lambda: page.locator(".rdo-active-row", has_text="Scream 01")
-                                      if page.locator(".rdo-active-row", has_text="Scream 01").count() > 0 else None)
+    stinger_row = wait_for_condition(lambda: page.locator(".rdo-active-row", has_text="Nooooo")
+                                      if page.locator(".rdo-active-row", has_text="Nooooo").count() > 0 else None)
     record("soundboard", "the fired stinger shows its own Active Sounds row",
            stinger_row is not None, page.inner_text("#soundboard-active-list"))
 
-    page.locator(".rdo-active-row", has_text="Scream 01").locator('[data-action="playpause"]').click()
+    page.locator(".rdo-active-row", has_text="Nooooo").locator('[data-action="playpause"]').click()
     def stinger_paused():
         d = get_firestore_doc(page, "radio/1")
         s = next((x for x in (d or {}).get("stingers", []) if x.get("id") == "scream-01"), None)
@@ -8744,7 +8744,7 @@ def test_acell_soundboard(p):
     record("soundboard", "pausing an active stinger sets paused:true directly, matched by its fired_at identity",
            bool(wait_for_condition(stinger_paused)), str(get_firestore_doc(page, "radio/1")))
 
-    page.locator(".rdo-active-row", has_text="Scream 01").locator('[data-action="stop"]').click()
+    page.locator(".rdo-active-row", has_text="Nooooo").locator('[data-action="stop"]').click()
     def stinger_gone():
         d = get_firestore_doc(page, "radio/1")
         return d if (d and not any(x.get("id") == "scream-01" for x in d.get("stingers", []))) else None
@@ -8766,9 +8766,9 @@ def test_acell_soundboard(p):
     # Stop, to cover the path Stop was never exercising.
     page.click('[data-stinger="scream-01"]')
     wait_for_condition(lambda: len((get_firestore_doc(page, "radio/1") or {}).get("stingers", [])) > 0)
-    wait_for_condition(lambda: page.locator(".rdo-active-row", has_text="Scream 01").count() > 0)
+    wait_for_condition(lambda: page.locator(".rdo-active-row", has_text="Nooooo").count() > 0)
     page.evaluate("""() => {
-        var row = Array.from(document.querySelectorAll('.rdo-active-row')).find(r => r.textContent.includes('Scream 01'));
+        var row = Array.from(document.querySelectorAll('.rdo-active-row')).find(r => r.textContent.includes('Nooooo'));
         var audioEl = row && row.querySelector('audio');
         if (audioEl) audioEl.dispatchEvent(new Event('ended'));
     }""")
@@ -9265,16 +9265,16 @@ def test_table_radio_debug_readout_shows_ambient_and_stinger_state(p):
     # real ambient loop active -- the exact reported live scenario.
     push_radio_now_playing(page, "3", {
         "channel": "3", "track_url": "", "track_volume": 0, "ambient_volume": 100,
-        "ambient_layers": [{"id": "alien-lunch", "started_at": 1700000000000, "paused": False, "paused_at": 0, "loop": True}],
+        "ambient_layers": [{"id": "haunted", "started_at": 1700000000000, "paused": False, "paused_at": 0, "loop": True}],
     })
     page.wait_for_timeout(500)
     debug_text = page.inner_text("#dg-radio-debug")
-    real_ambient_volume = page.evaluate("() => { var els = document.body.querySelectorAll('audio'); for (var i = 0; i < els.length; i++) { if (els[i].src.indexOf('alien-lunch') !== -1) return els[i].volume; } return null; }")
+    real_ambient_volume = page.evaluate("() => { var els = document.body.querySelectorAll('audio'); for (var i = 0; i < els.length; i++) { if (els[i].src.indexOf('haunted') !== -1) return els[i].volume; } return null; }")
     record("radio", "the readout now surfaces the active ambient layer's id and its real .volume",
-           "ambient x1=alien-lunch:" in debug_text, debug_text)
+           "ambient x1=haunted:" in debug_text, debug_text)
     record("radio", "the readout's stated ambient volume matches the actual <audio> element's real .volume",
            real_ambient_volume is not None and abs(real_ambient_volume - 0.70) < 0.01
-           and ("alien-lunch:" + format(real_ambient_volume, ".2f")) in debug_text,
+           and ("haunted:" + format(real_ambient_volume, ".2f")) in debug_text,
            debug_text + " / real=" + str(real_ambient_volume))
 
     page.close()
@@ -9378,14 +9378,14 @@ def test_table_radio_plays_while_audio_context_locked(p):
     page, e = fresh("agent-hub.html"); errs += e
     push_radio_now_playing(page, "1", {"channel": "1", "track_url": track, "track_title": "Abyss", "started_at": 1700000000000,
         "track_volume": 50, "ambient_volume": 100, "track_kind": "audio",
-        "ambient_layers": [{"id": "alien-lunch", "started_at": 1700000000000, "paused": False, "paused_at": 0, "loop": True}]})
+        "ambient_layers": [{"id": "haunted", "started_at": 1700000000000, "paused": False, "paused_at": 0, "loop": True}]})
     _pump_until(page, lambda: "route=" in page.inner_text("#dg-radio-debug"), timeout_ms=6000)
     page.wait_for_timeout(600)
     dbg = page.inner_text("#dg-radio-debug")
     record("radio", "locked audio context: the main track plays as plain <audio>, not into a silent gain node",
            "route=element" in dbg, dbg)
     record("radio", "locked audio context: the ambient layer plays without a gain node too",
-           "ambient x1=alien-lunch:" in dbg and "/gain=" not in dbg.split("ambient x1=")[1].split(" | ")[0], dbg)
+           "ambient x1=haunted:" in dbg and "/gain=" not in dbg.split("ambient x1=")[1].split(" | ")[0], dbg)
     page.mouse.click(5, 5)  # any tap on the page unlocks it
     page.wait_for_timeout(200)
     push_radio_now_playing(page, "1", {"channel": "1", "track_url": track + "?next", "track_title": "Schism", "started_at": 1700000005000,
@@ -9397,10 +9397,10 @@ def test_table_radio_plays_while_audio_context_locked(p):
 
     page, e = fresh("notes/index.html"); errs += e
     push_radio_now_playing(page, "1", {"channel": "1", "track_url": "", "track_volume": 0, "ambient_volume": 100,
-        "ambient_layers": [{"id": "alien-lunch", "started_at": 1700000000000, "paused": False, "paused_at": 0, "loop": True}]})
+        "ambient_layers": [{"id": "haunted", "started_at": 1700000000000, "paused": False, "paused_at": 0, "loop": True}]})
     src = None
     for _ in range(30):
-        src = page.evaluate("() => { const a = [...document.querySelectorAll('audio')].find(x => /alien-lunch/.test(x.src)); return a ? a.src : null; }")
+        src = page.evaluate("() => { const a = [...document.querySelectorAll('audio')].find(x => /haunted/.test(x.src)); return a ? a.src : null; }")
         if src: break
         page.wait_for_timeout(200)
     record("radio", "on a page in a subfolder (notes/), ambient files load from the site's assets/, not notes/assets/",
@@ -9593,14 +9593,14 @@ def test_table_radio_main_track_gain_only_with_cors(p):
     errs = []
     page, e = fresh_page(); errs += e
     dbg, seg, xo = play(page, f"{NOCORS}/{clip_name}", {
-        "ambient_layers": [{"id": "alien-lunch", "started_at": 1700000000000, "paused": False, "paused_at": 0, "loop": True}]})
+        "ambient_layers": [{"id": "haunted", "started_at": 1700000000000, "paused": False, "paused_at": 0, "loop": True}]})
     real_volume = page.eval_on_selector("#dg-radio-embed-wrap audio", "el => el.volume")
     record("radio", "#39: a host without CORS headers keeps the plain <audio> -- no gain node, no crossorigin",
            "route=element" in dbg and "gain=" not in seg and xo is None and abs(real_volume - 0.35) < 0.01, dbg)
     record("radio", "#39: the widget asks before loading -- a no-CORS track is never fetched in CORS mode",
            not cors_mode_audio and probes, f"cors-mode audio fetches={cors_mode_audio} probes={probes}")
     record("radio", "#39: an ambient layer on the same channel still gets its own gain node",
-           "ambient x1=alien-lunch:" in dbg and "/gain=" in dbg, dbg)
+           "ambient x1=haunted:" in dbg and "/gain=" in dbg, dbg)
 
     dbg, seg, xo = play(page, f"{CORS}/{clip_name}")
     page.click("#dg-radio-mute")  # SOUND: the gain should now follow the mix (my vol 70 x track 50%)
@@ -9674,11 +9674,11 @@ def test_table_radio_finished_track_does_not_restart_from_beginning(p):
     page.wait_for_timeout(300)
 
     now = int(time.time() * 1000)
-    # manic-laugh-01.mp3's real duration is ~2.93s -- started a full
+    # manic-laugh-03.mp3's real duration is ~4.5s (manic-laugh-01 left the board 2026-12-09) -- started a full
     # minute ago, so plainly, unambiguously over.
     started_at = now - 60000
     push_radio_now_playing(page, "1", {
-        "channel": "1", "track_url": "assets/stingers/manic-laugh-01.mp3",
+        "channel": "1", "track_url": "assets/stingers/manic-laugh-03.mp3",
         "track_title": "Manic Laugh", "track_kind": "audio",
         "started_at": started_at, "paused": False, "paused_at": "",
         "track_volume": 100, "ambient_volume": 100,
@@ -9698,7 +9698,7 @@ def test_table_radio_finished_track_does_not_restart_from_beginning(p):
     # overrun, so still genuinely over.
     paused_at = now
     push_radio_now_playing(page, "1", {
-        "channel": "1", "track_url": "assets/stingers/manic-laugh-01.mp3",
+        "channel": "1", "track_url": "assets/stingers/manic-laugh-03.mp3",
         "track_title": "Manic Laugh", "track_kind": "audio",
         "started_at": started_at, "paused": True, "paused_at": paused_at,
         "track_volume": 100, "ambient_volume": 100,
@@ -9707,7 +9707,7 @@ def test_table_radio_finished_track_does_not_restart_from_beginning(p):
     resume_now = paused_at + 3000
     shifted_started_at = started_at + (resume_now - paused_at)
     push_radio_now_playing(page, "1", {
-        "channel": "1", "track_url": "assets/stingers/manic-laugh-01.mp3",
+        "channel": "1", "track_url": "assets/stingers/manic-laugh-03.mp3",
         "track_title": "Manic Laugh", "track_kind": "audio",
         "started_at": shifted_started_at, "paused": False, "paused_at": "",
         "track_volume": 100, "ambient_volume": 100,
@@ -9724,7 +9724,7 @@ def test_table_radio_finished_track_does_not_restart_from_beginning(p):
     # play-through -- confirms the fix didn't just make every overrun
     # broadcast go silent regardless of loop.
     push_radio_now_playing(page, "1", {
-        "channel": "1", "track_url": "assets/stingers/manic-laugh-01.mp3",
+        "channel": "1", "track_url": "assets/stingers/manic-laugh-03.mp3",
         "track_title": "Manic Laugh", "track_kind": "audio", "loop": True,
         "started_at": now - 7000, "paused": False, "paused_at": "",
         "track_volume": 100, "ambient_volume": 100,

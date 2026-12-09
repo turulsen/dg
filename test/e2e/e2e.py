@@ -857,7 +857,7 @@ def s17_music_survives_navigation(r):
     """In the Hub shell the radio keeps playing while the player moves between pages."""
     h = _handler_music(r, "4")
     p = _player_radio(r, "nav", "4", path="hub.html")
-    h.page.fill("#music-url-input", f"{BASE}/assets/ambient/howling-city-bells.mp3?e2e={RUN}")
+    h.page.fill("#music-url-input", f"{BASE}/assets/stingers/howling-city-bells.mp3?e2e={RUN}")
     h.page.fill("#music-title-input", "Bells")
     h.page.click("#music-set-btn")
     r.check(_playing(p, "howling-city-bells.mp3"), "the track plays in the Hub shell")
