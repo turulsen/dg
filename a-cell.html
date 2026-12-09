@@ -5987,7 +5987,15 @@
     { id: 'howling-city-bells', label: 'Howling City Bells' },
     { id: 'music-box-morning', label: 'Music Box Morning' },
     { id: 'drone-dead', label: 'Drone: Dead' },
-    { id: 'drone-low', label: 'Drone: Low' }
+    { id: 'drone-low', label: 'Drone: Low' },
+    // Added 2026-12-09 (the Handler's sound pack; levelled to about -16 LUFS).
+    { id: 'dark-suspense', label: 'Dark Suspense' },
+    { id: 'horror-piano', label: 'Horror Piano' },
+    { id: 'throat-chant-sinister', label: 'Sinister Throat Chant' },
+    { id: 'winter-wind', label: 'Winter Wind' },
+    { id: 'blazing-fire', label: 'Blazing Fire' },
+    { id: 'crying-baby', label: 'Crying Baby' },
+    { id: 'civil-defense-siren', label: 'Civil Defense Siren' }
   ];
   // Mirrors backend/Code.gs's own STINGER_HISTORY_LENGTH -- kept in sync
   // manually since the direct-Firestore write below (fireStingerDirect_)
@@ -6013,6 +6021,7 @@
       { id: 'impact-ghost', label: 'Impact: Ghost' },
       { id: 'impact-metal', label: 'Impact: Metal' },
       { id: 'impact-slam', label: 'Impact: Slam' },
+      { id: 'explosion', label: 'Explosion' },
       { id: 'thunder-01', label: 'Thunder 01' },
       { id: 'thunder-02', label: 'Thunder 02' }
     ] },
@@ -6029,7 +6038,17 @@
       { id: 'dog-whimper', label: 'Dog Whimper' },
       { id: 'child-laugh-01', label: 'Child Laugh 01' },
       { id: 'child-laugh-02', label: 'Child Laugh 02' },
-      { id: 'whispers-dark', label: 'Whispers in the Dark' }
+      { id: 'whispers-dark', label: 'Whispers in the Dark' },
+      { id: 'woman-crying', label: 'Woman Crying' },
+      { id: 'gibbon-call', label: 'Gibbon Calling' },
+      { id: 'dolphin-clicks', label: 'Dolphin Clicks' }
+    ] },
+    // Added 2026-12-09 (the Handler's sound pack; levelled to about -16 LUFS).
+    { label: 'Rites & Chants', stingers: [
+      { id: 'witch-incantation-01', label: 'Witch Incantation 01' },
+      { id: 'witch-incantation-02', label: 'Witch Incantation 02' },
+      { id: 'azathoth-calling', label: 'Azathoth Calling' },
+      { id: 'throat-singing-kargyraa', label: 'Throat Singing (Kargyraa)' }
     ] },
     // Added 2026-11-02 (18 s, -15.7 LUFS, level with the rest).
     { label: 'Street & Sirens', stingers: [

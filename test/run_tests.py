@@ -3970,6 +3970,20 @@ def test_stinger_files_exist(p):
         if r.status != 200 or not (head == b"ID3" or head[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")):
             bad.append(f"{sid}:{r.status}:{head!r}")
     record("radio", "each stinger file is served and is an MP3 (iOS-safe)", not bad, ", ".join(bad))
+    # The loops too (2026-12-09, the Handler's sound pack added seven).
+    ablock = src[src.index("var AMBIENT_LAYERS"):]
+    ablock = ablock[:ablock.index("];") + 2]
+    aids = re.findall(r"id: '([a-z0-9-]+)'", ablock)
+    afiles = sorted(f[:-4] for f in os.listdir(os.path.join(HERE, "..", "assets", "ambient")) if f.endswith(".mp3"))
+    record("radio", "every loop has its .mp3, and every .mp3 in assets/ambient is a loop",
+           sorted(aids) == afiles and len(aids) == len(set(aids)), f"board-only={sorted(set(aids) - set(afiles))} file-only={sorted(set(afiles) - set(aids))}")
+    abad = []
+    for aid in aids:
+        r = page.request.get(f"{BASE}/assets/ambient/{aid}.mp3")
+        head = r.body()[:3]
+        if r.status != 200 or not (head == b"ID3" or head[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")):
+            abad.append(f"{aid}:{r.status}:{head!r}")
+    record("radio", "each loop file is served and is an MP3 (iOS-safe)", not abad, ", ".join(abad))
     page.close()
     return []
 
