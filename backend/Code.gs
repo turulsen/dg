@@ -4331,13 +4331,46 @@ function getOrCreateRadioSheet() {
 // onSnapshot listener in table-radio.js picks up every toggle/trigger
 // instantly -- no separate listener, collection, or poll loop needed.
 // ════════════════════════════════════════════════════════════════
-const AMBIENT_LAYER_IDS = ['alien-lunch', 'any-human-heart', 'haunted', 'howling-city-bells', 'music-box-morning', 'drone-dead', 'drone-low'];
+const AMBIENT_LAYER_IDS = ['horror-piano', 'any-human-heart', 'haunted', 'drone-dead', 'drone-low'];
 const STINGER_IDS = [
-  'scream-01', 'scream-02', 'scream-03', 'manic-laugh-01', 'manic-laugh-02', 'manic-laugh-03',
-  'evil-baby-cry', 'evil-baby-sound', 'impact-ghost', 'impact-metal', 'impact-slam',
-  'thunder-01', 'thunder-02', 'bells-distant', 'bells-vinyl',
-  'hell-drum-loop-01', 'hell-drum-loop-02', 'weird-choir-vinyl-crackle',
-  'cat-whimper-01', 'cat-whimper-02', 'dog-whimper', 'child-laugh-01', 'child-laugh-02', 'whispers-dark'
+  'thunder-01',
+  'thunder-02',
+  'winter-wind',
+  'howling-city-bells',
+  'blazing-fire',
+  'alien-lunch',
+  'impact-metal',
+  'chains-dragging',
+  'explosion',
+  'music-box-morning',
+  'whispers-dark',
+  'dark-suspense',
+  'azathoth-calling',
+  'scream-02',
+  'scream-03',
+  'evil-baby-cry',
+  'gunshot-pistol',
+  'gunshot-shotgun',
+  'shotgun-cock',
+  'gunfire-automatic',
+  'body-torn-apart',
+  'witch-incantation-02',
+  'throat-singing-kargyraa',
+  'tribal-ritual-speech',
+  'throat-chant-sinister',
+  'police-siren',
+  'civil-defense-siren',
+  'cat-whimper-02',
+  'cat-meow',
+  'dog-whimper',
+  'dog-barking',
+  'gibbon-call',
+  'dolphin-clicks',
+  'child-laugh-02',
+  'woman-crying',
+  'scream-01',
+  'manic-laugh-03',
+  'crying-baby'
 ];
 // Recent stinger fires kept per channel as an ARRAY, not a single scalar
 // (the abandoned branch's design) -- so a second stinger fired shortly
