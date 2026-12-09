@@ -1158,7 +1158,7 @@
       <!-- v3.35.0 (2026-12-07, the Handler's pick of the new layout): five
            tabs, each a group of the panels below; .ac-sub switches inside a
            group (Agents: Players · Sheet; Evidence: Evidence · Board · ID card;
-           Library: Notes & pages · Tapes). -->
+           Library: Notes & pages · Tapes · Mats). -->
       <div class="tw active" data-tab="session" data-group="session"><span>Session</span></div>
       <div class="tw inactive" data-tab="play" data-group="agents"><span>Agents</span></div>
       <div class="tw inactive" data-tab="evidence" data-group="evidence"><span>Evidence</span></div>
@@ -1276,6 +1276,10 @@
       <!-- v3.36.0: the murder board (assets/acell-board.js, assets/evidence-board.js) -->
       <div class="tab-panel" id="panel-board"></div>
       <div class="tab-panel" id="panel-ids"><div id="idc-root"><div class="play-loading">Open this tab to load the ID Creator.</div></div></div>
+
+      <!-- 2026-12-09: Prep's mats, any Cell's, ready before the session
+           (dgMat.prep in assets/acell-mat.js mounts it when shown). -->
+      <div class="tab-panel" id="panel-mats"></div>
 
       <div class="tab-panel" id="panel-music">
         <!-- v3.12.0: the tape shelf and the control center (assets/acell-library.js,
@@ -2196,7 +2200,7 @@
   var shown = 'session';
   // v3.35.0: a tab is a group of panels; the tab shows the part last used.
   var GROUPS = { session: [['session', 'Session prep']], agents: [['play', 'Players'], ['sheet', 'Sheet']], evidence: [['evidence', 'Evidence'], ['board', 'Board'], ['ids', 'ID card']],
-    library: [['notes', 'Notes & pages'], ['music', 'Tapes']], cells: [['cells', 'Cells & operations']] };
+    library: [['notes', 'Notes & pages'], ['music', 'Tapes'], ['mats', 'Mats']], cells: [['cells', 'Cells & operations']] };
   var GROUP_OF = {}, lastIn = {};
   Object.keys(GROUPS).forEach(function (g) { GROUPS[g].forEach(function (x) { GROUP_OF[x[0]] = g; }); });
   function show(id) {
@@ -5988,7 +5992,11 @@
     { id: 'any-human-heart', label: 'Heartbeat Horror', aka: 'Any Human Heart' },
     { id: 'haunted', label: 'Haunted' },
     { id: 'drone-dead', label: 'The Dead', aka: 'Drone: Dead' },
-    { id: 'drone-low', label: 'Thrill', aka: 'Drone: Low' }
+    { id: 'drone-low', label: 'Thrill', aka: 'Drone: Low' },
+    // The weather, made loops (the Handler, 2026-12-09).
+    { id: 'thunder-01', label: 'Thunder', aka: 'Thunder 01' },
+    { id: 'thunder-02', label: 'Heavy Rain', aka: 'Thunder 02' },
+    { id: 'winter-wind', label: 'Winter Wind' }
   ];
   // Mirrors backend/Code.gs's own STINGER_HISTORY_LENGTH -- kept in sync
   // manually since the direct-Firestore write below (fireStingerDirect_)
@@ -6002,11 +6010,6 @@
   var STINGER_GROUPS = [
     // Sorted by the Handler, 2026-12-09 (names, groups, order and colours;
     // the sounds levelled to about -16 LUFS).
-    { label: 'Weather', color: '#009b9d', stingers: [
-      { id: 'thunder-01', label: 'Thunder', aka: 'Thunder 01' },
-      { id: 'thunder-02', label: 'Heavy Rain', aka: 'Thunder 02' },
-      { id: 'winter-wind', label: 'Winter Wind' }
-    ] },
     { label: 'Bells, Textures', color: '#875100', stingers: [
       { id: 'howling-city-bells', label: 'Howling City Bells' },
       { id: 'blazing-fire', label: 'Blazing Fire' },

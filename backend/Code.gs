@@ -4331,11 +4331,8 @@ function getOrCreateRadioSheet() {
 // onSnapshot listener in table-radio.js picks up every toggle/trigger
 // instantly -- no separate listener, collection, or poll loop needed.
 // ════════════════════════════════════════════════════════════════
-const AMBIENT_LAYER_IDS = ['horror-piano', 'any-human-heart', 'haunted', 'drone-dead', 'drone-low'];
+const AMBIENT_LAYER_IDS = ['horror-piano', 'any-human-heart', 'haunted', 'drone-dead', 'drone-low', 'thunder-01', 'thunder-02', 'winter-wind'];
 const STINGER_IDS = [
-  'thunder-01',
-  'thunder-02',
-  'winter-wind',
   'howling-city-bells',
   'blazing-fire',
   'alien-lunch',

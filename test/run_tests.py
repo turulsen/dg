@@ -4124,7 +4124,7 @@ def acell_cell_fixture():
         "cells/cell_osiris": {"name": "Osiris", "member_codes": ["MARA-KS01", "TOMA-RY02", "ILSE-VR03", "WEND-PR04"], "channel": "3"},
         "sessions/sess_4": {"name": "Session 4 — The lighthouse", "cell_id": "cell_osiris", "operation_id": "op_pl", "date": "2026-11-01", "state": "prep",
                             "note_path": "Pale Lantern/Session 4.md", "evidence": ["ev_log"], "tracks": [{"kind": "ambient", "ref": "drone-low", "title": "Drone: Low"}],
-                            "pads": ["scream-01", "thunder-01"], "npcs": [{"name": "Keeper", "dex": 14}], "quick_notes": [], "away": [], "created_at": 1, "updated_at": 1},
+                            "pads": ["scream-01", "explosion"], "npcs": [{"name": "Keeper", "dex": 14}], "quick_notes": [], "away": [], "created_at": 1, "updated_at": 1},
         "vault/" + "UGFsZSBMYW50ZXJuL1Nlc3Npb24gNC5tZA": {"path": "Pale Lantern/Session 4.md", "content":
             "# Session 4 — The lighthouse\n\nOpening: the causeway at low tide.\n\n## Scene 3 · The harbour\n\n- [x] Meet [[Ruth Ainsley]]\n\n## Scene 4 · The keeper's log\n\n- [x] Agents reach the lighthouse before high tide\n- [ ] The log's last entry is dated after his death\n> [!danger] Handler only\n> The Keeper is still in the lamp room.\n- [ ] SAN 0/1D4 on the final page\n- [ ] The lamp lights itself `⚡ Whispers`\n\n## Scene 5 · The lamp room\n\n- [ ] \n", "synced": None, "pending": None},
         "evidence/ev_log": {"evidence_id": "ev_log", "title": "Keeper's log", "body": "14 March. Fog again.", "cell_id": "cell_osiris", "operation_id": "", "released": False, "restricted_to": []},
@@ -4136,7 +4136,7 @@ def acell_cell_fixture():
         "operations/op_pl": {"operation_id": "op_pl", "name": "Pale Lantern", "cell_id": "cell_osiris", "created_at": 1, "vault_folder": "Pale Lantern"},
         "tapes/tape_dread": {"name": "Lighthouse · dread", "color": "#2a2a2a", "scope": "operation", "operation_id": "op_pl", "cell_id": "cell_osiris",
                              "tracks": [{"kind": "track", "ref": "trk_2", "title": "Lighthouse at Dusk", "dur": 381}, {"kind": "track", "ref": "trk_1", "title": "Tension Rising", "dur": 182}],
-                             "loops": ["drone-low"], "pads": ["scream-01", "thunder-01", "whispers-dark"], "created_at": 1, "updated_at": 1},
+                             "loops": ["drone-low"], "pads": ["scream-01", "explosion", "whispers-dark"], "created_at": 1, "updated_at": 1},
     }
     return docs
 
@@ -4377,11 +4377,11 @@ def test_acell_library(p):
     wait_for_condition(lambda: "scream-02" in ((fs_doc(page, "tapes/" + tid) or {}).get("pads") or []), timeout_ms=4000)
     d = fs_doc(page, "tapes/" + tid) or {}
     record("acell-library", "a loop goes under it, a cartridge becomes one of its pads", d.get("loops") == ["haunted"] and d.get("pads") == ["scream-02"], str(d)[:300])
-    page.click("#ac-shelf .ac-cart[data-ref=thunder-01]")
+    page.click("#ac-shelf .ac-cart[data-ref=explosion]")
     page.click("#ac-shelf .ac-pop [data-mu=table]")
-    wait_for_condition(lambda: any(any(s.get("id") == "thunder-01" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), timeout_ms=4000)
+    wait_for_condition(lambda: any(any(s.get("id") == "explosion" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), timeout_ms=4000)
     record("acell-library", "⚡ Fire on the table fires the effect on the broadcast",
-           any(any(s.get("id") == "thunder-01" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), "")
+           any(any(s.get("id") == "explosion" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), "")
 
     acell_open(page, "notes")
     wait_for_condition(lambda: page.locator("#ac-vault .vn-pi[data-vp]").count() == 1, timeout_ms=5000)
@@ -5657,6 +5657,78 @@ def test_acell_mat_previous_maps(p):
     wait_for_condition(lambda: mat().get("map_id") == second, timeout_ms=4000)
     record("mat-maps", "Undo brings back the map that was on before", [i.get("lib") for i in mat().get("items") or []] == ["tl2"], str(mat().get("items")))
     record("mat-maps", "no JS errors (previous maps)", not errs, str(errs))
+    page.close()
+
+def test_acell_prep_mats(p):
+    """2026-12-09: Prep → Library → Mats prepares any Cell's mat before the
+    session, hidden from the Agents; maps are filed under an operation and
+    Maps… lists one operation's maps (a split party's), with + New map and
+    File under; the phone has Library · Mats too."""
+    docs = acell_cell_fixture()
+    docs["operations/op_cl"] = {"operation_id": "op_cl", "name": "The cliffs", "cell_id": "cell_osiris", "created_at": 2}
+    item = lambda lib: [{"id": "i" + lib, "t": "img", "lib": lib, "url": "data:image/png;base64,iVBORw0KGgo=", "name": lib, "x": 2, "y": 2, "w": 1, "h": 1, "sw": 1, "sh": 1}]
+    docs["mats/cell_osiris"] = {"title": "Lighthouse", "shown": True, "items": item("a"), "map_id": "m_pl", "op_id": "op_pl", "scale": 1}
+    kept = [{"id": "m_pl", "title": "Lighthouse", "items": item("a"), "op_id": "op_pl", "n": 1, "toks": 1, "updated_at": 3000},
+            {"id": "m_cl", "title": "Cliff path", "items": item("b"), "op_id": "op_cl", "n": 1, "toks": 1, "updated_at": 2000},
+            {"id": "m_old", "title": "Old sketch", "items": item("c"), "n": 1, "toks": 1, "updated_at": 1000}]
+    for k in kept:
+        docs["mats/cell_osiris/saved/" + k["id"]] = {x: v for x, v in k.items() if x != "id"}
+    page, errs = open_acell_shell(p, docs=docs, width=1440, height=1000)
+    mat = lambda: fs_doc(page, "mats/cell_osiris") or {}
+    page.click('#acell-tab-strip .tw[data-group="library"]')
+    page.click("#ac-sub [data-sub=mats]")
+    page.wait_for_selector("#panel-mats .pm-host .mt-svg", timeout=6000)
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.isDoc && l.path === 'mats/cell_osiris')"), timeout_ms=4000)
+    push_firestore_doc_snapshot(page, "mats/cell_osiris", True, docs["mats/cell_osiris"])
+    sel = page.evaluate("() => [document.querySelector('[data-pm=cell]').value, document.querySelector('[data-pm=op]').value]")
+    record("prep-mats", "Library has Mats: the session's Cell and operation chosen to begin with", sel == ["cell_osiris", "op_pl"], str(sel))
+    wait_for_condition(lambda: mat().get("shown") is False, timeout_ms=4000)
+    record("prep-mats", "opened in Prep, the mat is hidden from the Agents", mat().get("shown") is False and not page.is_checked("#panel-mats [data-mt=shown]"), str(mat().get("shown")))
+    def open_maps():
+        page.click("#panel-mats .mt-bar [data-mt=maps]")
+        wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'mats/cell_osiris/saved')"), timeout_ms=4000)
+        cur = [dict(fs_doc(page, "mats/cell_osiris/saved/" + k["id"]) or {}, id=k["id"]) for k in kept]
+        extra = page.evaluate("() => Object.keys(window.__dgFirestoreDocs || {}).filter(k => /^mats\/cell_osiris\/saved\/[^/]+$/.test(k))") or []
+        ids = {c["id"] for c in cur}
+        for path in extra:
+            mid = path.rsplit("/", 1)[1]
+            if mid not in ids: cur.append(dict(fs_doc(page, path) or {}, id=mid))
+        push_firestore_snapshot(page, "mats/cell_osiris/saved", [], cur)
+        page.wait_for_timeout(200)
+    rows = lambda: page.eval_on_selector_all("#panel-mats .mt-maps .mt-mrow", "els => els.map(e => e.getAttribute('data-mid'))")
+    open_maps()
+    record("prep-mats", "Maps… shows this operation's maps only", rows() == ["m_pl"] and page.input_value("#panel-mats [data-mtm-op]") == "op_pl", str(rows()))
+    page.select_option("#panel-mats [data-mtm-op]", "op_cl")
+    record("prep-mats", "…another operation's (the split party's) at a pick", rows() == ["m_cl"], str(rows()))
+    page.select_option("#panel-mats [data-mtm-op]", "*")
+    record("prep-mats", "…or all of them, the unfiled too", rows() == ["m_pl", "m_cl", "m_old"], str(rows()))
+    page.select_option("#panel-mats [data-mtm-op]", "op_cl")
+    page.click("#panel-mats .mt-maps [data-mid=m_cl] [data-mtm=open]")
+    wait_for_condition(lambda: mat().get("map_id") == "m_cl", timeout_ms=4000)
+    record("prep-mats", "Open swaps the mat to that map, its operation with it", mat().get("op_id") == "op_cl" and mat().get("title") == "Cliff path", str({k: mat().get(k) for k in ("map_id", "op_id")}))
+    open_maps()
+    page.click("#panel-mats .mt-maps [data-mtm=new]")
+    wait_for_condition(lambda: mat().get("map_id") not in (None, "m_cl", "m_pl") and not mat().get("items"), timeout_ms=4000)
+    record("prep-mats", "+ New map: a blank map filed under the operation shown; the old one stays kept",
+           mat().get("op_id") == "op_cl" and (fs_doc(page, "mats/cell_osiris/saved/m_cl") or {}).get("n") == 1, str({k: mat().get(k) for k in ("map_id", "op_id", "items")}))
+    open_maps()
+    page.select_option("#panel-mats [data-mtm-op]", "*")
+    page.click("#panel-mats .mt-maps [data-mid=m_old] [data-mtm=menu]")
+    page.select_option("#panel-mats .mt-maps [data-mid=m_old] [data-mtm-file]", "op_pl")
+    wait_for_condition(lambda: (fs_doc(page, "mats/cell_osiris/saved/m_old") or {}).get("op_id") == "op_pl", timeout_ms=4000)
+    record("prep-mats", "File under moves an older map into an operation", (fs_doc(page, "mats/cell_osiris/saved/m_old") or {}).get("op_id") == "op_pl", "")
+    page.click("#ac-sub [data-sub=music]")
+    page.wait_for_timeout(200)
+    record("prep-mats", "leaving Mats lets go of the mat", page.locator("#panel-mats .mt-svg").count() == 0, "")
+    record("prep-mats", "no JS errors (Prep mats)", not errs, str(errs))
+    page.close()
+    page, errs = open_phone(p)
+    page.click("#acm-tabs [data-acm-go=library]")
+    page.click("[data-acm-seg=mats]")
+    page.wait_for_selector("#panel-mats .pm-host .mt-svg", timeout=6000)
+    record("prep-mats", "the phone: Library · Mats, the mat in phone mode under the strip",
+           page.evaluate("() => dgAcm.current()") == "mats" and page.locator("#panel-mats > .acm-subseg").count() == 1 and page.locator("#panel-mats .mt-phone").count() == 1, "")
+    record("prep-mats", "no JS errors (phone Prep mats)", not errs, str(errs))
     page.close()
 
 def test_notebook_mat(p):
@@ -6936,7 +7008,7 @@ def test_acell_hear_here(p):
     record("acell-hear", "the player stays on Pads after a change to the broadcast", fr.evaluate("() => !!document.querySelector('.acm-cxbox #ac-console')"), "")
     record("acell-hear", "the rest of the library is folded under the tape's pads and loops", fr.locator(".acm-lib").count() == 1 and not fr.evaluate("() => document.querySelector('.acm-lib').open"), "")
     # A tape from another Cell left in the channel's deck isn't this game's.
-    fr.evaluate("() => dgTapes.create({ name: 'Elsewhere', scope: 'cell', cell_id: 'cell_other', pads: ['manic-laugh-03', 'thunder-02', 'cat-whimper-02'], loops: [], tracks: [] }).then(function (t) { window.__other = t.id; })")
+    fr.evaluate("() => dgTapes.create({ name: 'Elsewhere', scope: 'cell', cell_id: 'cell_other', pads: ['manic-laugh-03', 'impact-metal', 'cat-whimper-02'], loops: [], tracks: [] }).then(function (t) { window.__other = t.id; })")
     page.wait_for_timeout(300)
     oid = fr.evaluate("() => window.__other")
     push_firestore_doc_snapshot(fr, "radio/" + ch2, True, {"channel": ch2, "tape": {"id": oid, "name": "Elsewhere", "color": "#333"}})
@@ -6969,7 +7041,7 @@ def test_acell_mobile_layout(p):
     page, errs = open_phone(p)
     page.click("#acm-tabs [data-acm-go=library]")
     segs = page.eval_on_selector_all(".acm-subseg button", "els => els.map(e => e.textContent)")
-    record("acell-layout", "Library: Notes · Tapes · Pages, Notes first", segs == ["Notes", "Tapes", "Pages"] and page.evaluate("() => dgAcm.current()") == "vault", str(segs))
+    record("acell-layout", "Library: Notes · Tapes · Pages · Mats, Notes first", segs == ["Notes", "Tapes", "Pages", "Mats"] and page.evaluate("() => dgAcm.current()") == "vault", str(segs))
     page.click("[data-acm-seg=music]")
     page.wait_for_timeout(300)
     record("acell-layout", "…Tapes is the tape shelf, the strip on top of it", page.evaluate("() => dgAcm.current()") == "music" and page.locator("#panel-music > .acm-subseg").count() == 1 and page.is_visible("#panel-music"), "")
@@ -7122,7 +7194,7 @@ def test_acell_computer_layout(p):
     record("acell-pc", "five tabs: Session · Agents · Evidence · Library · Cells & ops", tabs == ["Session", "Agents", "Evidence", "Library", "Cells & ops"], str(tabs))
     record("acell-pc", "Session has no strip", page.is_hidden("#ac-sub"), "")
     parts = {}
-    for g, want in [("agents", ["play", "sheet"]), ("evidence", ["evidence", "board", "ids"]), ("library", ["notes", "music"])]:
+    for g, want in [("agents", ["play", "sheet"]), ("evidence", ["evidence", "board", "ids"]), ("library", ["notes", "music", "mats"])]:
         page.click('#acell-tab-strip .tw[data-group="%s"]' % g)
         parts[g] = page.eval_on_selector_all("#ac-sub [data-sub]", "els => els.map(e => e.getAttribute('data-sub'))")
         record("acell-pc", g + "'s parts: " + " · ".join(want), parts[g] == want and page.evaluate("() => dgAcellTab()") == want[0], str(parts[g]))
@@ -17521,6 +17593,7 @@ def main():
         safe(test_acell_combat_mat, browser, area="acell-mat")
         safe(test_acell_token_library, browser, area="token-library")
         safe(test_acell_mat_previous_maps, browser, area="mat-maps")
+        safe(test_acell_prep_mats, browser, area="prep-mats")
         safe(test_acell_tape_edit_reaches_deck, browser, area="tape-deck")
         safe(test_tape_editor_phone, browser, area="tape-editor")
         safe(test_acell_handover, browser, area="handover")
