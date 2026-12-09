@@ -4124,7 +4124,7 @@ def acell_cell_fixture():
         "cells/cell_osiris": {"name": "Osiris", "member_codes": ["MARA-KS01", "TOMA-RY02", "ILSE-VR03", "WEND-PR04"], "channel": "3"},
         "sessions/sess_4": {"name": "Session 4 — The lighthouse", "cell_id": "cell_osiris", "operation_id": "op_pl", "date": "2026-11-01", "state": "prep",
                             "note_path": "Pale Lantern/Session 4.md", "evidence": ["ev_log"], "tracks": [{"kind": "ambient", "ref": "drone-low", "title": "Drone: Low"}],
-                            "pads": ["scream-01", "thunder-01"], "npcs": [{"name": "Keeper", "dex": 14}], "quick_notes": [], "away": [], "created_at": 1, "updated_at": 1},
+                            "pads": ["scream-01", "explosion"], "npcs": [{"name": "Keeper", "dex": 14}], "quick_notes": [], "away": [], "created_at": 1, "updated_at": 1},
         "vault/" + "UGFsZSBMYW50ZXJuL1Nlc3Npb24gNC5tZA": {"path": "Pale Lantern/Session 4.md", "content":
             "# Session 4 — The lighthouse\n\nOpening: the causeway at low tide.\n\n## Scene 3 · The harbour\n\n- [x] Meet [[Ruth Ainsley]]\n\n## Scene 4 · The keeper's log\n\n- [x] Agents reach the lighthouse before high tide\n- [ ] The log's last entry is dated after his death\n> [!danger] Handler only\n> The Keeper is still in the lamp room.\n- [ ] SAN 0/1D4 on the final page\n- [ ] The lamp lights itself `⚡ Whispers`\n\n## Scene 5 · The lamp room\n\n- [ ] \n", "synced": None, "pending": None},
         "evidence/ev_log": {"evidence_id": "ev_log", "title": "Keeper's log", "body": "14 March. Fog again.", "cell_id": "cell_osiris", "operation_id": "", "released": False, "restricted_to": []},
@@ -4136,7 +4136,7 @@ def acell_cell_fixture():
         "operations/op_pl": {"operation_id": "op_pl", "name": "Pale Lantern", "cell_id": "cell_osiris", "created_at": 1, "vault_folder": "Pale Lantern"},
         "tapes/tape_dread": {"name": "Lighthouse · dread", "color": "#2a2a2a", "scope": "operation", "operation_id": "op_pl", "cell_id": "cell_osiris",
                              "tracks": [{"kind": "track", "ref": "trk_2", "title": "Lighthouse at Dusk", "dur": 381}, {"kind": "track", "ref": "trk_1", "title": "Tension Rising", "dur": 182}],
-                             "loops": ["drone-low"], "pads": ["scream-01", "thunder-01", "whispers-dark"], "created_at": 1, "updated_at": 1},
+                             "loops": ["drone-low"], "pads": ["scream-01", "explosion", "whispers-dark"], "created_at": 1, "updated_at": 1},
     }
     return docs
 
@@ -4377,11 +4377,11 @@ def test_acell_library(p):
     wait_for_condition(lambda: "scream-02" in ((fs_doc(page, "tapes/" + tid) or {}).get("pads") or []), timeout_ms=4000)
     d = fs_doc(page, "tapes/" + tid) or {}
     record("acell-library", "a loop goes under it, a cartridge becomes one of its pads", d.get("loops") == ["haunted"] and d.get("pads") == ["scream-02"], str(d)[:300])
-    page.click("#ac-shelf .ac-cart[data-ref=thunder-01]")
+    page.click("#ac-shelf .ac-cart[data-ref=explosion]")
     page.click("#ac-shelf .ac-pop [data-mu=table]")
-    wait_for_condition(lambda: any(any(s.get("id") == "thunder-01" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), timeout_ms=4000)
+    wait_for_condition(lambda: any(any(s.get("id") == "explosion" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), timeout_ms=4000)
     record("acell-library", "⚡ Fire on the table fires the effect on the broadcast",
-           any(any(s.get("id") == "thunder-01" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), "")
+           any(any(s.get("id") == "explosion" for s in (w.get("data") or {}).get("stingers") or []) for w in fs_writes(page, "radio/")), "")
 
     acell_open(page, "notes")
     wait_for_condition(lambda: page.locator("#ac-vault .vn-pi[data-vp]").count() == 1, timeout_ms=5000)
@@ -6936,7 +6936,7 @@ def test_acell_hear_here(p):
     record("acell-hear", "the player stays on Pads after a change to the broadcast", fr.evaluate("() => !!document.querySelector('.acm-cxbox #ac-console')"), "")
     record("acell-hear", "the rest of the library is folded under the tape's pads and loops", fr.locator(".acm-lib").count() == 1 and not fr.evaluate("() => document.querySelector('.acm-lib').open"), "")
     # A tape from another Cell left in the channel's deck isn't this game's.
-    fr.evaluate("() => dgTapes.create({ name: 'Elsewhere', scope: 'cell', cell_id: 'cell_other', pads: ['manic-laugh-03', 'thunder-02', 'cat-whimper-02'], loops: [], tracks: [] }).then(function (t) { window.__other = t.id; })")
+    fr.evaluate("() => dgTapes.create({ name: 'Elsewhere', scope: 'cell', cell_id: 'cell_other', pads: ['manic-laugh-03', 'impact-metal', 'cat-whimper-02'], loops: [], tracks: [] }).then(function (t) { window.__other = t.id; })")
     page.wait_for_timeout(300)
     oid = fr.evaluate("() => window.__other")
     push_firestore_doc_snapshot(fr, "radio/" + ch2, True, {"channel": ch2, "tape": {"id": oid, "name": "Elsewhere", "color": "#333"}})

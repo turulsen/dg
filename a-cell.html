@@ -5988,7 +5988,11 @@
     { id: 'any-human-heart', label: 'Heartbeat Horror', aka: 'Any Human Heart' },
     { id: 'haunted', label: 'Haunted' },
     { id: 'drone-dead', label: 'The Dead', aka: 'Drone: Dead' },
-    { id: 'drone-low', label: 'Thrill', aka: 'Drone: Low' }
+    { id: 'drone-low', label: 'Thrill', aka: 'Drone: Low' },
+    // The weather, made loops (the Handler, 2026-12-09).
+    { id: 'thunder-01', label: 'Thunder', aka: 'Thunder 01' },
+    { id: 'thunder-02', label: 'Heavy Rain', aka: 'Thunder 02' },
+    { id: 'winter-wind', label: 'Winter Wind' }
   ];
   // Mirrors backend/Code.gs's own STINGER_HISTORY_LENGTH -- kept in sync
   // manually since the direct-Firestore write below (fireStingerDirect_)
@@ -6002,11 +6006,6 @@
   var STINGER_GROUPS = [
     // Sorted by the Handler, 2026-12-09 (names, groups, order and colours;
     // the sounds levelled to about -16 LUFS).
-    { label: 'Weather', color: '#009b9d', stingers: [
-      { id: 'thunder-01', label: 'Thunder', aka: 'Thunder 01' },
-      { id: 'thunder-02', label: 'Heavy Rain', aka: 'Thunder 02' },
-      { id: 'winter-wind', label: 'Winter Wind' }
-    ] },
     { label: 'Bells, Textures', color: '#875100', stingers: [
       { id: 'howling-city-bells', label: 'Howling City Bells' },
       { id: 'blazing-fire', label: 'Blazing Fire' },
