@@ -152,12 +152,25 @@
         return [{ die: D3_SIDES[sides] || 'd20', value: String(Math.floor(Math.random() * sides) + 1) }];
     }
     // Plays the throw when the tray is up; resolves at once otherwise.
+    // The first roll often comes before the tray has loaded (a skill tap
+    // opens the Dice page and rolls at once): it waits for the 3D dice, up
+    // to 4 s, showing the tray, not the flat faces, meanwhile -- only if
+    // they never come does the flat roll show. Then a frame or two for the
+    // page that's opening to lay out, so the tray is really on screen.
     function throw3d(list) {
-        if (list && _tray && diceStyle() !== 'flat') set3d(true);
-        if (!list || !trayShown()) return Promise.resolve();
-        _last3d = list;
-        _e.tray.setAttribute('data-style', diceStyle());
-        return _tray.roll(list, diceStyle()).catch(() => { /* a lost context: the flat faces have it */ });
+        if (!list || !_e || !_e.tray || !want3d()) return Promise.resolve();
+        const ready = _tray ? Promise.resolve(_tray) : (loadTray() || Promise.resolve(null));
+        set3d(true);
+        const late = new Promise(res => setTimeout(() => res(null), 4000));
+        return Promise.race([ready, late]).then(t => {
+            if (!t) { if (!_tray) set3d(false); return; }
+            return new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))).then(() => {
+                if (!trayShown()) { t.show(list, diceStyle()); return; }   // off screen: the tray keeps the roll for when it's opened
+                _last3d = list;
+                _e.tray.setAttribute('data-style', diceStyle());
+                return _tray.roll(list, diceStyle()).catch(() => { /* a lost context: the flat faces have it */ });
+            });
+        });
     }
     function onDiceStyle() {
         if (!_e || !_e.tray) return;

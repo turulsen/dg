@@ -15134,6 +15134,16 @@ def test_dice_3d(p):
     record("dice-3d", "Settings → Dice: Flat puts the old flat dice back", r[0] is True and r[1] != "none", str(r))
     record("dice-3d", "no JS errors (3D dice)", not errs, str(errs[:3]))
     ctx.close()
+    # Reported 2026-12-09: the first roll was always flat, then 3D -- the
+    # tray hadn't loaded when a roll came before it was ever on screen.
+    ctx, page, errs = open_page()
+    page.evaluate("() => { const o = Math.random; Math.random = () => 0.225; window.dgDice.roll(55, 'Search'); setTimeout(() => { Math.random = o; }, 30); }")
+    wait_for_condition(lambda: "SUCCESS" in page.inner_text("#dr-result-label"), timeout_ms=20000)
+    r = page.evaluate("() => [window.dgDice._last3d(), !document.getElementById('dr-tray').hidden]")
+    record("dice-3d", "the very first roll of a page (before the tray was ever shown) is thrown in 3D, not flat",
+           r[0] == [{"die": "d10t", "value": "20"}, {"die": "d10", "value": "3"}] and r[1], str(r))
+    record("dice-3d", "no JS errors (first roll)", not errs, str(errs[:3]))
+    ctx.close()
     ctx, page, errs = open_page(reduced=True)
     page.evaluate("() => window.dgFieldNotes.open('dice')")
     page.wait_for_timeout(1500)

@@ -8255,3 +8255,21 @@ set, which can be a few hundred milliseconds after the vitals appear. The
 test read them at a fixed 1.5 s after the vitals, mid-fade. It now reads
 again every 250 ms until two reads agree (at most 3 s more). Passes three
 runs in three.
+
+## The first roll was always flat, then 3D (v3.40.2)
+
+Reported 2026-12-09, the day the 3D dice shipped (v3.40.0): a page's first
+roll showed the old flat dice, and only later rolls were 3D. The 3D dice
+(`assets/dice3d.js`) load only when the Dice Roller's tray first comes
+into view, and `throw3d()` in `assets/dice-roller.js` threw in 3D only if
+the tray was already loaded and on screen at that moment. The first roll
+usually comes before that: a skill tap on the Agent File rolls and opens
+the Dice page in the same moment, so the tray hadn't loaded yet and the
+roll fell back to flat.
+
+Now a roll waits for the 3D dice to load (up to 4 s), showing the tray,
+not the flat faces, meanwhile. It also waits two frames for the opening
+page to lay out. Only if the 3D dice never arrive does the flat roll show.
+A roll made while the tray is off screen is kept in the tray for when it's
+opened. `test_dice_3d`'s "the very first roll of a page … is thrown in 3D"
+fails on the old code and passes now. `sw.js` `CACHE_NAME` v381.
