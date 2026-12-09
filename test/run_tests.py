@@ -13884,7 +13884,18 @@ def test_agent_file_wear(p):
         page.close(); errs_all.extend(errs)
         page, errs = page_at(san)
         page.wait_for_timeout(1500)
+        # The stamp's --insane / --fill are registered properties with a 1.2 s
+        # transition (agent-wear.css), so on a fresh page they fade in from 0
+        # once the stamp is set -- which can be a moment after the vitals show.
+        # A fixed wait read them mid-fade (0.97 for 1 at SAN 0, 2026-12-09):
+        # read again until two reads agree, then use that.
         got[san] = page.evaluate(probe, sel)
+        for _ in range(12):
+            page.wait_for_timeout(250)
+            again = page.evaluate(probe, sel)
+            if (again["insane"], again["fill"], again["op"]) == (got[san]["insane"], got[san]["fill"], got[san]["op"]):
+                break
+            got[san] = again
     ok = all(got[s]["tier"] == want[s][0] and (got[s]["bg"] == (want[s][0] != "0")) and (('INSANE' in got[s]["stamp"]) == want[s][1]) and got[s]["host"] == want[s][1] and 'INSANE' not in got[s]["paperStamp"] and got[s]["ownWear"] == 'none' for s in want)
     record("wear", "the stage follows SAN, worn over the whole page: clean at 50+, stages 1-4 by tens, 5 from 9, 6 at 0; INSANE only from 9, on the header name",
            ok, json.dumps({s: [got[s]["tier"], got[s]["bg"], 'INSANE' in got[s]["stamp"]] for s in got}))

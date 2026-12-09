@@ -8242,3 +8242,16 @@ In the Hub, where the roller is laid over the desk from the Hub's page,
 it's sized to the block the same way. `test_acell_play_desk` checks the
 roller fills its block in Play and in Arrange; both checks fail on the old
 code. `sw.js` `CACHE_NAME` v373.
+
+## The wear test's stamp check failed on every run (test only, 2026-12-09)
+
+`test_agent_file_wear`'s "the stamp: worn from 9 (no fill), filling in
+from 5, solid at 0" had been listed as flaky; by 2026-12-09 it failed
+every run, on `main` too (SAN 0 read `--insane` and `--fill` as 0.97, not
+1). Not a bug in the page: the INSANE stamp's `--insane` and `--fill` are
+registered properties with a 1.2 s transition (`assets/agent-wear.css`),
+so on a freshly opened Agent File they fade in from 0 once the stamp is
+set, which can be a few hundred milliseconds after the vitals appear. The
+test read them at a fixed 1.5 s after the vitals, mid-fade. It now reads
+again every 250 ms until two reads agree (at most 3 s more). Passes three
+runs in three.
