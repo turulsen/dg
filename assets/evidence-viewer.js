@@ -108,6 +108,8 @@
       v.y = h <= z.h ? (z.h - h) / 2 : Math.min(0, Math.max(z.h - h, v.y));
     }
     function draw() {
+      // Closed before the photo loaded (2026-12-08): its late onload found no viewer.
+      if (!el || !img.isConnected) return;
       clamp();
       img.style.width = v.fw + 'px';
       img.style.height = v.fh + 'px';

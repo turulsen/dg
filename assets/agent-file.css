@@ -2,25 +2,13 @@
    Moved from dg-agent-portal.html, scoped to .af-root so the hub's own
    paper styles and these never collide. See assets/agent-file.js. */
 .af-root *{box-sizing:border-box;margin:0;padding:0;}
-.af-root{--paper:#f4eed8;
+.af-root{
+  /* Colours: the guide's names (assets/dg-tokens.css, from design/tokens.json,
+     v3.37.1). The paper's texture stays here. */
   --paper-line:rgba(180,148,72,.18);
   --paper-margin:rgba(180,60,60,.22);
   --paper-shadow:0 4px 18px rgba(0,0,0,.22), 0 1px 4px rgba(0,0,0,.12);
 
-  
-  --ink:#1c1608;
-  --ink-2:#4a3f28;
-  --ink-3:#8a7a5a;
-  --ink-placeholder:#b8a878;
-
-  
-  --red:#8b1a1a;
-  --green:#1a4a1a;
-
-  
-  --rule:rgba(160,130,70,.35);
-
-  
   --sticky:#f0e87a;
   --sticky-shadow:1px 3px 8px rgba(0,0,0,.22);
 
@@ -34,8 +22,8 @@
   font-size:9px;
   letter-spacing:.16em;
   text-transform:uppercase;
-  color:var(--red);
-  border-bottom:1px solid var(--red);
+  color:var(--red-ink);
+  border-bottom:1px solid var(--red-ink);
   padding-bottom:3px;
   margin:var(--s5) 0 var(--s3);}
 .af-root .fg{margin-bottom:var(--line);}
@@ -89,7 +77,7 @@
 .af-root .submit-row{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s5);}
 .af-root .submit-btn{font-family:'Special Elite', monospace;
   font-size:10px;letter-spacing:.15em;text-transform:uppercase;
-  background:var(--ink);color:var(--paper);
+  background:var(--ink);color:var(--surface-paper);
   border:none;padding:11px var(--s5);
   cursor:pointer;
   box-shadow:0 2px 6px rgba(0,0,0,.28);
@@ -97,7 +85,7 @@
 .af-root .submit-btn:hover{opacity:.8;}
 .af-root #form-status{font-family:'Courier Prime', monospace;font-size:11px;
   font-style:italic;color:var(--ink-2);}
-.af-root #form-status.ok{color:#1a4a1a;font-style:normal;font-weight:700;}
+.af-root #form-status.ok{color:var(--green-ink);font-style:normal;font-weight:700;}
 @media(max-width:560px){
 .af-root .two{grid-template-columns:1fr;}
 }
@@ -106,13 +94,13 @@
   border-bottom:1px solid var(--rule);margin-bottom:var(--s3);}
 .af-root .af-header-label{font-family:'Courier Prime',monospace;font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-3);}
 .af-root .af-header-name{font-family:'Special Elite',monospace;font-size:18px;color:var(--ink);line-height:1.1;}
-.af-root .af-header-name.kia-name{color:var(--red);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--red);}
+.af-root .af-header-name.kia-name{color:var(--red-ink);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--red-ink);}
 .af-root .af-header-code{font-family:'Courier Prime',monospace;font-size:10px;letter-spacing:.12em;color:var(--ink-2);}
 .af-root .af-small-btn{font-family:'Special Elite',monospace;font-size:8px;letter-spacing:.1em;text-transform:uppercase;
   background:transparent;color:var(--ink-2);border:1px solid var(--rule);padding:5px 10px;cursor:pointer;
   white-space:nowrap;}
 .af-root .af-section-head{font-family:'Special Elite',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;
-  color:var(--red);border-bottom:1px solid var(--red);padding-bottom:4px;margin-bottom:var(--s3);}
+  color:var(--red-ink);border-bottom:1px solid var(--red-ink);padding-bottom:4px;margin-bottom:var(--s3);}
 .af-root .af-sub{font-family:'Courier Prime',monospace;font-size:11px;color:var(--ink-2);line-height:1.7;margin-bottom:var(--s4);}
 .af-root .era-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);}
 .af-root .era-option{border:1.5px solid var(--rule);padding:var(--s4);cursor:pointer;
@@ -124,7 +112,7 @@
 .af-root .era-stack{position:relative;}
 .af-root .era-page{position:absolute;
   top:0;left:0;right:0;
-  background:var(--paper);
+  background:var(--surface-paper);
   border:1px solid #c8b888;
   border-radius:1px;
   box-shadow:0 4px 16px rgba(0,0,0,.2),0 1px 4px rgba(0,0,0,.1);
@@ -134,7 +122,7 @@
 .af-root .era-page-tag{position:absolute;
   top:-28px;
   right:24px;
-  background:var(--paper);
+  background:var(--surface-paper);
   border:1px solid #c8b888;
   border-bottom:none;
   padding:4px 14px;
@@ -146,7 +134,7 @@
   color:var(--ink-2);
   white-space:nowrap;}
 .af-root .era-page.active .era-page-tag{color:var(--ink);
-  background:var(--paper);}
+  background:var(--surface-paper);}
 .af-root .era-page.active{position:relative;
   z-index:10;
   cursor:default;
@@ -182,7 +170,7 @@
 .af-root .era-prompt-empty{font-family:'Courier Prime',monospace;font-size:10px;color:var(--rule);font-style:italic;}
 .af-root .era-prompt-copy{position:absolute;top:var(--s2);right:var(--s2);
   font-family:'Special Elite',monospace;font-size:7px;letter-spacing:.1em;text-transform:uppercase;
-  background:var(--ink);color:var(--paper);border:none;padding:3px 7px;cursor:pointer;}
+  background:var(--ink);color:var(--surface-paper);border:none;padding:3px 7px;cursor:pointer;}
 .af-root .era-data-grid{display:grid;grid-template-columns:1fr;gap:0;}
 .af-root .med-accordion{border:1px solid var(--rule);margin-bottom:var(--s2);background:rgba(255,255,255,.3);}
 .af-root .med-accordion-header{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);
@@ -191,7 +179,7 @@
 .af-root .med-severity-dot.minor{background:#4aaa4a;}
 .af-root .med-severity-dot.moderate{background:#e8a020;}
 .af-root .med-severity-dot.severe{background:#cc4420;}
-.af-root .med-severity-dot.critical{background:#8b1a1a;}
+.af-root .med-severity-dot.critical{background:var(--red-ink);}
 .af-root .med-accordion-title{font-size:12px;color:var(--ink);flex:1;}
 .af-root .med-accordion-date{font-size:10px;color:var(--ink-3);margin-left:auto;}
 .af-root .med-accordion-arrow{color:var(--ink-3);transition:transform 200ms;font-size:10px;}
@@ -205,7 +193,7 @@
 .af-root .med-report-title{font-family:'Special Elite',monospace;font-size:14px;color:var(--ink);letter-spacing:.06em;}
 .af-root .med-report-sub{font-family:'Courier Prime',monospace;font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin-top:3px;}
 .af-root .aar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:var(--s3);margin-bottom:var(--s3);}
-.af-root .aar-card{background:var(--paper);border:1px solid var(--rule);
+.af-root .aar-card{background:var(--surface-paper);border:1px solid var(--rule);
   box-shadow:0 2px 8px rgba(0,0,0,.1);
   cursor:pointer;transition:box-shadow 120ms;}
 .af-root .aar-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.18);}
@@ -230,7 +218,7 @@
   z-index:400;display:none;align-items:center;justify-content:center;
   padding:var(--s4);}
 .af-root #aar-detail-overlay.open{display:flex;}
-.af-root #aar-detail-card{background:var(--paper);box-shadow:var(--paper-shadow);
+.af-root #aar-detail-card{background:var(--surface-paper);box-shadow:var(--paper-shadow);
   max-width:480px;width:100%;max-height:86vh;overflow-y:auto;
   padding:var(--s6) var(--s4) var(--s4);position:relative;}
 .af-root #aar-detail-close{position:absolute;top:var(--s3);right:var(--s3);
@@ -265,7 +253,7 @@
 .af-root .co-debrief-content{font-family:'Courier Prime',monospace;font-size:10px;color:#88cc88;
   line-height:1.6;margin-bottom:var(--s2);min-height:40px;white-space:pre-wrap;}
 .af-root .co-debrief-btn{font-family:'Special Elite',monospace;font-size:8px;letter-spacing:.12em;text-transform:uppercase;
-  background:#1a4a1a;color:#88cc88;border:1px solid #2a6a2a;padding:6px 12px;cursor:pointer;
+  background:var(--green-ink);color:#88cc88;border:1px solid #2a6a2a;padding:6px 12px;cursor:pointer;
   transition:background 120ms;}
 .af-root .co-debrief-btn:hover{background:#2a6a2a;}
 .af-root .af-section-divider{border-top:2px dashed var(--rule);margin:var(--s5) 0 var(--s4);}
@@ -293,13 +281,13 @@
 }
 .af-root .af-block-title{ font-family:'Special Elite',monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3); }
 .af-root .af-appear-state{ font-family:'Courier Prime',monospace; font-size:11px; color:var(--ink-2); }
-.af-root .af-appear:not(.af-done) .af-appear-state{ color:var(--red); }
+.af-root .af-appear:not(.af-done) .af-appear-state{ color:var(--red-ink); }
 .af-root .af-appear-toggle{
   margin-left:auto; font-family:'Special Elite',monospace; font-size:10px; letter-spacing:.12em; text-transform:uppercase;
   background:transparent; color:var(--ink); border:1px solid var(--rule); padding:6px 14px; cursor:pointer;
 }
-.af-root .af-appear-toggle:hover{ border-color:var(--red); }
-.af-root .af-appear-note{ font-family:'Courier Prime',monospace; font-size:12px; line-height:1.6; color:var(--red); margin-bottom:12px; }
+.af-root .af-appear-toggle:hover{ border-color:var(--red-ink); }
+.af-root .af-appear-note{ font-family:'Courier Prime',monospace; font-size:12px; line-height:1.6; color:var(--red-ink); margin-bottom:12px; }
 .af-root .af-appear-note:empty{ display:none; }
 .af-root .af-appear:not(.af-open) .af-appear-body{ display:none; }
 .af-root .af-photos-locked{ font-family:'Courier Prime',monospace; font-size:12px; font-style:italic; color:var(--ink-3); }
@@ -312,7 +300,7 @@
 .af-root .paper-stack .paper::before, .af-root .paper-stack .paper::after{ display:none; }
 .af-root .paper-stack .paper-rules, .af-root .paper-stack .paper-margin, .af-root .paper-stack .holes{ display:none; }
 .af-root .paper-stack .paper-content{ padding:0; }
-.af-root .af-retry{ margin-left:6px; font-family:'Special Elite',monospace; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--red); background:transparent; border:1px solid var(--red); padding:3px 9px; cursor:pointer; }
+.af-root .af-retry{ margin-left:6px; font-family:'Special Elite',monospace; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--red-ink); background:transparent; border:1px solid var(--red-ink); padding:3px 9px; cursor:pointer; }
 
 /* Appearance & photos (2026-11-18): the era question, the remake tick,
    the darkroom terminal (all green), New photos and folded prompts. */
@@ -323,9 +311,9 @@
 .af-root .af-era-pick input{ position:absolute; opacity:0; pointer-events:none; }
 .af-root .af-era-pick b{ display:block; font-family:'Special Elite',monospace; font-weight:400; font-size:16px; color:var(--ink); }
 .af-root .af-era-pick small{ display:block; font-family:'Courier Prime',monospace; font-size:8.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); }
-.af-root .af-era-pick label:has(input:checked){ background:#1c1608; border-color:#1c1608; outline:2px solid #8b1a1a; outline-offset:-3px; }
-.af-root .af-era-pick label:has(input:checked) b{ color:#f4eed8; }
-.af-root .af-era-pick label:has(input:checked) small{ color:#d8cba4; }
+.af-root .af-era-pick label:has(input:checked){ background:var(--inverse-surface); border-color:var(--edge-strong); outline:2px solid var(--red-ink); outline-offset:-3px; }
+.af-root .af-era-pick label:has(input:checked) b{ color:var(--inverse-ink); }
+.af-root .af-era-pick label:has(input:checked) small{ color:var(--edge-hairline); }
 .af-root .af-era-pick label:has(input:focus-visible){ outline:2px solid #2f6b8f; }
 .af-root .af-era-hint{ font-family:'Courier Prime',monospace; font-size:11px; color:var(--ink-3); margin:6px 0 0; }
 .af-root .af-remake{ display:flex; gap:8px; align-items:center; margin-top:var(--s4); font-family:'Courier Prime',monospace; font-size:12px; color:var(--ink); cursor:pointer; }
@@ -341,13 +329,13 @@
 .af-root .af-dr-btn:hover{ color:#c8f7d6; }
 @keyframes afBlink{ 50%{ opacity:0; } }
 .af-root .af-era-acts{ display:flex; gap:8px; margin:-6px 0 14px; }
-.af-root .af-era-new{ font-family:'Special Elite',monospace; font-size:9px; letter-spacing:.1em; text-transform:uppercase; background:transparent; color:#8b1a1a; border:1px solid rgba(139,26,26,.45); padding:5px 10px; cursor:pointer; }
+.af-root .af-era-new{ font-family:'Special Elite',monospace; font-size:9px; letter-spacing:.1em; text-transform:uppercase; background:transparent; color:var(--red-ink); border:1px solid rgba(139,26,26,.45); padding:5px 10px; cursor:pointer; }
 .af-root .af-prompts{ margin-bottom:18px; }
-.af-root .af-prompts > summary{ font-family:'Special Elite',monospace; font-size:9px; letter-spacing:.14em; text-transform:uppercase; color:#4a3f28; cursor:pointer; margin-bottom:10px; }
+.af-root .af-prompts > summary{ font-family:'Special Elite',monospace; font-size:9px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-2); cursor:pointer; margin-bottom:10px; }
 .af-root .af-era-limit{ font-family:'Courier Prime',monospace; font-size:11px; color:var(--ink-3); margin:8px 0 0; }
 
 /* Start from a photo (2026-11-18): where each answer came from. */
-.af-root .af-photo-zone .upload-hint{ line-height:1.5; text-transform:none; letter-spacing:0; font-size:12px; color:var(--ink-2, #4a3f28); }
+.af-root .af-photo-zone .upload-hint{ line-height:1.5; text-transform:none; letter-spacing:0; font-size:12px; color:var(--ink-2, var(--ink-2)); }
 .af-root .af-photo-acts{ margin:6px 0 0; }
 .af-root .af-photo-acts button[hidden]{ display:none; }
 .af-root .af-photo-sum{ font-family:'Courier Prime',monospace; font-size:12px; line-height:1.5; color:var(--ink); background:rgba(255,255,255,.4); border:1px solid var(--rule); padding:8px 10px; margin:8px 0 0; }
@@ -355,14 +343,14 @@
 .af-root #dg-form .af-from-photo{ border-left:3px solid #2f8f5a; background:rgba(47,143,90,.08); }
 .af-root #dg-form .af-from-sheet{ border-left:3px solid #2f6b8f; background:rgba(47,107,143,.08); }
 /* The photo card (2026-11-18, the approved mock-up) */
-.af-root .af-pcard{ display:flex; gap:12px; align-items:center; border:2px solid #1c1608; background:#f2e6c4; padding:10px; box-shadow:3px 3px 0 #1c1608; cursor:pointer; margin-bottom:var(--s3); }
+.af-root .af-pcard{ display:flex; gap:12px; align-items:center; border:2px solid var(--edge-strong); background:#f2e6c4; padding:10px; box-shadow:3px 3px 0 var(--edge-strong); cursor:pointer; margin-bottom:var(--s3); }
 .af-root .af-pcard:focus-visible{ outline:2px solid #2f6b8f; outline-offset:3px; }
-.af-root .af-pslot{ position:relative; width:74px; height:92px; flex:none; border:2px dashed #8a7a5a; background:#fff8e6; color:#8a7a5a; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.af-root .af-pslot{ position:relative; width:74px; height:92px; flex:none; border:2px dashed var(--ink-3); background:#fff8e6; color:var(--ink-3); display:flex; align-items:center; justify-content:center; overflow:hidden; }
 .af-root .af-pslot svg{ width:34px; height:34px; }
-.af-root .af-pcard.af-has .af-pslot{ border:2px solid #1c1608; }
+.af-root .af-pcard.af-has .af-pslot{ border:2px solid var(--edge-strong); }
 .af-root .af-pimg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:top center; display:none; }
 .af-root .af-ptxt{ flex:1; min-width:0; }
-.af-root .af-ptxt > b{ display:block; font-family:'Special Elite',monospace; font-weight:400; font-size:17px; color:#1c1608; }
+.af-root .af-ptxt > b{ display:block; font-family:'Special Elite',monospace; font-weight:400; font-size:17px; color:var(--ink); }
 .af-root .af-ptxt small{ display:block; font-family:'Courier Prime',monospace; font-size:12px; color:#5a4d32; margin:2px 0 8px; line-height:1.4; }
 .af-root .af-ptxt small[hidden], .af-root .af-pterm[hidden], .af-root .af-pbtn[hidden]{ display:none; }
 .af-root .af-pinfo{ display:inline-block; width:17px; height:17px; padding:0; border:1.5px solid #5a4d32; background:transparent; color:#5a4d32; font:700 11px 'Courier Prime',monospace; line-height:13px; text-align:center; cursor:pointer; margin-left:4px; vertical-align:1px; }
@@ -370,8 +358,8 @@
 .af-root .af-pterm i{ font-style:normal; animation:afBlink 1s steps(1) infinite; }
 .af-root .af-pterm.af-pfail{ color:#c8f7d6; font-weight:700; }
 .af-root .af-pacts{ display:flex; flex-wrap:wrap; gap:6px; }
-.af-root .af-pbtn{ display:inline-block; font-family:'Special Elite',monospace; font-size:12px; letter-spacing:.1em; text-transform:uppercase; background:#1c1608; color:#f4eed8; border:0; padding:8px 12px; cursor:pointer; }
-.af-root .af-pcard.af-has #af-pchoose{ background:transparent; color:#1c1608; border:1.5px solid #1c1608; padding:6.5px 10px; }
+.af-root .af-pbtn{ display:inline-block; font-family:'Special Elite',monospace; font-size:12px; letter-spacing:.1em; text-transform:uppercase; background:var(--inverse-surface); color:var(--inverse-ink); border:0; padding:8px 12px; cursor:pointer; }
+.af-root .af-pcard.af-has #af-pchoose{ background:transparent; color:var(--ink); border:1.5px solid var(--edge-strong); padding:6.5px 10px; }
 .af-root .af-ptxt .af-photo-sum{ border:0; background:none; padding:0; margin:2px 0 8px; }
 .af-root .af-pbtn{ white-space:nowrap; }
 @media (max-width:560px){

@@ -42,9 +42,6 @@
 <link rel="stylesheet" href="assets/dg-tokens.css">
 <link rel="stylesheet" href="assets/theme-folder.css">
 <style>
-  :root{
-    --term-green:#3ef07a; --term-green-dim:#1e7a42;
-  }
   *{box-sizing:border-box;}
 
   /* ══════════════════════════════════════════════
@@ -68,12 +65,12 @@
   }
   #boot-splash.boot-hidden{ opacity:0; pointer-events:none; }
   #boot-term{
-    color:var(--term-green); font-size:clamp(14px,3.2vw,22px);
+    color:var(--terminal-green); font-size:clamp(14px,3.2vw,22px);
     line-height:1.9; text-shadow:0 0 8px rgba(62,240,122,.55);
     white-space:pre; min-height:1.9em;
   }
   #boot-term .boot-cursor{
-    display:inline-block; width:.55em; height:1em; background:var(--term-green);
+    display:inline-block; width:.55em; height:1em; background:var(--terminal-green);
     vertical-align:text-bottom; margin-left:2px; animation:boot-blink 1s step-end infinite;
   }
   @keyframes boot-blink{ 50%{ opacity:0; } }
@@ -206,7 +203,7 @@
   .notes-block{ font-family:'Courier Prime',monospace; font-size:12px; color:var(--ink-2); line-height:1.8; }
   .notes-block h3{
     font-family:'Special Elite',monospace; font-size:11px; letter-spacing:.18em;
-    text-transform:uppercase; color:var(--red); margin-bottom:10px;
+    text-transform:uppercase; color:var(--red-ink); margin-bottom:10px;
     border-bottom:1px solid var(--rule); padding-bottom:7px;
   }
   .notes-block ul{ padding-left:18px; margin:0; }

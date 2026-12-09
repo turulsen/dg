@@ -419,6 +419,8 @@ NOTES_FIRESTORE_STUB = """
           return Promise.resolve(docSnapshot(docPath));
         },
         set: function (data, opts) {
+          // A test can refuse a write as the rules would (permission-denied).
+          if (window.__dgFsDenySet && window.__dgFsDenySet(docPath, data)) return Promise.reject(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }));
           try { writeDoc('set', docPath, data, opts); } catch (e) { return Promise.reject(e); }
           return Promise.resolve();
         },
@@ -5166,6 +5168,50 @@ def test_acell_colour_tokens(p):
     record("acell-tokens", "no JS errors (tokens)", not errs, str(errs))
     page.close()
 
+PLAYER_LITERAL_COLOUR_CEILING = {   # 2026-12-08, v3.37.1: palette part 2 -- what's left are props and local looks (post-its, the Clearance terminal's greens, tab tints, photo frames)
+    'agent-hub.html': 44, 'index.html': 14, 'hub.html': 15, 'friendly.html': 25,
+    'assets/agent-file.css': 56, 'assets/agent-paper.css': 25, 'assets/agent-sheet.css': 10, 'assets/theme-folder.css': 6,
+}
+
+def test_player_colour_tokens(p):
+    """2026-12-08, v3.37.1 (palette part 2): Agent Hub, Clearance (index),
+    the Hub shell and Friendly use the colour guide's names. Guards: none
+    reads a retired name (--paper, --red, --green, --term-green), the Agent
+    File no longer keeps its own copy of the palette, no file gains a
+    hard-coded colour, and the pages really get the guide's values."""
+    import re
+    root = os.path.join(HERE, '..')
+    retired = re.compile(r'var\(--(?:paper|red|green|term-green(?:-dim)?)\)')
+    back = {f: len(retired.findall(open(os.path.join(root, f), encoding='utf-8').read())) for f in PLAYER_LITERAL_COLOUR_CEILING}
+    back = {f: n for f, n in back.items() if n}
+    record("player-tokens", "no player page reads a retired colour name", not back, str(back))
+    guide = {t['name'] for t in json.load(open(os.path.join(root, 'design', 'tokens.json')))['color']['tokens']}
+    setdef = re.compile(r'(?<![\w-])--([a-z0-9-]+)\s*:')
+    redef = {f: sorted({n for n in setdef.findall(open(os.path.join(root, f), encoding='utf-8').read()) if n in guide or n in ('paper', 'red', 'green')}) for f in PLAYER_LITERAL_COLOUR_CEILING}
+    redef = {f: v for f, v in redef.items() if v}
+    record("player-tokens", "only dg-tokens.css gives the guide's names their values (the Agent File's own copy is gone)", not redef, str(redef))
+    col = re.compile(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)')
+    dec = re.compile(r'(?<![-\w])(background(?:-color)?|color|border(?:-[a-z]+)*|outline(?:-color)?|fill)\s*:\s*([^;{}"\']+)')
+    over = {}
+    for f, ceiling in PLAYER_LITERAL_COLOUR_CEILING.items():
+        s = open(os.path.join(root, f), encoding='utf-8').read()
+        if f.endswith('.html'):
+            s = ''.join(re.findall(r'<style[^>]*>(.*?)</style>', s, re.S))
+        n = sum(len(col.findall(m.group(2))) for m in dec.finditer(s))
+        if n > ceiling:
+            over[f] = f"{n} > {ceiling}"
+    record("player-tokens", "no player page gains a hard-coded colour (use a name from design/tokens.json)", not over, str(over))
+    page = p.new_page()
+    errs = []
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    for path in ("index.html", "hub.html", "friendly.html", "agent-hub.html"):
+        page.goto(BASE + "/" + path)
+        page.wait_for_timeout(300)
+        v = page.evaluate("() => { const b = getComputedStyle(document.body); return [b.getPropertyValue('--ink-3').trim(), b.getPropertyValue('--surface-paper').trim(), !!document.querySelector('link[href*=\"dg-tokens.css\"]')]; }")
+        record("player-tokens", f"{path} gets the guide's values (readable ink-3, paper)", v == ["#6d5f44", "#f4eed8", True], str(v))
+    record("player-tokens", "no JS errors (player tokens)", not errs, str(errs))
+    page.close()
+
 def test_acell_look_terminal(p):
     """2026-12-07, v3.34.0: the Walnut Terminal look (the Handler's pick
     from the look lab). On by default (body.ac-term); Look in the top bar
@@ -6317,6 +6363,30 @@ def test_acell_tape_steps_by_clock(p):
     wait_for_condition(lambda: track() == url2, timeout_ms=12000)
     record("acell-tapes", "a track this device watched for its length steps the tape on with no 'ended' (the preview never played)", track() == url2, str(track())[:60])
     record("acell-tapes", "no JS errors (tape by the clock)", not errs, str(errs))
+    page.close()
+
+def test_acell_play_notebook_short_window(p):
+    """2026-12-08 (iPad, live session): a long vault note in Play's notebook
+    couldn't be scrolled to its end. The desk's notebook block spans 15 rows
+    (about 1040px); on an iPad's 820px window its lower part sat below the
+    screen, and a swipe in the note only scrolls the note. Finishes the
+    2026-11-02 fix (the note scrolls inside its block): the block is now
+    never taller than the window. Fails on the old code."""
+    md = "# Long\n\nIntro.\n\n## Scene one\n\n" + "\n\n".join("Line %d." % i for i in range(1, 80)) + "\n\nTHE LAST LINE\n\n## Scene two\n\nshort"
+    page, errs = open_acell_shell(p, width=1180, height=820, touch=True)
+    page.evaluate("(md) => dgVault.save('Pale Lantern/Session 4.md', md)", md)
+    page.evaluate("() => dgSessions.setNotes('sess_4', [{ kind: 'vault', path: 'Pale Lantern/Session 4.md' }])")
+    page.click("#ac-modes [data-mode=play]")
+    wait_for_condition(lambda: page.locator(".pd-notebook .pd-tab[data-t='Scene one']").count() == 1, timeout_ms=5000)
+    page.click(".pd-notebook .pd-tab[data-t='Scene one']")
+    page.wait_for_timeout(400)
+    r = page.evaluate("""() => { var nb = document.querySelector('.pd-notebook'); nb.scrollIntoView({ block: 'start' });
+      var pg = document.querySelector('.pd-notebook .pd-page'); pg.scrollTop = 1e6;
+      var last = Array.from(pg.querySelectorAll('p')).pop(), lr = last.getBoundingClientRect();
+      return [Math.round(nb.getBoundingClientRect().height), innerHeight, last.textContent, Math.round(lr.bottom)]; }""")
+    record("acell-notes", "iPad-size window: the notebook block fits the window", r[0] <= r[1], str(r))
+    record("acell-notes", "iPad-size window: the end of a long note is on screen when scrolled", r[2] == "THE LAST LINE" and r[3] <= r[1], str(r))
+    record("acell-notes", "no JS errors (notebook, short window)", not errs, str(errs))
     page.close()
 
 def test_acell_session_notes_desk(p):
@@ -15186,7 +15256,7 @@ def test_murder_board_player(p):
     txt = page.inner_text("#fn-veil .dgb")
     record("board", "the card is up; a teammate's shared note is a post-it with their name", "Signed twice." in txt and "Tom Hale" in txt, txt[:300])
     record("board", "…a teammate's private note isn't there; your own private one is a pin", "Tom's secret" not in txt and page.locator("#fn-veil .dgb-pin[data-note=o1]").count() == 1 and page.locator("#fn-veil .dgb-pin[data-note=m2]").count() == 0, "")
-    tray = page.eval_on_selector_all("#fn-veil .dgb-tc", "els => els.map(e => e.getAttribute('data-tray'))")
+    tray = page.eval_on_selector_all("#fn-veil .dgb-tc[data-tray]", "els => els.map(e => e.getAttribute('data-tray'))")
     record("board", "the tray: this operation's released evidence not yet up (not another operation's)", tray == ["ev_fn_2"], str(tray))
     page.click("#fn-veil .dgb-tc[data-tray=ev_fn_2]")
     wait_for_condition(lambda: fs_doc(page, FN_BOARD + "/cards/ev_fn_2"), timeout_ms=3000)
@@ -15235,6 +15305,121 @@ def test_murder_board_player(p):
     record("board", "no JS errors (board, notebook)", not errs, str(errs))
     page.close()
 
+def test_murder_board_saves_as_this_agent(p):
+    """2026-12-08 (live, testing the board as a player): cards moved on the
+    board showed "Not saved: permission-denied". Agent Hub signs the page's
+    one Firebase sign-in in as each Agent on the device's roster while
+    loading their evidence, so by the time a card moved the page could be
+    signed in as another Agent: the board still read (same Cell), but the
+    rules refuse a card whose by isn't the signed-in Agent. Every board
+    write now signs in as this Agent first. Fails on the old code."""
+    fd = _field_notes_docs()
+    fd[FN_BOARD + "/cards/ev_fn_1"] = {"x": 100, "y": 100, "r": -2, "by": FN_MATE, "at": 1}
+    init = "localStorage.setItem('dg_tours_off','1');localStorage.setItem('dg_fn_orders_ack', JSON.stringify({'%s': 1790000000000}));" % FN_CODE
+    page, errs = _field_notes_page(p, docs=fd, extra_init=init)
+    page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    page.click("#fn-closed .fn-cover")
+    page.click("#fn-veil .fn-tab[data-view=evidence]")
+    page.wait_for_selector("#fn-veil [data-gv-view=board]", timeout=10000)
+    page.click("#fn-veil [data-gv-view=board]")
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).filter(l => l.path.indexOf('boards/') === 0).length") >= 5, timeout_ms=8000)
+    push_board(page)
+    page.wait_for_selector("#fn-veil .dgb-card[data-card=ev_fn_1]", timeout=6000)
+    # The rules: a card is saved only as the signed-in Agent.
+    page.evaluate("() => { window.__dgFsDenySet = function (path, data) { if (path.indexOf('boards/') !== 0) return false; var u = window.__dgFirestoreAuthUser; return !u || (u.uid !== 'handler' && data && data.by !== u.uid); }; }")
+    # Agent Hub signs the page in as another Agent on the roster.
+    page.evaluate("(c) => window.dgStore.signInAgent(c)", FN_MATE)
+    wait_for_condition(lambda: page.evaluate("() => window.__dgFirestoreAuthUser && window.__dgFirestoreAuthUser.uid") == FN_MATE, timeout_ms=3000)
+    box = page.locator("#fn-veil .dgb-card[data-card=ev_fn_1]").bounding_box()
+    page.mouse.move(box["x"] + 30, box["y"] + 60); page.mouse.down(); page.mouse.move(box["x"] + 160, box["y"] + 90, steps=6); page.mouse.up()
+    wait_for_condition(lambda: (fs_doc(page, FN_BOARD + "/cards/ev_fn_1") or {}).get("by") == FN_CODE, timeout_ms=4000)
+    c = fs_doc(page, FN_BOARD + "/cards/ev_fn_1") or {}
+    toast = page.inner_text("#fn-veil .dgb-toast") if page.locator("#fn-veil .dgb-toast").count() else ""
+    record("board-auth", "a card moved while the page was signed in as another Agent is saved, as this Agent", c.get("by") == FN_CODE and c.get("x", 100) > 150, str(c))
+    record("board-auth", "…with no \"Not saved\" message", "Not saved" not in toast, toast)
+    record("board-auth", "no JS errors (board, sign-in)", not errs, str(errs))
+    page.close()
+
+def test_murder_board_from_other_op(p):
+    """2026-12-08 (the Handler: "in one operation a player has a book that
+    can be useful in another op"; pinning shares it): the tray's "+ From
+    another operation" lists this Agent's evidence from their other
+    operations; Pin up puts it on this board with a copy (share), marked
+    where it came from, and a teammate's card from elsewhere shows from its
+    copy though this Agent was never given it."""
+    fd = _field_notes_docs()
+    fd["evidence/ev_fn_2"] = {"title": "Tide chart", "body": "Low tide 04:12.", "cell_id": FN_CELL, "operation_id": "op_fn_a", "visible_to": [FN_CODE], "released": True, "created_at": 1600}
+    fd["evidence/ev_fn_3"] = {"title": "Ledger", "body": "Accounts.", "cell_id": FN_CELL, "operation_id": "op_fn_b", "visible_to": [FN_CODE], "released": True, "created_at": 900}
+    fd[FN_BOARD + "/cards/ev_mate"] = {"x": 500, "y": 300, "r": 1, "by": FN_MATE, "at": 1, "share": {"title": "Secret map", "body": "Where the boat sank.", "photo": "", "op": "op_fn_b"}}
+    init = "localStorage.setItem('dg_tours_off','1');localStorage.setItem('dg_fn_orders_ack', JSON.stringify({'%s': 1790000000000}));" % FN_CODE
+    page, errs = _field_notes_page(p, docs=fd, extra_init=init)
+    page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    page.click("#fn-closed .fn-cover")
+    page.click("#fn-veil .fn-tab[data-view=evidence]")
+    page.wait_for_selector("#fn-veil [data-gv-view=board]", timeout=10000)
+    page.click("#fn-veil [data-gv-view=board]")
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).filter(l => l.path.indexOf('boards/') === 0).length") >= 5, timeout_ms=8000)
+    push_board(page)
+    page.wait_for_selector("#fn-veil .dgb-card[data-card=ev_mate]", timeout=6000)
+    mate = page.inner_text("#fn-veil .dgb-card[data-card=ev_mate]")
+    record("board-other", "a teammate's card from another operation shows from its copy, marked where it came from", "Secret map" in mate and "from" in mate.lower(), mate)
+    page.click("#fn-veil .dgb-tc[data-others]")
+    page.wait_for_selector("#fn-veil .dgb-pop [data-p=pinother]", timeout=3000)
+    lst = page.inner_text("#fn-veil .dgb-pop")
+    record("board-other", "+ From another operation: this Agent's evidence from their other operations (not this one's)", "Ledger" in lst and "Tide chart" not in lst, lst[:200])
+    page.click("#fn-veil .dgb-pop [data-p=pinother][data-o=ev_fn_3]")
+    wait_for_condition(lambda: (fs_doc(page, FN_BOARD + "/cards/ev_fn_3") or {}).get("share"), timeout_ms=4000)
+    c = fs_doc(page, FN_BOARD + "/cards/ev_fn_3") or {}
+    record("board-other", "Pin up: on this board with a copy of the evidence (what the rules check)", c.get("by") == FN_CODE and c.get("share") == {"title": "Ledger", "body": "Accounts.", "photo": "", "op": "op_fn_b"}, str(c))
+    page.wait_for_selector("#fn-veil .dgb-card[data-card=ev_fn_3]", timeout=3000)
+    record("board-other", "…and it's on the board, marked where it came from", "from" in page.inner_text("#fn-veil .dgb-card[data-card=ev_fn_3]").lower(), page.inner_text("#fn-veil .dgb-card[data-card=ev_fn_3]"))
+    box = page.locator("#fn-veil .dgb-card[data-card=ev_mate]").bounding_box()
+    page.mouse.move(box["x"] + 30, box["y"] + 60); page.mouse.down(); page.mouse.move(box["x"] + 120, box["y"] + 80, steps=6); page.mouse.up()
+    wait_for_condition(lambda: (fs_doc(page, FN_BOARD + "/cards/ev_mate") or {}).get("by") == FN_CODE, timeout_ms=4000)
+    m = fs_doc(page, FN_BOARD + "/cards/ev_mate") or {}
+    record("board-other", "moving a card from elsewhere keeps its copy", (m.get("share") or {}).get("title") == "Secret map", str(m))
+    record("board-other", "no JS errors (board, other operations)", not errs, str(errs))
+    page.close()
+
+def test_murder_board_open_evidence(p):
+    """2026-12-08 (the user, testing the board): Open on a card opens that
+    evidence and its back button returns to the board, not the gallery;
+    Open image shows the card's photo full-screen."""
+    PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    fd = _field_notes_docs()
+    fd["evidence/ev_fn_1"]["photo"] = PNG
+    fd[FN_BOARD + "/cards/ev_fn_1"] = {"x": 100, "y": 100, "r": -2, "by": FN_MATE, "at": 1}
+    init = "localStorage.setItem('dg_tours_off','1');localStorage.setItem('dg_fn_orders_ack', JSON.stringify({'%s': 1790000000000}));" % FN_CODE
+    page, errs = _field_notes_page(p, docs=fd, extra_init=init)
+    page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    page.click("#fn-closed .fn-cover")
+    page.click("#fn-veil .fn-tab[data-view=evidence]")
+    page.wait_for_selector("#fn-veil [data-gv-view=board]", timeout=10000)
+    page.click("#fn-veil [data-gv-view=board]")
+    wait_for_condition(lambda: page.evaluate("() => (window.__dgFirestoreListeners || []).filter(l => l.path.indexOf('boards/') === 0).length") >= 5, timeout_ms=8000)
+    push_board(page)
+    page.wait_for_selector("#fn-veil .dgb-card[data-card=ev_fn_1]", timeout=6000)
+    page.click("#fn-veil .dgb-card[data-card=ev_fn_1]")
+    page.wait_for_selector("#fn-veil .dgb-pop [data-p=img]", timeout=3000)
+    page.click("#fn-veil .dgb-pop [data-p=img]")
+    wait_for_condition(lambda: page.locator(".dg-ev-viewer").count() == 1, timeout_ms=3000)
+    record("board-open", "Open image: the card's photo full-screen, with zoom", page.locator(".dg-ev-viewer").count() == 1, "")
+    page.evaluate("() => window.dgEvidenceViewer.close()")
+    page.wait_for_timeout(200)
+    if not page.locator("#fn-veil .dgb-pop [data-p=open]").count(): page.click("#fn-veil .dgb-card[data-card=ev_fn_1]")
+    page.click("#fn-veil .dgb-pop [data-p=open]")
+    page.wait_for_selector("#fn-veil [data-ev-back]", timeout=4000)
+    record("board-open", "Open evidence: that one evidence, with a way back to the board",
+           page.locator("#fn-veil .fn-card-sheet").count() == 1 and "Coroner" in page.inner_text("#fn-veil .fn-card-sheet") and "back to the board" in page.inner_text("#fn-veil [data-ev-back]").lower(), page.inner_text("#fn-veil [data-ev-back]"))
+    page.click("#fn-veil [data-ev-back]")
+    wait_for_condition(lambda: page.locator("#fn-veil .dgb-board").count() == 1, timeout_ms=6000)
+    record("board-open", "…back returns to the board, not the gallery", page.locator("#fn-veil .dgb-board").count() == 1 and page.locator("#fn-veil [data-gv-id]").count() == 0, "")
+    record("board-open", "no JS errors (board, open evidence)", not errs, str(errs))
+    page.close()
+
 def test_murder_board_handler(p):
     """v3.36.0, the murder board in A-Cell: Evidence → Board, live. The
     Handler sees the players' private notes (and can hide them), changes
@@ -15243,6 +15428,7 @@ def test_murder_board_handler(p):
     P = "boards/cell_osiris/ops/op_pl"
     docs = acell_cell_fixture()
     docs[P + "/cards/ev_tide"] = {"x": 200, "y": 120, "r": 2, "by": "TOMA-RY02", "at": 1}
+    docs["evidence/ev_tide"]["photo"] = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
     docs[P + "/notes/n2"] = {"x": 600, "y": 400, "on": "", "by": "TOMA-RY02", "text": "Ainsley lies.", "priv": True, "at": 1}
     docs[P + "/notes/n3"] = {"x": 300, "y": 400, "on": "ev_tide", "by": "MARA-KS01", "text": "Low tide.", "priv": False, "at": 1}
     page, errs = open_acell_shell(p, docs=docs)
@@ -15272,6 +15458,26 @@ def test_murder_board_handler(p):
     page.click("#panel-board .dgb-card[data-card=ev_tide]")
     page.click("#panel-board .dgb-pop [data-p=hide]")
     record("board-h", "a card can be hidden from the players", ((fs_doc(page, P) or {}).get("hidden") or {}).get("ev_tide") is True and page.locator("#panel-board .dgb-card.hid[data-card=ev_tide]").count() == 1, str(fs_doc(page, P)))
+    # 2026-12-08: Open evidence shows the evidence itself; Open image the photo full-screen.
+    if not page.locator("#panel-board .dgb-pop [data-p=img]").count(): page.click("#panel-board .dgb-card[data-card=ev_tide]")
+    page.wait_for_selector("#panel-board .dgb-pop [data-p=img]", timeout=3000)
+    page.click("#panel-board .dgb-pop [data-p=img]")
+    record("board-h", "Open image: the card's photo full-screen, with zoom", page.locator(".dg-ev-viewer").count() == 1, "")
+    page.keyboard.press("Escape")
+    page.evaluate("() => window.dgEvidenceViewer.close()")
+    if not page.locator("#panel-board .dgb-pop [data-p=open]").count(): page.click("#panel-board .dgb-card[data-card=ev_tide]")
+    page.click("#panel-board .dgb-pop [data-p=open]")
+    page.wait_for_timeout(300)
+    t = page.inner_text(".pd-evmodal") if page.locator(".pd-evmodal").count() else ""
+    record("board-h", "Open evidence: that evidence, in the evidence viewer (not the Evidence tab's list)", page.locator(".pd-evmodal").count() == 1 and "Tide" in t and page.locator("#panel-board").is_visible(), t[:120])
+    if page.locator(".pd-evmodal [data-vclose]").count(): page.click(".pd-evmodal [data-vclose]")
+    # ev_log is the Cell's unfiled evidence: from another operation, for this board.
+    page.click("#panel-board .dgb-tc[data-others]")
+    page.wait_for_selector("#panel-board .dgb-pop [data-p=pinother][data-o=ev_log]", timeout=3000)
+    page.click("#panel-board .dgb-pop [data-p=pinother][data-o=ev_log]")
+    wait_for_condition(lambda: (fs_doc(page, P + "/cards/ev_log") or {}).get("share"), timeout_ms=4000)
+    c = fs_doc(page, P + "/cards/ev_log") or {}
+    record("board-h", "the Handler pins up the Cell's evidence from elsewhere (+ From another operation), with its copy", c.get("by") == "handler" and (c.get("share") or {}).get("op") == "", str(c))
     page.click("#panel-board [data-h=lock]")
     record("board-h", "Lock board: the players can only look", (fs_doc(page, P) or {}).get("locked") is True, str(fs_doc(page, P)))
     record("board-h", "no JS errors (board, A-Cell)", not errs, str(errs))
@@ -17140,6 +17346,7 @@ def main():
         safe(test_acell_look_terminal, browser, area="acell-look")
         safe(test_acell_shared_windows_dark, browser, area="acell-dark")
         safe(test_acell_colour_tokens, browser, area="acell-tokens")
+        safe(test_player_colour_tokens, browser, area="player-tokens")
         safe(test_acell_dark_audit, browser, area="acell-dark")
         safe(test_acell_mobile_typing_kept, browser, area="acell-mobile")
         safe(test_acell_mobile_waiting, browser, area="acell-mobile")
@@ -17152,6 +17359,7 @@ def main():
         safe(test_acell_link_suggest, browser, area="acell-links")
         safe(test_acell_mobile_release, browser, area="acell-mobile-play")
         safe(test_acell_mobile_decks, browser, area="acell-mobile")
+        safe(test_acell_play_notebook_short_window, browser, area="acell-notes")
         safe(test_acell_session_notes_desk, browser, area="acell-notes")
         safe(test_acell_tape_steps_once, browser, area="acell-tapes")
         safe(test_acell_tape_steps_by_clock, browser, area="acell-tapes")
@@ -17168,6 +17376,9 @@ def main():
         safe(test_acell_mobile_mat, browser, area="acell-mobile")
         safe(test_notebook_mat_phone, browser, area="notebook-mat")
         safe(test_murder_board_player, browser, area="board")
+        safe(test_murder_board_open_evidence, browser, area="board-open")
+        safe(test_murder_board_from_other_op, browser, area="board-other")
+        safe(test_murder_board_saves_as_this_agent, browser, area="board-auth")
         safe(test_murder_board_handler, browser, area="board-h")
         safe(test_notebook_mat, browser, area="notebook-mat")
         safe(test_table_radio_embed_needs_tap, browser, area="radio")

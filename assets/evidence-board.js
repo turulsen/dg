@@ -25,7 +25,16 @@
      opts.evidence  [{ id, title, body, photo, released }] this viewer may see, for this Cell and operation
      opts.photoSrc  (photo, cb) -> resolves a stored photo to an address (optional)
      opts.onOpen    (evidenceId) -> open it in the list (optional)
-     opts.onRelease (evidenceId) -> Promise, the Handler releasing from the tray */
+     opts.onRelease (evidenceId) -> Promise, the Handler releasing from the tray
+     opts.auth      () -> Promise: signed in as opts.me (run before every write; optional)
+     opts.others    [{ id, title, body, photo, op }] evidence from this viewer's other
+                    operations that can be pinned up here (optional; v3.37.1)
+     opts.opName    (opId) -> the operation's name, for "from <op>" (optional)
+
+   Evidence from another operation (2026-12-08, the Handler's call: pinning
+   shares it): its card carries a copy, share { title, body, photo, op },
+   so everyone in the Cell sees it here. The rules check the copy against
+   the evidence itself and that the one pinning it was given it. */
 (function () {
   'use strict';
   if (window.dgBoard) return;
@@ -54,6 +63,13 @@
       '.dgb-txt{display:block;height:86px;overflow:hidden;padding:5px 6px;font:9px/1.45 "Courier Prime",monospace;background:#f6f1e3 repeating-linear-gradient(transparent 0 12px,rgba(70,110,170,.18) 12px 13px);border:1px solid rgba(28,22,8,.14)}' +
       '.dgb-card b{display:block;margin-top:6px;font:400 12.5px/1.2 "Special Elite",monospace}' +
       '.dgb-card.sel{outline:3px solid #f2d98a}' +
+      '.dgb-from{display:inline-block;margin-top:4px;padding:1px 5px;background:#23407a;color:#fff;font:9px "Courier Prime",monospace;letter-spacing:.06em;text-transform:uppercase}' +
+      '.dgb-tc.add{border-style:dashed;border-color:#e0b060;color:#f2d98a;padding:8px 10px}' +
+      '.dgb-pop .dgb-ol{max-height:320px;overflow:auto;margin:6px 0}' +
+      '.dgb-pop .dgb-oh{font:10px "Special Elite",monospace;letter-spacing:.14em;text-transform:uppercase;color:#6d5f44;margin:10px 0 3px;border-bottom:1px solid rgba(160,130,70,.35);padding-bottom:3px}' +
+      '.dgb-pop .dgb-oi{display:flex;gap:8px;align-items:center;padding:5px 2px;border-bottom:1px dotted rgba(160,130,70,.35)}' +
+      '.dgb-pop .dgb-oi img,.dgb-pop .dgb-oi i{width:38px;height:30px;object-fit:cover;flex:none;background:#e9dfbf}' +
+      '.dgb-pop .dgb-oi span{flex:1;min-width:0;font-size:12px}' +
       '.dgb-card.hid{opacity:.5;outline:2px dashed #2a2418}' +
       '.dgb-card .dgb-hidtag{position:absolute;right:4px;top:4px;font-size:9px;background:#2a2418;color:#fff;padding:1px 4px}' +
       '.dgb-slip{position:absolute;width:' + NW + 'px;min-height:70px;padding:8px 10px 10px;font:22px/1.02 "Reenie Beanie","Comic Sans MS",cursive;color:#1c1608;box-shadow:0 5px 10px rgba(0,0,0,.3);transform:rotate(var(--r,-1.5deg));cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;overflow-wrap:anywhere}' +
@@ -111,7 +127,15 @@
       if (!authors[by]) { var k = hash(by) % COLORS.length; authors[by] = { name: (opts.names && opts.names[by]) || by, color: COLORS[k], slip: SLIPS[k] }; }
       return authors[by];
     }
-    function evById(id) { return S.evidence.filter(function (e) { return e.id === id; })[0] || null; }
+    function evById(id) {
+      var e = S.evidence.filter(function (x) { return x.id === id; })[0];
+      if (e) return e;
+      var c = S.cards[id];
+      if (c && c.share) return { id: id, title: c.share.title, body: c.share.body, photo: c.share.photo, op: c.share.op, released: true, shared: true };
+      return null;
+    }
+    function opLabel(op) { return op ? ((opts.opName && opts.opName(op)) || 'another operation') : 'Unfiled'; }
+    function others() { return (opts.others || []).filter(function (e) { return !S.cards[e.id] && !S.evidence.some(function (x) { return x.id === e.id; }); }); }
     function hidden(id) { return !!(S.meta.hidden && S.meta.hidden[id]); }
     function locked() { return !!S.meta.locked && !H; }
     function mine(x) { return H || x.by === me; }
@@ -166,7 +190,7 @@
       if (!onIds.length && !Object.keys(allNotes()).length) h += '<div class="dgb-empty">' + (S.evidence.length ? 'Pin evidence up from the tray below.' : 'Nothing released for this operation yet.') + '</div>';
       h += onIds.map(function (id) {
         var c = S.cards[id], e = evById(id);
-        return '<div class="dgb-card' + (S.sel === id ? ' sel' : '') + (hidden(id) ? ' hid' : '') + '" data-card="' + esc(id) + '" style="left:' + c.x + 'px;top:' + c.y + 'px;--r:' + (c.r || 0) + 'deg">' + artHtml(e) + '<b>' + esc(e.title || 'Untitled') + '</b>' + (hidden(id) ? '<span class="dgb-hidtag">hidden</span>' : '') + '</div>';
+        return '<div class="dgb-card' + (S.sel === id ? ' sel' : '') + (hidden(id) ? ' hid' : '') + '" data-card="' + esc(id) + '" style="left:' + c.x + 'px;top:' + c.y + 'px;--r:' + (c.r || 0) + 'deg">' + artHtml(e) + '<b>' + esc(e.title || 'Untitled') + '</b>' + (e.shared ? '<span class="dgb-from">from ' + esc(opLabel(e.op)) + '</span>' : '') + (hidden(id) ? '<span class="dgb-hidtag">hidden</span>' : '') + '</div>';
       }).join('');
       var tl = [];
       Object.keys(S.threads).forEach(function (k) {
@@ -210,7 +234,7 @@
       trayEl.innerHTML = '<span>' + (off.length ? 'Not on the board:' : (S.evidence.length ? 'Everything is on the board.' : 'No evidence for this operation yet.')) + '</span>' + off.map(function (e) {
         var src = photoOf(e);
         return '<button type="button" class="dgb-tc' + (e.released === false ? ' un' : '') + '" data-tray="' + esc(e.id) + '">' + (src ? '<img src="' + esc(src) + '" alt="">' : '<span class="dgb-tcb"></span>') + '<span>' + esc(e.title || 'Untitled') + (e.released === false ? '<em>not released · Release</em>' : '') + '</span></button>';
-      }).join('');
+      }).join('') + (others().length ? '<button type="button" class="dgb-tc add" data-others>+ From another operation</button>' : '');
     }
 
     /* ── Popovers: a note, a thread, a card ── */
@@ -236,12 +260,23 @@
         h = '<h3>Thread</h3><div class="who">tied by ' + esc(t.by === me ? 'you' : ta.name) + '</div>' + (mine(t) ?
           '<input type="text" data-p="label" placeholder="What connects them?" maxlength="80" value="' + esc(t.label || '') + '"><div class="row"><button type="button" class="dgb-btn" data-p="tdel">Cut it</button><span class="sp"></span><button type="button" class="dgb-btn k" data-p="tsave">Save</button></div>'
           : '<p style="margin:4px 0">' + esc(t.label || 'No label.') + '</p><div class="who">Only ' + esc(ta.name) + ' or the Handler can change or cut it.</div><div class="row"><span class="sp"></span><button type="button" class="dgb-btn" data-p="close">Close</button></div>');
+      } else if (p.kind === 'others') {
+        var list = others(), groups = {}, order = [];
+        list.forEach(function (o) { var k = o.op || ''; if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(o); });
+        h = '<h3>From another operation</h3><div class="who">Evidence ' + (H ? 'from this Cell\'s other operations' : 'you\'ve been given in your other operations') + '. Pinned up here, everyone in the Cell sees it; the original stays where it was filed.</div><div class="dgb-ol">' +
+          (order.length ? order.map(function (k) {
+            return '<div class="dgb-oh">' + esc(opLabel(k)) + ' · ' + groups[k].length + '</div>' + groups[k].map(function (o) {
+              var src = photoOf(o);
+              return '<div class="dgb-oi">' + (src && !/\.pdf(\?|#|$)|^data:application\/pdf/i.test(src) ? '<img src="' + esc(src) + '" alt="">' : '<i></i>') + '<span>' + esc(o.title || 'Untitled') + '</span><button type="button" class="dgb-btn k" data-p="pinother" data-o="' + esc(o.id) + '">Pin up</button></div>';
+            }).join('');
+          }).join('') : '<p style="margin:4px 0">Nothing from other operations.</p>') +
+          '</div><div class="row"><span class="sp"></span><button type="button" class="dgb-btn" data-p="close">Close</button></div>';
       } else if (p.kind === 'card') {
         var e = evById(p.id);
         if (!e) { S.pop = null; popwrap.innerHTML = ''; return; }
         var src = photoOf(e);
         h = '<h3>' + esc(e.title || 'Untitled') + '</h3>' + (src ? '<img class="big" src="' + esc(src) + '" alt="">' : '') + (e.body ? '<div class="body">' + esc(plain(e.body).slice(0, 600)) + '</div>' : '') +
-          '<div class="row">' + (opts.onOpen ? '<button type="button" class="dgb-btn" data-p="open">Open</button>' : '') + '<span class="sp"></span>' +
+          '<div class="row">' + (opts.onOpen ? '<button type="button" class="dgb-btn" data-p="open">Open evidence</button>' : '') + (src ? '<button type="button" class="dgb-btn" data-p="img">Open image</button>' : '') + '<span class="sp"></span>' +
           (H ? '<button type="button" class="dgb-btn" data-p="hide">' + (hidden(p.id) ? 'Show to players' : 'Hide from players') + '</button><button type="button" class="dgb-btn" data-p="untray">Back to tray</button>' : '') +
           '<button type="button" class="dgb-btn k" data-p="close">Close</button></div>';
       }
@@ -260,17 +295,37 @@
     }
     function blocked() { if (locked()) { toast('The Handler has locked this board.'); return true; } return false; }
     function fail(e) { toast('Not saved: ' + ((e && (e.code || e.message)) || e)); }
+    // Every write signs in as this viewer first (2026-12-08). The page's one
+    // Firebase sign-in can belong to another Agent by then: Agent Hub signs
+    // it in as each Agent on the device's roster while loading their
+    // evidence, so the board read fine (same Cell) and every save was
+    // refused (permission-denied: by != the signed-in Agent). opts.auth()
+    // makes it this viewer again (cheap when it already is); a refusal
+    // still gets one fresh sign-in and a second try.
+    function save(write) {
+      var auth = opts.auth ? function () { return Promise.resolve(opts.auth()); } : function () { return Promise.resolve(); };
+      return auth().then(write).catch(function (e) {
+        if (!opts.auth || !e || e.code !== 'permission-denied') throw e;
+        return auth().then(write);
+      }).catch(fail);
+    }
 
     /* ── Writes: local first (snappy), then Firestore ── */
-    function putCard(id, c) { S.cards[id] = c; return base.collection('cards').doc(id).set({ x: Math.round(c.x), y: Math.round(c.y), r: c.r || 0, by: me, at: Date.now() }).catch(fail); }
+    function putCard(id, c) {
+      S.cards[id] = c;
+      var d = { x: Math.round(c.x), y: Math.round(c.y), r: c.r || 0, by: me, at: Date.now() };
+      // A card from another operation keeps its copy on every move.
+      if (c.share) d.share = { title: c.share.title || '', body: c.share.body || '', photo: c.share.photo || '', op: c.share.op || '' };
+      return save(function () { return base.collection('cards').doc(id).set(d); });
+    }
     // A player's own notes arrive by the "by me" listener (notesB), shared
     // ones by the "not private" one (notes); the Handler's one listener has all.
     function putNote(id, n) {
       if (H) S.notes[id] = n;
       else { S.notesB[id] = n; if (n.priv) delete S.notes[id]; else S.notes[id] = n; }
-      return base.collection('notes').doc(id).set({ x: Math.round(n.x), y: Math.round(n.y), on: n.on || '', by: n.by, text: String(n.text || '').slice(0, 1000), priv: !!n.priv, at: Date.now() }).catch(fail); }
-    function putThread(id, t) { S.threads[id] = t; return base.collection('threads').doc(id).set({ a: t.a, b: t.b, label: String(t.label || '').slice(0, 80), by: t.by, at: Date.now() }).catch(fail); }
-    function putMeta(patch) { S.meta = Object.assign({}, S.meta, patch); return base.set(patch, { merge: true }).catch(fail); }
+      return save(function () { return base.collection('notes').doc(id).set({ x: Math.round(n.x), y: Math.round(n.y), on: n.on || '', by: n.by, text: String(n.text || '').slice(0, 1000), priv: !!n.priv, at: Date.now() }); }); }
+    function putThread(id, t) { S.threads[id] = t; return save(function () { return base.collection('threads').doc(id).set({ a: t.a, b: t.b, label: String(t.label || '').slice(0, 80), by: t.by, at: Date.now() }); }); }
+    function putMeta(patch) { S.meta = Object.assign({}, S.meta, patch); return save(function () { return base.set(patch, { merge: true }); }); }
 
     /* ── Pointer: drag, tap ── */
     function boardPt(e) { var r = board.getBoundingClientRect(), z = scale(); return [(e.clientX - r.left) / z, (e.clientY - r.top) / z]; }
@@ -312,23 +367,28 @@
     board.addEventListener('pointerup', function () { lastDrag = endDrag(); });
     board.addEventListener('pointercancel', function () { lastDrag = endDrag(); });
 
+    // Up on the board in the middle of what's in view, a little apart from the last.
+    function pinUp(id, share) {
+      var n = Object.keys(S.cards).length;
+      var sl = scroller.scrollLeft / scale(), stp = scroller.scrollTop / scale(), vw = scroller.clientWidth / scale(), vh = scroller.clientHeight / scale();
+      var x = Math.max(10, Math.min(BW - CW - 10, sl + vw / 2 - CW / 2 + ((n % 5) - 2) * 26)), y = Math.max(20, Math.min(BH - CH - 20, stp + vh / 2 - CH / 2 + ((n % 3) - 1) * 26));
+      var c = { x: x, y: y, r: Number(tilt(id).toFixed(1)), by: me };
+      if (share) c.share = share;
+      putCard(id, c); draw();
+    }
     root.addEventListener('click', function (e) {
       var t = e.target;
       var tool = t.closest('[data-tool]'); if (tool) { S.tool = tool.getAttribute('data-tool'); S.sel = null; S.pop = null; draw(); if (S.tool !== 'move') toast(S.tool === 'thread' ? 'Tap a card, then the card to tie it to.' : 'Tap the board or a card to pin a note.'); return; }
       var zb = t.closest('[data-zoom]'); if (zb) { S.zoom = Math.max(0.35, Math.min(1.6, scale() * (zb.getAttribute('data-zoom') === '1' ? 1.25 : 0.8))); applyScale(); return; }
       var hb = t.closest('[data-h]');
       if (hb) { if (hb.getAttribute('data-h') === 'priv') { S.hidePriv = !S.hidePriv; draw(); } else putMeta({ locked: !S.meta.locked }).then(draw); draw(); return; }
+      if (t.closest('[data-others]')) { if (blocked()) return; S.pop = { kind: 'others' }; drawPop(); return; }
       var tr = t.closest('[data-tray]');
       if (tr) {
         if (blocked()) return;
         var ev = evById(tr.getAttribute('data-tray'));
         if (!ev) return;
-        var place = function () {
-          var n = Object.keys(S.cards).length;
-          var sl = scroller.scrollLeft / scale(), stp = scroller.scrollTop / scale(), vw = scroller.clientWidth / scale(), vh = scroller.clientHeight / scale();
-          var x = Math.max(10, Math.min(BW - CW - 10, sl + vw / 2 - CW / 2 + ((n % 5) - 2) * 26)), y = Math.max(20, Math.min(BH - CH - 20, stp + vh / 2 - CH / 2 + ((n % 3) - 1) * 26));
-          putCard(ev.id, { x: x, y: y, r: Number(tilt(ev.id).toFixed(1)), by: me }); draw();
-        };
+        var place = function () { pinUp(ev.id, null); };
         if (ev.released === false) {
           if (!H || !opts.onRelease) return;
           Promise.resolve(opts.onRelease(ev.id)).then(function () { ev.released = true; toast('Released: ' + (ev.title || '')); place(); }, fail);
@@ -336,7 +396,7 @@
         return;
       }
       var pa = t.closest('[data-p]');
-      if (pa) { popAction(pa.getAttribute('data-p')); return; }
+      if (pa) { popAction(pa.getAttribute('data-p'), pa); return; }
       if (t.closest('.dgb-pop')) return;
       if (!t.closest('[data-b=board]')) return;
       if (lastDrag && lastDrag.done) { lastDrag = null; return; }
@@ -369,10 +429,19 @@
       }
       if (card) { S.pop = { kind: 'card', id: card.getAttribute('data-card'), at: [e.clientX, e.clientY] }; drawPop(); }
     });
-    function popAction(a) {
+    function popAction(a, btn) {
       var p = S.pop; if (!p) return;
       var ta = popwrap.querySelector('[data-p=text]');
       if (a === 'close') { S.pop = null; drawPop(); return; }
+      if (a === 'pinother') {
+        if (blocked()) return;
+        var oid = btn && btn.getAttribute('data-o'), o = (opts.others || []).filter(function (x) { return x.id === oid; })[0];
+        if (!o) return;
+        S.pop = null;
+        pinUp(o.id, { title: o.title || '', body: o.body || '', photo: o.photo || '', op: o.op || '' });
+        toast('Pinned up from ' + opLabel(o.op) + ': everyone in the Cell sees it.');
+        return;
+      }
       if (p.kind === 'note') {
         var n = p.draft || allNotes()[p.id];
         if (ta) n.text = ta.value;
@@ -383,17 +452,26 @@
           var id = p.draft ? newId(me) : p.id;
           putNote(id, n); S.pop = null; draw(); return;
         }
-        if (a === 'ndel') { if (blocked()) return; delete S.notes[p.id]; delete S.notesB[p.id]; base.collection('notes').doc(p.id).delete().catch(fail); S.pop = null; draw(); return; }
+        if (a === 'ndel') { if (blocked()) return; delete S.notes[p.id]; delete S.notesB[p.id]; save(function () { return base.collection('notes').doc(p.id).delete(); }); S.pop = null; draw(); return; }
       }
       if (p.kind === 'thread') {
         var t = S.threads[p.id];
         if (a === 'tsave') { if (blocked()) return; t.label = (popwrap.querySelector('[data-p=label]') || {}).value || ''; putThread(p.id, t); S.pop = null; draw(); return; }
-        if (a === 'tdel') { if (blocked()) return; delete S.threads[p.id]; base.collection('threads').doc(p.id).delete().catch(fail); S.pop = null; draw(); return; }
+        if (a === 'tdel') { if (blocked()) return; delete S.threads[p.id]; save(function () { return base.collection('threads').doc(p.id).delete(); }); S.pop = null; draw(); return; }
       }
       if (p.kind === 'card') {
         if (a === 'open' && opts.onOpen) { var id2 = p.id; S.pop = null; drawPop(); opts.onOpen(id2); return; }
-        if (a === 'hide') { var hd = Object.assign({}, S.meta.hidden || {}); if (hd[p.id]) delete hd[p.id]; else hd[p.id] = true; S.meta.hidden = hd; base.set({ hidden: hd }, { merge: true }).catch(fail); draw(); return; }
-        if (a === 'untray') { delete S.cards[p.id]; base.collection('cards').doc(p.id).delete().catch(fail); S.pop = null; draw(); return; }
+        // The photo full-screen, with its own zoom (assets/evidence-viewer.js);
+        // a PDF opens in the browser's own viewer (2026-12-08).
+        if (a === 'img') {
+          var ie = evById(p.id), isrc = photoOf(ie), V = window.dgEvidenceViewer;
+          if (!isrc) return;
+          if (V && V.isPdf(isrc)) { window.open(V.pdfHref(isrc), '_blank', 'noopener'); return; }
+          if (V) V.open(isrc, (ie && ie.title) || 'Evidence'); else window.open(isrc, '_blank', 'noopener');
+          return;
+        }
+        if (a === 'hide') { var hd = Object.assign({}, S.meta.hidden || {}); if (hd[p.id]) delete hd[p.id]; else hd[p.id] = true; S.meta.hidden = hd; save(function () { return base.set({ hidden: hd }, { merge: true }); }); draw(); return; }
+        if (a === 'untray') { delete S.cards[p.id]; save(function () { return base.collection('cards').doc(p.id).delete(); }); S.pop = null; draw(); return; }
       }
     }
 

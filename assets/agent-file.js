@@ -257,7 +257,7 @@
               <div class="fg">
                 <label>Appearance Prompt <span class="opt">(generate from injury data)</span></label>
                 <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center;">
-                  <button type="button" id="med-form-gen-btn" onclick="generateMedFormPrompt()" style="font-family:'Special Elite',monospace;font-size:8px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--paper);border:none;padding:7px 14px;cursor:pointer;">Generate Prompt</button>
+                  <button type="button" id="med-form-gen-btn" onclick="generateMedFormPrompt()" style="font-family:'Special Elite',monospace;font-size:8px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--surface-paper);border:none;padding:7px 14px;cursor:pointer;">Generate Prompt</button>
                   <button type="button" id="med-form-copy-btn" onclick="copyMedFormPrompt()" style="font-family:'Special Elite',monospace;font-size:8px;letter-spacing:.12em;text-transform:uppercase;background:transparent;color:var(--ink-2);border:1px solid var(--rule);padding:7px 14px;cursor:pointer;">Copy</button>
                   <span id="med-form-gen-status" style="font-family:'Courier Prime',monospace;font-size:10px;font-style:italic;color:var(--ink-2);"></span>
                 </div>

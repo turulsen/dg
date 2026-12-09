@@ -1367,7 +1367,7 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   Initiative's post-its, the mat's map, marks, uploaded pages, the ID
   Creator's card, the evidence viewer, the Dice Roller's and radio's own
   looks. Agent
-  Hub, Field Notes and Friendly keep their own looks (since v3.37.0 they read the guide's `--ink-3` and `--ink-placeholder`; their own colours move onto the guide in parts 2 and 3). Tests
+  Hub, Field Notes and Friendly keep their own looks (since v3.37.0 they read the guide's `--ink-3` and `--ink-placeholder`; since v3.37.1 Agent Hub, Clearance, the Hub shell and Friendly use only the guide's names, guarded by `test_player_colour_tokens`; the notebook follows in part 3). Tests
   `test_acell_look_terminal` and `test_acell_dark_audit` (every audited
   screen on the computer and a phone measured: WCAG AA contrast against
   what's really behind the text, no leftover paper, no folder ears, no
@@ -1417,16 +1417,32 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   changes or removes only their own threads and notes. The Handler sees
   every note (a switch hides the private ones), changes or removes
   anything, hides a card from the players, locks the board, and releases
-  unreleased evidence from the tray. Firestore:
+  unreleased evidence from the tray. A card's pop-up has **Open evidence**
+  (the notebook shows that one evidence, its back button returning to the
+  board; A-Cell opens it in the Play desk's evidence viewer,
+  `dgAcPlay.openEvidence`) and **Open image** (the photo full-screen with
+  zoom, `assets/evidence-viewer.js`; a PDF in the browser's viewer), since
+  v3.37.1. **Evidence from another operation** (v3.37.1, the Handler's
+  call: pinning shares it): the tray's "+ From another operation" lists a
+  player's evidence from their other operations (the Handler's: the
+  Cell's), and Pin up puts it on this board as a card carrying a copy
+  (`share { title, body, photo, op }`), marked "from <operation>", so
+  everyone in the Cell sees it; the original stays filed where it was. The
+  rules check the copy against the evidence and that the one pinning it
+  was given it; moving the card keeps the copy. Firestore:
   `boards/{cellId}/ops/{opKey}` (`locked`, `hidden`) with `cards/{evId}`,
   `threads/{id}`, `notes/{id}` each their own doc (people working at once
   never overwrite each other); moves show locally at once and are written
   about every 150 ms while dragging. The rules
   (`firestore.rules`, `boards/...`) check Cell membership from the path,
-  the author on every player write, and the lock; a player's notes come
+  the author on every player write, and the lock (so every board write
+  signs in as the viewer first, `opts.auth`, since v3.37.1: Agent Hub
+  signs the page in as each Agent on the roster); a player's notes come
   from two queries (`priv == false`, `by == me`) the rules can prove.
-  Tests: `test_murder_board_player`, `test_murder_board_handler`, and
-  `test/rules/run.sh` (31 rule checks on the Firestore emulator).
+  Tests: `test_murder_board_player`, `test_murder_board_handler`,
+  `test_murder_board_open_evidence`, `test_murder_board_saves_as_this_agent`,
+  `test_murder_board_from_other_op`, and
+  `test/rules/run.sh` (39 rule checks on the Firestore emulator).
 
 ## 7. Table Radio (shared music widget)
 

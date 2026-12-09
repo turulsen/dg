@@ -116,7 +116,7 @@
     width:56px; height:56px; flex-shrink:0; border-radius:2px; overflow:hidden;
     background:var(--ink-placeholder); border:1px solid var(--ink-2);
     display:flex; align-items:center; justify-content:center;
-    font-family:'Special Elite',monospace; font-size:22px; color:var(--paper);
+    font-family:'Special Elite',monospace; font-size:22px; color:var(--surface-paper);
   }
   .paper-photo img{ width:100%; height:100%; object-fit:cover; display:block; }
   /* ── "No Face Plate on file yet" placeholder -- a small yellow
@@ -148,7 +148,7 @@
     font-family:'Courier Prime',monospace; font-size:10px; font-style:italic;
     color:var(--ink-3); text-decoration:underline; text-underline-offset:2px;
   }
-  .ah-erase-link:hover{ color:#8b1a1a; }
+  .ah-erase-link:hover{ color:var(--red-ink); }
 
   .ah-erase-overlay{
     position:fixed; inset:0; background:rgba(10,8,4,.7); z-index:9999;
@@ -156,14 +156,14 @@
   }
   .ah-erase-overlay.open{ display:flex; }
   .ah-erase-box{
-    background:var(--paper,#f4eed8); border:1px solid var(--rule,#c8b888); max-width:420px; width:100%;
+    background:var(--surface-paper,var(--surface-paper)); border:1px solid var(--rule,#c8b888); max-width:420px; width:100%;
     padding:24px; box-shadow:0 8px 30px rgba(0,0,0,.5);
   }
   .ah-erase-title{
-    font-family:'Special Elite',monospace; font-size:15px; letter-spacing:.04em; color:#8b1a1a; margin-bottom:12px;
+    font-family:'Special Elite',monospace; font-size:15px; letter-spacing:.04em; color:var(--red-ink); margin-bottom:12px;
   }
   .ah-erase-msg{
-    font-family:'Courier Prime',monospace; font-size:12px; line-height:1.6; color:var(--ink,#1c1608); margin-bottom:16px;
+    font-family:'Courier Prime',monospace; font-size:12px; line-height:1.6; color:var(--ink,var(--ink)); margin-bottom:16px;
   }
   .ah-erase-label{
     font-family:'Courier Prime',monospace; font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); display:block; margin-bottom:4px;
@@ -180,7 +180,7 @@
   }
   .ah-erase-confirm{
     font-family:'Special Elite',monospace; font-size:9px; letter-spacing:.1em; text-transform:uppercase;
-    background:#8b1a1a; color:#f4eed8; border:1px solid #8b1a1a; padding:8px 16px; cursor:pointer;
+    background:var(--red-ink); color:var(--inverse-ink); border:1px solid var(--red-ink); padding:8px 16px; cursor:pointer;
   }
   .ah-erase-confirm:disabled{ background:#a89a78; border-color:#a89a78; cursor:not-allowed; opacity:.6; }
 
@@ -190,7 +190,7 @@
      red by default (theme-folder.css), so the KIA / INSANE stamp needs no
      extra styling; this covers the struck-through name on both the tab
      label and the panel title. ── */
-  .kia-name{ color:var(--red); text-decoration:line-through; text-decoration-thickness:2px; text-decoration-color:var(--red); }
+  .kia-name{ color:var(--red-ink); text-decoration:line-through; text-decoration-thickness:2px; text-decoration-color:var(--red-ink); }
 
   /* ── The folder stack (v3.4.0). Every Agent is a manila folder
      standing in a stack behind the open one: each tab is a third of the
@@ -235,7 +235,7 @@
   #tab-strip .tw > span span{ font:inherit; letter-spacing:inherit; text-transform:none; color:inherit; }
   #tab-strip .tw .tw-no{
     position:absolute; z-index:1; top:12px; left:calc(var(--x,0%) + var(--tw) - 86px); width:72px; text-align:right;
-    font:normal 10px 'Courier Prime',monospace; letter-spacing:.06em; color:#4a3f28; opacity:.75; pointer-events:none;
+    font:normal 10px 'Courier Prime',monospace; letter-spacing:.06em; color:var(--ink-2); opacity:.75; pointer-events:none;
   }
   /* the code is drawn from data-no, so the tab's text stays just the name */
   #tab-strip .tw .tw-no::before{ content:attr(data-no); }
@@ -281,14 +281,14 @@
   .folder{ position:relative; }
   .ah-agent-menu button{
     display:flex; align-items:center; gap:8px; width:100%; margin:0; padding:13px 14px; text-align:left;
-    background:transparent; border:0; border-bottom:1px solid rgba(160,130,70,.35); border-radius:0; cursor:pointer;
+    background:transparent; border:0; border-bottom:1px solid var(--rule); border-radius:0; cursor:pointer;
     font-family:'Special Elite', monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink);
   }
   .ah-agent-menu button:last-child{ border-bottom:0; }
   .ah-agent-menu button:hover, .ah-agent-menu button:focus-visible{ background:rgba(139,26,26,.08); outline:none; }
-  .ah-agent-menu button[aria-current="true"]::after{ content:'\2713'; margin-left:auto; color:var(--red); }
+  .ah-agent-menu button[aria-current="true"]::after{ content:'\2713'; margin-left:auto; color:var(--red-ink); }
   .ah-agent-menu .kia-name{ text-decoration-thickness:1.5px; }
-  .ah-agent-menu .ah-menu-stamp{ flex:none; font-size:8px; letter-spacing:.14em; border:1.5px solid var(--red); color:var(--red); padding:0 5px; }
+  .ah-agent-menu .ah-menu-stamp{ flex:none; font-size:8px; letter-spacing:.14em; border:1.5px solid var(--red-ink); color:var(--red-ink); padding:0 5px; }
 
   /* ── Handouts (internal name; the visible label is "Evidence", matching
      A-Cell's Evidence Locker tab it mirrors): whatever the Handler has
@@ -302,7 +302,7 @@
   /* Under Play while the Appearance brief is unfinished (agent-file.js). */
   .ah-appear-callout{
     display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:12px 0 4px; padding:10px 14px;
-    border:1px dashed var(--red); background:rgba(139,26,26,.05);
+    border:1px dashed var(--red-ink); background:rgba(139,26,26,.05);
     font-family:'Courier Prime',monospace; font-size:12px; line-height:1.5; color:var(--ink);
   }
   .ah-appear-callout[hidden]{ display:none; }
@@ -313,9 +313,9 @@
   .ah-handout-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
   .ah-handout-scope{
     font-family:'Special Elite',monospace; font-size:9px; letter-spacing:.14em; text-transform:uppercase;
-    border:1.5px solid var(--red); color:var(--red); padding:3px 10px; opacity:.85; display:inline-block;
+    border:1.5px solid var(--red-ink); color:var(--red-ink); padding:3px 10px; opacity:.85; display:inline-block;
   }
-  .ah-handout-scope.all-cells{ border-color:var(--green); color:var(--green); }
+  .ah-handout-scope.all-cells{ border-color:var(--green-ink); color:var(--green-ink); }
   .ah-handout-op-tag{
     font-family:'Courier Prime',monospace; font-size:9px; letter-spacing:.06em; text-transform:uppercase;
     background:rgba(28,22,8,.08); color:var(--ink-2); padding:3px 9px; display:inline-block;
@@ -332,7 +332,7 @@
   }
   .ah-handouts-filter select{
     font-family:'Courier Prime',monospace; font-size:12px; color:var(--ink);
-    background:var(--paper,#f4eed8); border:1px solid var(--rule,#c8b888); padding:4px 8px;
+    background:var(--surface-paper,var(--surface-paper)); border:1px solid var(--rule,#c8b888); padding:4px 8px;
   }
   .ah-handouts-view{ margin-left:auto; }
   .ah-handouts-back{ font-family:'Courier Prime',monospace; font-size:11px; letter-spacing:.06em; color:var(--ink-2);
@@ -410,14 +410,14 @@
      questions (with the era last) are the whole drop-down. */
   .ah-appear-drop .af-photos.af-photos-wait{ display:none; }
   .ah-appear-drop .af-photos{ margin-bottom:18px; }
-  .ah-appear-btn{ font-family:'Special Elite',monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#1c1608; background:#fbf7ea; border:1px solid rgba(160,130,70,.5); padding:4px 10px; cursor:pointer; border-radius:0; white-space:nowrap; }
-  .ah-appear-btn:hover{ border-color:#8b1a1a; }
+  .ah-appear-btn{ font-family:'Special Elite',monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink); background:#fbf7ea; border:1px solid var(--rule-strong); padding:4px 10px; cursor:pointer; border-radius:0; white-space:nowrap; }
+  .ah-appear-btn:hover{ border-color:var(--red-ink); }
   .ah-appear-drop[hidden]{ display:none !important; }
-  .ah-appear-desc{ padding:2px 0 10px; margin-bottom:6px; border-bottom:1px dashed rgba(160,130,70,.5); }
+  .ah-appear-desc{ padding:2px 0 10px; margin-bottom:6px; border-bottom:1px dashed var(--rule-strong); }
   .ah-appear-desc:empty{ display:none; }
   .paper-btn[hidden]{ display:none !important; }
   .paper-actions:not(:has(.paper-btn:not([hidden]))){ display:none; }
-  .ah-appear-drop{ margin:12px 0 6px; padding:4px 14px 12px; background:#fbf7ea; border:1px solid rgba(160,130,70,.5); box-shadow:0 3px 10px rgba(0,0,0,.12); }
+  .ah-appear-drop{ margin:12px 0 6px; padding:4px 14px 12px; background:#fbf7ea; border:1px solid var(--rule-strong); box-shadow:0 3px 10px rgba(0,0,0,.12); }
   /* HP/WP/SAN/BP and Bonds are on the sheet now. */
   #af-vitals-section{ display:none !important; }
   .ah-sheet:empty{ display:none; }

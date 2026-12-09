@@ -8128,5 +8128,69 @@ looks lighter than typed text. Fixed once, in `design/tokens.json`;
 uses the folder theme. Part of the palette work (A-Cell's five colour
 name sets became the guide's one). `test_acell_colour_tokens` checks the
 value. The notebook's own copy (`--fn-ink-3`) and Agent Hub's Agent File
-(`agent-file.css`) still hold the old value until parts 2 and 3. `sw.js`
+(`agent-file.css`) still hold the old value until parts 2 and 3.
+v3.37.1 (part 2) finishes it for the Agent File: `agent-file.css` no
+longer keeps its own palette, so it reads the guide's value. `sw.js`
 `CACHE_NAME` v365.
+
+## A long note in Play couldn't be scrolled to its end on an iPad (v3.37.1)
+
+Reported 2026-12-08 from a live session, iPad browser, a vault note in
+Play's notebook. This finishes the 2026-11-02 fix (v3.17.x, "A long vault
+note couldn't be scrolled to its end in the notebook"), which made the note
+scroll inside its block but left the block's own height alone. The desk's
+notebook block spans 15 rows, about 1040px. On an iPad (820px tall in
+landscape) its lower part sat below the window. A swipe in the note only
+scrolls the note, so the note's end, inside that lower part, stayed off
+screen. Desktop windows mostly fit the block, so it went unseen.
+
+Now the notebook block is never taller than the window (`acell-play.css`,
+the computer desk only; the phone-width stack has its own rules): once the
+block is on screen, so is the note's end. `test_acell_play_notebook_short_window`
+opens the desk at 1180x820 with touch and fails on the old code. `sw.js`
+`CACHE_NAME` v367.
+
+## The murder board's Open didn't open the evidence (v3.37.1)
+
+Reported 2026-12-08 while testing the board. A card's Open button was
+meant to show that evidence. In A-Cell it only switched to the Evidence
+tab, which shows the locker as a list or gallery, so the Handler still
+had to find the item. In the notebook it did show the evidence, but its
+back button said "Back to the gallery" and went there, not to the board.
+
+Now A-Cell opens the evidence in the Play desk's evidence viewer
+(`acell-play.js`'s `evView`, exported as `dgAcPlay.openEvidence`; Prev /
+Next are off for evidence not in the session), and the notebook's back
+button returns to the board when the evidence was opened from it. Added
+on the same request: **Open image** on a card shows its photo full-screen
+with zoom.
+
+Found while testing it: closing the photo viewer
+(`assets/evidence-viewer.js`) before its photo finished loading threw
+"Cannot read properties of null" from the late load handler. It now
+ignores a load that arrives after closing. Tests:
+`test_murder_board_open_evidence` and new checks in
+`test_murder_board_handler`. `sw.js` `CACHE_NAME` v368.
+
+## The murder board didn't save a player's arrangement (v3.37.1)
+
+Reported 2026-12-08 while testing the board as a player, with the v3.36.0
+Firestore rules deployed: moving cards showed "Not saved:
+permission-denied". The board still read fine.
+
+The rules save a player's card, thread or note only when its `by` is the
+signed-in Agent. The notebook's board wrote through the page's one
+Firebase sign-in, assuming it was still the notebook's Agent. It often
+isn't: Agent Hub signs that same sign-in in as each Agent on the device's
+roster while loading their evidence (`listHandoutNotes`,
+`saveHandoutTags`), so the page ends up signed in as whichever Agent
+loaded last. Reading still works (they're in the same Cell); every write
+is refused. The notebook's other writes already sign in as their Agent
+first (`dgStore.signInAgent`); the board's didn't.
+
+Now every board write signs in as this viewer first (`opts.auth` in
+`assets/evidence-board.js`, cheap when it already is) and retries once
+after a fresh sign-in if refused; the notebook also signs in just before
+opening the board. `test_murder_board_saves_as_this_agent` switches the
+page's sign-in to a teammate, moves a card under rules-like refusals, and
+fails on the old code. `sw.js` `CACHE_NAME` v369.

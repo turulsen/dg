@@ -149,7 +149,7 @@ body.folder-theme{
 /* A pinned "add new" tab (e.g. + New Recruit) -- dashed border marks it
    as a create action, not an existing record. */
 .tw.tw-new{ border-style:dashed; }
-.tw.tw-new span{ color:#4a3f28; }
+.tw.tw-new span{ color:var(--ink-2); }
 .tw.tw-new.active{ background:var(--tab-active); }
 .tw.tw-new.active span{ color:var(--ink); }
 
