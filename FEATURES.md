@@ -1097,6 +1097,23 @@ modes: **Prep** (a folder with index tabs, *Session prep* first),
   onto the mat (the Agents' own moves reset), renames or deletes it.
   Undo carries the map id, name, scale and dots, so it brings back the
   map before a Clear or an Open.
+  v3.39.0: **maps by operation, and Prep's Mats** -- a map is filed under
+  an operation: `op_id` on the mat doc and its kept copy (`''`: not
+  filed; a new map takes the editor's `opts.opId()`, the session's
+  operation in Play). Maps… has an Operation filter (the map on the
+  mat's operation, else the session's; All operations; Not filed),
+  **+ New map** (the one on the mat is kept, a blank one filed under the
+  operation shown takes its place, Undo brings the old one back) and,
+  under a map's ⋯, **File under** (writes `op_id` on the kept copy, and
+  on the mat if it's the one on it). A split party: each group's map in
+  the operation, Open swaps between them. Prep → Library → **Mats**
+  (`#panel-mats`, phone Library · Mats) is `dgMat.prep()`: a Cell and an
+  operation to work in (the session's to begin with), the same editor
+  (`opts.prep`: the first load sets `shown` off, so the Agents don't see
+  a map being drawn; it comes back on in Play), the Cell's Agents and the
+  session's NPCs when the session is that Cell's. Mounted while the part
+  is shown, let go when it isn't. No rules change (`saved/` was already
+  Handler-only).
   v3.32.0: **the floating dock** (variant B of five mock-ups): the editor
   is the map edge to edge (`.mt-ed.mt-dock`), everything else floats over
   it -- top left the name and Maps (`.mt-cl`), top right Shown as a switch

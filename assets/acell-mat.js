@@ -27,6 +27,11 @@
    dots, created_at, updated_at, n (items), toks (tokens) }. The mat doc
    carries its map_id; Clear starts a new map (the old one stays in the
    list), Maps… opens an older one onto the mat. An empty mat isn't kept.
+   Operations (2026-12-09): a map is filed under an operation, op_id on
+   the mat and its kept copy ('' : not filed). Maps… lists one operation's
+   maps (the session's by default), so a split party's maps sit together
+   and Open swaps between them. Prep → Library → Mats (dgMat.prep) edits
+   any Cell's mat ahead of the session, hidden from the Agents.
 
    window.dgMat.editor(host, { cellId, members: [{ code, name, photo }] })
      -- A-Cell's Play desk: draw, place, measure, the background photo.
@@ -436,6 +441,8 @@
   /* ── The Handler's editor ── */
   function editor(host, opts) {
     var cellId = opts.cellId;
+    // The operation new maps are filed under (and Maps… shows first).
+    function opNow() { var o = typeof opts.opId === 'function' ? opts.opId() : opts.opId; return String(o || ''); }
     // 2026-12-06, the floating dock (the Handler's pick of five mock-ups):
     // the map fills the panel; the name and Maps float top left, Shown and
     // ⋯ (the rest: dots, the Agents' moves, Fit, Clear, the photo) top
@@ -740,10 +747,10 @@
     // Every change: undo point, draw, save (debounced).
     // The map itself (which one, its name, scale and dots) is undone too:
     // Undo after Clear or Maps… brings the earlier map back, under its own id.
-    function snapshot() { return clone({ items: b.doc.items || [], bg: b.doc.bg || null, map_id: b.doc.map_id || '', title: b.doc.title || '', scale: b.doc.scale || 1, dots: b.doc.dots || 'black' }); }
+    function snapshot() { return clone({ items: b.doc.items || [], bg: b.doc.bg || null, map_id: b.doc.map_id || '', title: b.doc.title || '', scale: b.doc.scale || 1, dots: b.doc.dots || 'black', op_id: b.doc.op_id || '' }); }
     function restore(u) {
       b.doc.items = u.items; b.doc.bg = u.bg;
-      if (u.map_id !== undefined) { b.doc.map_id = u.map_id; b.doc.title = u.title; b.doc.scale = u.scale; b.doc.dots = u.dots; drawScale(); }
+      if (u.map_id !== undefined) { b.doc.map_id = u.map_id; b.doc.title = u.title; b.doc.scale = u.scale; b.doc.dots = u.dots; b.doc.op_id = u.op_id || ''; drawScale(); }
     }
     function change(fn) {
       st.undo.push(snapshot()); if (st.undo.length > 60) st.undo.shift(); st.redo = [];
@@ -757,8 +764,8 @@
         var d = b.doc, now = Date.now();
         if (!cellId) { status('Not saved: this session has no Cell. Choose its Cell in the session\'s Edit.'); return; }
         st.lastWrite = now;
-        if (!d.map_id) d.map_id = newMapId();
-        var out = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: d.items || [], bg: d.bg || null, dots: d.dots || 'black', agents_move: d.agents_move !== false, map_id: d.map_id, looks: d.looks || {}, updated_at: now };
+        if (!d.map_id) { d.map_id = newMapId(); d.op_id = opNow(); }
+        var out = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: d.items || [], bg: d.bg || null, dots: d.dots || 'black', agents_move: d.agents_move !== false, map_id: d.map_id, op_id: d.op_id || '', looks: d.looks || {}, updated_at: now };
         signedIn().then(function () { return matRef(cellId).set(out, { merge: true }); })
           .then(function () { st.dirty = false; status(''); keep(out); })
           .catch(function (e) { status('Not saved: ' + ((e && e.message) || e)); });
@@ -776,7 +783,7 @@
       var o = keepWant; keepWant = null;
       if (!o || !o.map_id || (!(o.items || []).length && !(o.bg && o.bg.url))) return Promise.resolve();
       var toks = (o.items || []).filter(function (x) { return /^(token|img|agent|npc)$/.test(x.t); }).length;
-      var rec = { title: o.title || '', scale: o.scale, items: o.items, bg: o.bg, dots: o.dots, n: (o.items || []).length, toks: toks, updated_at: o.updated_at };
+      var rec = { title: o.title || '', scale: o.scale, items: o.items, bg: o.bg, dots: o.dots, op_id: o.op_id || '', n: (o.items || []).length, toks: toks, updated_at: o.updated_at };
       if (!cellId) return Promise.resolve();
       var ref = savedRef(cellId).doc(o.map_id);
       return signedIn().then(function () { return ref.get(); })
@@ -987,7 +994,7 @@
         go.then(function (ok) {
           if (!ok) return;
           flushKeep();
-          change(function () { dropMoves(agentCodes(b.doc.items)); b.doc.items = []; b.doc.title = ''; b.doc.map_id = newMapId(); st.sel = ''; });
+          change(function () { dropMoves(agentCodes(b.doc.items)); b.doc.items = []; b.doc.title = ''; b.doc.map_id = newMapId(); b.doc.op_id = opNow(); st.sel = ''; });
         });
       }
       else if (a === 'bglock') change(function () { b.doc.bg.locked = !b.doc.bg.locked; if (b.doc.bg.locked && st.tool === 'bgmove') st.tool = 'select'; });
@@ -1063,14 +1070,20 @@
       }).catch(function (e) { status('Upload failed: ' + ((e && e.message) || e)); });
     }
     /* ── Maps…: this Cell's kept maps, newest first ── */
-    var mapsOn = false, unsubS = null, kept = [], mapsMenu = '';
+    var mapsOn = false, unsubS = null, kept = [], mapsMenu = '', mapsOp = '*';
+    // This Cell's operations, oldest first (dgTapes keeps the list).
+    function cellOps() {
+      var T = window.dgTapes, all = T && T.operations ? T.operations() : [];
+      return all.filter(function (o) { return o.cell_id === cellId; }).sort(function (x, y) { return (x.created_at || 0) - (y.created_at || 0); });
+    }
+    function opName(id) { var o = cellOps().filter(function (x) { return x.operation_id === id; })[0]; return o ? o.name || 'Operation' : ''; }
     function flushKeep() {
       // The map on the mat goes into the list now, as it is (a Clear or an
       // Open follows). An older mat without an id gets one; the mat's own
       // save (if one is waiting) carries it.
       var d = b.doc;
-      if (!d.map_id) { d.map_id = newMapId(); save(); }
-      keepWant = { title: d.title || '', scale: d.scale || 1, items: clone(d.items || []), bg: d.bg ? clone(d.bg) : null, dots: d.dots || 'black', map_id: d.map_id, updated_at: Date.now() };
+      if (!d.map_id) { d.map_id = newMapId(); d.op_id = opNow(); save(); }
+      keepWant = { title: d.title || '', scale: d.scale || 1, items: clone(d.items || []), bg: d.bg ? clone(d.bg) : null, dots: d.dots || 'black', map_id: d.map_id, op_id: d.op_id || '', updated_at: Date.now() };
       return keepNow();
     }
     function mapsOpen(on) {
@@ -1078,6 +1091,9 @@
       var box = root.querySelector('.mt-maps');
       box.hidden = !on;
       if (!on) { if (unsubS) unsubS(); unsubS = null; mapsMenu = ''; return; }
+      // The operation of the map on the mat, else the session's, else all.
+      var now = b.doc.map_id && opName(b.doc.op_id) ? b.doc.op_id : opNow();
+      mapsOp = now && opName(now) ? now : '*';
       flushKeep();
       drawMaps();
       if (!unsubS) signedIn().then(function () {
@@ -1092,22 +1108,54 @@
     function mapName(m) {
       return m.title || ('Untitled map, ' + new Date(m.created_at || m.updated_at || Date.now()).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }));
     }
+    function opSelect(attr, cur, withAll) {
+      var ops = cellOps();
+      return '<select ' + attr + '>' + (withAll ? '<option value="*"' + (cur === '*' ? ' selected' : '') + '>All operations</option>' : '') +
+        ops.map(function (o) { return '<option value="' + esc(o.operation_id) + '"' + (cur === o.operation_id ? ' selected' : '') + '>' + esc(o.name || 'Operation') + '</option>'; }).join('') +
+        '<option value=""' + (cur === '' ? ' selected' : '') + '>Not filed</option></select>';
+    }
     function drawMaps(err) {
       var box = root.querySelector('.mt-maps');
       if (!mapsOn) return;
       var cur = b.doc.map_id || '';
-      box.innerHTML = '<div class="mt-mh"><b>Previous maps</b><button type="button" data-mtm="x" aria-label="Close">✕</button></div>' +
-        '<p class="mt-mnote">Every map is kept as you work on it. Name the one on the mat in the bar above.</p>' +
+      var list = kept.filter(function (m) { return mapsOp === '*' || (m.op_id || '') === mapsOp; });
+      box.innerHTML = '<div class="mt-mh"><b>Maps</b><button type="button" data-mtm="x" aria-label="Close">✕</button></div>' +
+        '<div class="mt-mop"><label><span>Operation</span>' + opSelect('data-mtm-op', mapsOp, true) + '</label><button type="button" class="mt-mnew" data-mtm="new">+ New map</button></div>' +
+        '<p class="mt-mnote">Every map is kept as you work on it, filed under its operation. Party split? Open swaps the mat to another map; Undo swaps back.</p>' +
         (err ? '<p class="mt-mnote">' + esc(err) + '</p>' : '') +
-        (kept.length ? kept.map(function (m) {
+        (list.length ? list.map(function (m) {
           var on = m.id === cur, when = new Date(m.updated_at || 0);
-          var info = (on ? 'On the mat now · ' : '') + when.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) +
+          var info = (on ? 'On the mat now · ' : '') + (mapsOp === '*' ? (opName(m.op_id) || 'Not filed') + ' · ' : '') + when.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) +
             (m.bg && m.bg.url ? ' · photo' : '') + (m.toks ? ' · ' + m.toks + ' token' + (m.toks === 1 ? '' : 's') : '');
           return '<div class="mt-mrow' + (on ? ' on' : '') + '" data-mid="' + esc(m.id) + '"><div class="mt-mth">' + thumbSvg(m) + '</div>' +
             '<div class="mt-mt"><span>' + esc(mapName(m)) + '</span><small>' + esc(info) + '</small></div>' +
             (on ? '' : '<button type="button" data-mtm="open">Open</button>') + '<button type="button" data-mtm="menu" aria-label="More">⋯</button>' +
-            (mapsMenu === m.id ? '<div class="mt-mmenu"><button type="button" data-mtm="ren">Rename</button>' + (on ? '' : '<button type="button" class="mt-red" data-mtm="del">Delete</button>') + '</div>' : '') + '</div>';
-        }).join('') : '<p class="mt-mnote">No maps yet: one is kept as soon as something is on the mat.</p>');
+            (mapsMenu === m.id ? '<div class="mt-mmenu"><button type="button" data-mtm="ren">Rename</button><label class="mt-mfile"><span>File under</span>' + opSelect('data-mtm-file', m.op_id || '', false) + '</label>' + (on ? '' : '<button type="button" class="mt-red" data-mtm="del">Delete</button>') + '</div>' : '') + '</div>';
+        }).join('') : '<p class="mt-mnote">' + (kept.length ? 'No maps under this operation yet. + New map starts one.' : 'No maps yet: one is kept as soon as something is on the mat.') + '</p>');
+    }
+    // The operation filter, and filing a map under another operation.
+    root.querySelector('.mt-maps').addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.hasAttribute('data-mtm-op')) { mapsOp = t.value; mapsMenu = ''; drawMaps(); return; }
+      if (t.hasAttribute('data-mtm-file')) {
+        var row = t.closest('[data-mid]'), id = row && row.getAttribute('data-mid'), v = t.value;
+        kept.forEach(function (m) { if (m.id === id) m.op_id = v; });
+        if (id === b.doc.map_id) { b.doc.op_id = v; save(); }
+        signedIn().then(function () { return savedRef(cellId).doc(id).set({ op_id: v }, { merge: true }); }).catch(function (er) { status('Not filed: ' + ((er && er.message) || er)); });
+        mapsMenu = ''; drawMaps();
+      }
+    });
+    // + New map: the one on the mat stays in the list; a blank one, filed
+    // under the operation shown (or the session's), takes its place.
+    function newMap() {
+      var op = mapsOp !== '*' ? mapsOp : opNow();
+      return flushKeep().then(function () {
+        change(function () { dropMoves(agentCodes(b.doc.items)); b.doc.items = []; b.doc.bg = null; b.doc.title = ''; b.doc.map_id = newMapId(); b.doc.op_id = op; st.sel = ''; });
+        drawScale(); syncNpcs(); b.fit(); redraw();
+        status('A new map' + (opName(op) ? ' for ' + opName(op) : '') + '. Name it in the bar; Undo brings back the one before.');
+        mapsOpen(false);
+        var nm = root.querySelector('.mt-name'); if (nm && !opts.phone) nm.focus();
+      });
     }
     root.querySelector('.mt-maps').addEventListener('click', function (e) {
       var k = e.target.closest('[data-mtm]');
@@ -1116,12 +1164,13 @@
       var m = kept.filter(function (x) { return x.id === id; })[0];
       if (a === 'x') return mapsOpen(false);
       if (a === 'menu') { mapsMenu = mapsMenu === id ? '' : id; return drawMaps(); }
+      if (a === 'new') return newMap();
       if (!m) return;
       if (a === 'open') {
         flushKeep().then(function () {
           change(function () {
             dropMoves(agentCodes(b.doc.items));
-            b.doc.items = clone(m.items || []); b.doc.bg = m.bg ? clone(m.bg) : null; b.doc.title = m.title || ''; b.doc.map_id = m.id;
+            b.doc.items = clone(m.items || []); b.doc.bg = m.bg ? clone(m.bg) : null; b.doc.title = m.title || ''; b.doc.map_id = m.id; b.doc.op_id = m.op_id || '';
             b.doc.scale = m.scale || 1; b.doc.dots = m.dots === 'white' ? 'white' : 'black'; st.sel = '';
           });
           drawScale(); syncNpcs(); b.fit(); redraw();
@@ -1154,8 +1203,14 @@
     function apply(d) {
       d = d || {};
       if (st.dirty || st.drag) return;
-      b.doc = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: Array.isArray(d.items) ? d.items : [], bg: d.bg || null, ruler: null, dots: d.dots === 'white' ? 'white' : 'black', agents_move: d.agents_move !== false, map_id: d.map_id || '', looks: d.looks && typeof d.looks === 'object' ? d.looks : {} };
+      b.doc = { title: d.title || '', scale: d.scale || 1, shown: !!d.shown, items: Array.isArray(d.items) ? d.items : [], bg: d.bg || null, ruler: null, dots: d.dots === 'white' ? 'white' : 'black', agents_move: d.agents_move !== false, map_id: d.map_id || '', op_id: String(d.op_id || ''), looks: d.looks && typeof d.looks === 'object' ? d.looks : {} };
       if (mapsOn) drawMaps();
+      // Prep: the mat opens hidden from the Agents, once.
+      if (opts.prep && !st.prepHid) {
+        st.prepHid = true;
+        if (b.doc.shown) { b.doc.shown = false; save(); }
+        var sw = root.querySelector('[data-mt="shown"]'); if (sw) sw.checked = false;
+      }
       if (st.sel && !selected()) st.sel = '';
       st.loaded = true; syncNpcs();
       drawScale();
@@ -1212,5 +1267,76 @@
     var op = (window.dgTapes && window.dgTapes.operations ? window.dgTapes.operations() : []).filter(function (o) { return o.operation_id === s.operation_id; })[0];
     return (op && op.cell_id) || '';
   }
-  window.dgMat = { editor: editor, view: view, tokens: TOKENS, itemSvg: itemSvg, npcsOf: npcsOf, tidyName: tidyName, cellOf: cellOf };
+  /* Prep → Library → Mats (2026-12-09): any Cell's mat, made ready ahead
+     of the session. A Cell and an operation to work in (the session's to
+     begin with); the mat editor below opens hidden from the Agents. New
+     maps are filed under the operation chosen here, and Maps… lists its
+     maps first. Mounted while the Mats part is shown. */
+  function prep(panel, opts) {
+    opts = opts || {};
+    var A = window.dgAc, ed = null, edKey = '', pick = { cell: '', op: '' };
+    function ops(cid) {
+      var T = window.dgTapes, all = T && T.operations ? T.operations() : [];
+      return all.filter(function (o) { return o.cell_id === cid; }).sort(function (x, y) { return (x.created_at || 0) - (y.created_at || 0); });
+    }
+    function cells() { return (A && A.cells ? A.cells() : []).slice().sort(function (x, y) { return String(x.name || '').toLowerCase() < String(y.name || '').toLowerCase() ? -1 : 1; }); }
+    function members() {
+      var R = window.dgAcellRoster;
+      return (A && pick.cell ? A.members(pick.cell) : []).map(function (a) {
+        var brief = (R && R.briefs && R.briefs()[a.code]) || {};
+        var url = (window.dgMainPhoto ? window.dgMainPhoto(brief) : '') || brief.face_plate_url || '';
+        return { code: a.code, name: a.name, photo: /^(https?:|data:)/.test(url) ? url : '' };
+      });
+    }
+    function npcs() { var s = A && A.session(); return s && cellOf(s) === pick.cell ? npcsOf(s) : []; }
+    function defaults() {
+      var s = A && A.session(), cs = cells();
+      if (!pick.cell || !cs.some(function (c) { return c.cell_id === pick.cell; })) pick.cell = (s && cellOf(s)) || (cs[0] && cs[0].cell_id) || '';
+      var os = ops(pick.cell);
+      if (pick.op && !os.some(function (o) { return o.operation_id === pick.op; })) pick.op = '';
+      if (!pick.op && s && s.operation_id && os.some(function (o) { return o.operation_id === s.operation_id; })) pick.op = s.operation_id;
+    }
+    function bar() {
+      var cs = cells(), os = ops(pick.cell);
+      return '<label><span>Cell</span><select data-pm="cell">' + (cs.length ? cs.map(function (c) { return '<option value="' + esc(c.cell_id) + '"' + (c.cell_id === pick.cell ? ' selected' : '') + '>' + esc(c.name || c.cell_id) + '</option>'; }).join('') : '<option value="">No Cells yet</option>') + '</select></label>' +
+        '<label><span>Operation</span><select data-pm="op"><option value="">Not filed</option>' + os.map(function (o) { return '<option value="' + esc(o.operation_id) + '"' + (o.operation_id === pick.op ? ' selected' : '') + '>' + esc(o.name || 'Operation') + '</option>'; }).join('') + '</select></label>' +
+        '<span class="pm-note">Hidden from the Agents while you prepare. Turn on "Shown to the Agents" in Play.</span>';
+    }
+    function draw() {
+      defaults();
+      if (!panel.querySelector('.pm-bar')) {
+        panel.innerHTML = '<div class="pm-bar"></div><div class="pm-host"></div>';
+        panel.querySelector('.pm-bar').addEventListener('change', function (e) {
+          var k = e.target.getAttribute('data-pm');
+          if (k === 'cell') { pick.cell = e.target.value; pick.op = ''; draw(); }
+          else if (k === 'op') pick.op = e.target.value;
+        });
+      }
+      panel.querySelector('.pm-bar').innerHTML = bar();
+      if (edKey === pick.cell && ed) { ed.refreshAgents(); return; }
+      if (ed) ed.destroy();
+      edKey = pick.cell; ed = null;
+      var host = panel.querySelector('.pm-host');
+      if (!pick.cell) { host.innerHTML = '<div class="ac-empty">Make a Cell first (Cells &amp; ops), then prepare its mats here.</div>'; return; }
+      ed = editor(host, { cellId: pick.cell, members: members, npcs: npcs, opId: function () { return pick.op; }, prep: true, phone: !!opts.phone });
+    }
+    return {
+      draw: draw,
+      destroy: function () { if (ed) ed.destroy(); ed = null; edKey = ''; panel.innerHTML = ''; },
+      editor: function () { return ed; }, pick: pick
+    };
+  }
+  // A-Cell mounts it when the Mats part is shown and lets go when it isn't.
+  var prepMat = null;
+  function prepPanel() { return document.getElementById('panel-mats'); }
+  document.addEventListener('dg-acell-tab', function (e) {
+    var p = prepPanel();
+    if (!p) return;
+    if (e.detail.tab === 'mats') {
+      if (!prepMat) prepMat = prep(p, { phone: document.body.classList.contains('acm') });
+      prepMat.draw();
+    } else if (prepMat) { prepMat.destroy(); prepMat = null; }
+  });
+  ['dg-acell-roster', 'dg-tapes', 'dg-sessions'].forEach(function (ev) { document.addEventListener(ev, function () { if (prepMat && prepPanel() && prepPanel().classList.contains('active')) prepMat.draw(); }); });
+  window.dgMat = { editor: editor, view: view, tokens: TOKENS, itemSvg: itemSvg, npcsOf: npcsOf, tidyName: tidyName, cellOf: cellOf, prep: function () { return prepMat; } };
 })();

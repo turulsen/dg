@@ -108,8 +108,8 @@
   /* Two-part tabs (2026-12-07): Library is Notes · Tapes · Pages, Agents is
      Cards · Table -- existing screens, with a strip on top to move between
      them. A screen says which strip it wears (def.segs). */
-  var SEGS = { library: [['vault', 'Notes'], ['music', 'Tapes'], ['htmlpages', 'Pages']], agents: [['agents', 'Dossiers'], ['sheet', 'Sheet']], evidence: [['evidence', 'Evidence'], ['board', 'Board']] };
-  var LIB_OF = { vault: 'vault', vsearch: 'vault', vnote: 'vault', music: 'music', htmlpages: 'htmlpages' };
+  var SEGS = { library: [['vault', 'Notes'], ['music', 'Tapes'], ['htmlpages', 'Pages'], ['mats', 'Mats']], agents: [['agents', 'Dossiers'], ['sheet', 'Sheet']], evidence: [['evidence', 'Evidence'], ['board', 'Board']] };
+  var LIB_OF = { vault: 'vault', vsearch: 'vault', vnote: 'vault', music: 'music', htmlpages: 'htmlpages', mats: 'mats' };
   function drawSegs(def) {
     Array.prototype.forEach.call(document.querySelectorAll('.acm-subseg'), function (x) { x.remove(); });
     var set = def && def.segs && SEGS[def.segs];
@@ -1544,6 +1544,7 @@
   document.addEventListener('dg-acell-evidence', function () { if (st.on && st.name === 'evidence') evidenceBar(); });
   panelScreen('music', 'music', 'Library', 'library', { segs: 'library' });
   panelScreen('htmlpages', 'notes', 'Library', 'library', { segs: 'library' });
+  panelScreen('mats', 'mats', 'Library', 'library', { segs: 'library' });
   panelScreen('sheet', 'sheet', 'Agents', 'agents', { segs: 'agents' });
   panelScreen('cells', 'cells', 'Cells & operations', '@more');
   panelScreen('ids', 'ids', 'ID card', 'evidence');
@@ -1721,7 +1722,7 @@
     if (!st.on) return;
     var t = e.detail.tab;
     if (t === 'desk') { if (st.mode !== 'play') { st.mode = 'play'; go('pads', null, { replace: true }); } return; }
-    var want = { evidence: 'evidence', music: 'music', notes: 'vault', sheet: 'sheet', cells: 'cells', ids: 'ids', debrief: 'debrief', play: 'agent-sheet' }[t];
+    var want = { evidence: 'evidence', music: 'music', mats: 'mats', notes: 'vault', sheet: 'sheet', cells: 'cells', ids: 'ids', debrief: 'debrief', play: 'agent-sheet' }[t];
     if (t === 'notes' && /^(vault|vnote|vsearch|htmlpages)$/.test(st.name)) return;
     var def = SCREENS[st.name];
     if (want && (!def || def.panel !== t) && SCREENS[want] && st.name !== want) { st.hist.push([st.name, st.arg]); st.name = want; st.arg = null; render(); }

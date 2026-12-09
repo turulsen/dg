@@ -244,7 +244,7 @@
     if (st.mat && st.matHost === host && st.matCell === cid) { st.mat.refreshAgents(); return; }
     if (st.mat) st.mat.destroy();
     st.matHost = host; st.matCell = cid;
-    st.mat = window.dgMat.editor(host, { cellId: cid, members: matMembers, npcs: function () { return window.dgMat.npcsOf(A.session()); } });
+    st.mat = window.dgMat.editor(host, { cellId: cid, members: matMembers, npcs: function () { return window.dgMat.npcsOf(A.session()); }, opId: function () { return (A.session() || {}).operation_id || ''; } });
   }
 
   /* ── Initiative: the phone's post-its on the desk (2026-11-02, replacing

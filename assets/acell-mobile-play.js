@@ -300,6 +300,7 @@
     });
   }
   function matNpcs() { return window.dgMat.npcsOf(A.session()); }
+  function matOp() { return (A.session() || {}).operation_id || ''; }
   var matEd = null;
   C.screen('mat', {
     mode: 'play', tab: 'mat',
@@ -313,12 +314,12 @@
         html: '<div class="acm-mat" data-cell="' + esc(cid) + '"></div>',
         update: function (el) {
           var box = el.querySelector('.acm-mat');
-          if (box && box.getAttribute('data-cell') !== cid) { if (matEd) matEd.destroy(); box.setAttribute('data-cell', cid); matEd = window.dgMat.editor(box, { cellId: cid, members: matMembers, npcs: matNpcs, phone: true }); }
+          if (box && box.getAttribute('data-cell') !== cid) { if (matEd) matEd.destroy(); box.setAttribute('data-cell', cid); matEd = window.dgMat.editor(box, { cellId: cid, members: matMembers, npcs: matNpcs, opId: matOp, phone: true }); }
           else if (matEd) matEd.refreshAgents();
         },
         after: function (el) {
           if (matEd) matEd.destroy();
-          matEd = window.dgMat.editor(el.querySelector('.acm-mat'), { cellId: cid, members: matMembers, npcs: matNpcs, phone: true });
+          matEd = window.dgMat.editor(el.querySelector('.acm-mat'), { cellId: cid, members: matMembers, npcs: matNpcs, opId: matOp, phone: true });
           return function () { if (matEd) { matEd.destroy(); matEd = null; } };
         }
       };
