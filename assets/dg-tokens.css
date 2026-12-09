@@ -3,12 +3,15 @@
    a colour there, export tokens.json to design/, run the script, commit.
    Classic on :root (and its islands: places that stay paper in either
    look); Walnut Terminal on body.ac-term (A-Cell only). */
-/* Aliases still read by unconverted pages: --paper = --surface-paper, --red = --red-ink, --green = --green-ink */
 :root,
 body.ac-term .ac-sheetmodal .vn-sheet,
 body.ac-term .acm-pi,
 body.ac-term .acm-sticky,
-body.ac-term .pd-q{
+body.ac-term .pd-q,
+#fn-root,
+#fn-peek,
+#fn-orders,
+#fn-confirm{
   --surface-card:#fffdf4;
   --surface-paper:#f4eed8;
   --surface-sheet:#efe6cc;
@@ -50,6 +53,8 @@ body.ac-term .pd-q{
   --terminal-green-dim:#1e7a42;
   --pager-dark:#11150d;
   --pager-lime:#8fae5a;
+  --pager-edge:#3a4630;
+  --pager-text:#d8f0c0;
   --postit-yellow:#f6e27a;
   --postit-pink:#f4bcc4;
   --postit-blue:#bcdcf0;
@@ -59,9 +64,6 @@ body.ac-term .pd-q{
   --polaroid:#fbf8ef;
   --cork:#b4864f;
   --thread-red:#b3241c;
-  --paper:#f4eed8;
-  --red:#8b1a1a;
-  --green:#1a4a1a;
 }
 body.ac-term{
   --surface-card:#24190f;
@@ -90,7 +92,4 @@ body.ac-term{
   --tint-red:#3a1e16;
   --tint-blue:#1c2830;
   --tint-green:#222c18;
-  --paper:#24190f;
-  --red:#f08a7c;
-  --green:#a8d08a;
 }

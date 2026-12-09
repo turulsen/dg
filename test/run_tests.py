@@ -5171,6 +5171,8 @@ def test_acell_colour_tokens(p):
 PLAYER_LITERAL_COLOUR_CEILING = {   # 2026-12-08, v3.37.1: palette part 2 -- what's left are props and local looks (post-its, the Clearance terminal's greens, tab tints, photo frames)
     'agent-hub.html': 44, 'index.html': 14, 'hub.html': 15, 'friendly.html': 25,
     'assets/agent-file.css': 56, 'assets/agent-paper.css': 25, 'assets/agent-sheet.css': 10, 'assets/theme-folder.css': 6,
+    # v3.37.2, palette part 3: the notebook, the Notes page and the New Recruit wizard
+    'assets/field-notes.css': 137, 'notes/notes.css': 152, 'notes/index.html': 19, 'assets/recruit-wizard.css': 30,
 }
 
 def test_player_colour_tokens(p):
@@ -5181,7 +5183,7 @@ def test_player_colour_tokens(p):
     hard-coded colour, and the pages really get the guide's values."""
     import re
     root = os.path.join(HERE, '..')
-    retired = re.compile(r'var\(--(?:paper|red|green|term-green(?:-dim)?)\)')
+    retired = re.compile(r'var\(--(?:paper|red|green|ink2|ink3|term-green(?:-dim)?|fn-(?:leather-[abc]|paper(?:-2)?|ink(?:-[23])?|rule|red|green|dark(?:-edge)?|lime(?:-2)?))\)')
     back = {f: len(retired.findall(open(os.path.join(root, f), encoding='utf-8').read())) for f in PLAYER_LITERAL_COLOUR_CEILING}
     back = {f: n for f, n in back.items() if n}
     record("player-tokens", "no player page reads a retired colour name", not back, str(back))
@@ -5209,6 +5211,15 @@ def test_player_colour_tokens(p):
         page.wait_for_timeout(300)
         v = page.evaluate("() => { const b = getComputedStyle(document.body); return [b.getPropertyValue('--ink-3').trim(), b.getPropertyValue('--surface-paper').trim(), !!document.querySelector('link[href*=\"dg-tokens.css\"]')]; }")
         record("player-tokens", f"{path} gets the guide's values (readable ink-3, paper)", v == ["#6d5f44", "#f4eed8", True], str(v))
+    # v3.37.2: the notebook is a Classic island -- the guide's values inside
+    # it even on a page that sets its own older ink (Requisition).
+    page.goto(BASE + "/requisition.html")
+    page.wait_for_function("() => !!document.querySelector('#fn-root') && !!document.querySelector('link[href*=\"dg-tokens.css\"]')", timeout=10000)
+    page.wait_for_timeout(500)
+    v = page.evaluate("() => [getComputedStyle(document.documentElement).getPropertyValue('--ink-3').trim(), getComputedStyle(document.getElementById('fn-root')).getPropertyValue('--ink-3').trim()]")
+    record("player-tokens", "the notebook on Requisition: the guide's ink-3 inside it, the page keeps its own", v[1] == "#6d5f44", str(v))
+    aliases = json.load(open(os.path.join(root, 'design', 'tokens.json'))).get('aliases')
+    record("player-tokens", "no old-name aliases left in the guide (--paper, --red, --green retired)", not aliases, str(aliases))
     record("player-tokens", "no JS errors (player tokens)", not errs, str(errs))
     page.close()
 
