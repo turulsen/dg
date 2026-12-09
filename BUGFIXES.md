@@ -8196,3 +8196,28 @@ after a fresh sign-in if refused; the notebook also signs in just before
 opening the board. `test_murder_board_saves_as_this_agent` switches the
 page's sign-in to a teammate, moves a card under rules-like refusals, and
 fails on the old code. `sw.js` `CACHE_NAME` v369.
+
+## The Effect pads couldn't go up under Play's notebook on an iPad (v3.37.3)
+
+Reported 2026-12-09 with an iPad screenshot of Arrange: the Effect pads
+stopped well below the notebook, and moved higher they traded places with
+it. This was caused by, and finishes, v3.37.1's fix ("A long note in Play
+couldn't be scrolled to its end on an iPad"). That fix capped only the
+notebook block's drawn height to the window (CSS). On the desk's grid the
+block still took all its rows (15 by default, about 1040px), so the rows
+below its frame were an invisible band: the pads couldn't sit there, and
+dropped onto it they counted as landing on the notebook and swapped.
+
+Now the notebook's rows are capped instead (`maxRows()` in
+`assets/acell-play.js`, the computer desk only): a layout, a preset or a
+resize never gives it more rows than the window fits, and what was under
+it moves up (when gaps close by themselves). The CSS cap is gone, so the
+block and the room it takes are always the same. Presets on a shorter
+window get a slightly shorter notebook (Investigation's 14 rows are 13 in
+a 950px window). Reported the same day for the **combat mat**: its block
+(Combat's 12 rows, 828px) ran below an iPad's 820px window, with its
+drawing tools and corner at its foot off screen; it gets the same cap.
+`test_acell_play_notebook_rows_fit_window` loads the reported layout at
+1180x820 (and Combat for the mat) and fails on the old code;
+`test_acell_play_layouts` expects the capped rows. `sw.js` `CACHE_NAME`
+v372.
