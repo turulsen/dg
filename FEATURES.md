@@ -101,6 +101,22 @@ with no 3D die (a d3, d100, more than 10 dice); the flat faces get the
 numbers every time, hidden behind the tray (`#dr-face-area.dr-3d`).
 `dgDice._last3d()` is a test hook. A-Cell's own panel only shows Live
 Rolls, so it has no tray.
+v3.41.0: **the result in the tray.** When a 3D throw lands, the roller's
+`showReadout()` calls the tray's `highlight(true)` (the value's numeral on
+each die gets a lit material -- painted amber on ivory, additive green on
+glass -- and, up to four dice, a small point light over it) and
+`clearMiddle(.45)` (the settled dice slide apart, half to each side,
+kept inside the tray), then puts `.dr-readout` in the middle: the big
+number, a line (the skill or die, then `23 ≤ 55` / `> 55` on a d%
+against a target, or the dice added up with the modifier), and the
+tier in its colour. `clearReadout()` takes it away at the next roll, a
+die pick or a flat roll; a look change keeps it. **The look toggle**
+(`.dr-look`, a metal switch on the tray's rim, bottom right) flips
+`dg_dice_style` between `ivory` and `glass` and fires `dg-dice-style`;
+the physics floor's front edge is inset (`floorBounds` z1) so dice don't
+settle under it. A throw now waits for the tray to load (up to 4 s) --
+see `BUGFIXES.md`, "The first roll was always flat". `dgDice._tray3d()`
+is a test hook.
 
 ---
 

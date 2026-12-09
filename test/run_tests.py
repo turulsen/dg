@@ -15108,6 +15108,15 @@ def test_dice_3d(p):
     r = page.evaluate("() => [document.getElementById('dr-result-label').textContent, window.dgDice._last3d()]")
     record("dice-3d", "a d% roll (23 against 55) throws a tens and a units d10 showing 20 and 3; SUCCESS once they land",
            r[0] == "SUCCESS" and r[1] == [{"die": "d10t", "value": "20"}, {"die": "d10", "value": "3"}], str(r))
+    # 2026-12-09: the result in the middle of the tray, and the rim toggle.
+    wait_for_condition(lambda: page.evaluate("() => !!document.querySelector('#dr-tray .dr-readout.dr-ro-in')"), timeout_ms=5000)
+    ro = page.evaluate("() => [...document.querySelectorAll('#dr-tray .dr-readout > div')].map(e => e.textContent)")
+    record("dice-3d", "the result shows in the middle of the tray: 23, SEARCH · 23 ≤ 55, SUCCESS", ro == ["23", "SEARCH · 23 ≤ 55", "SUCCESS"], str(ro))
+    page.click("#dr-tray .dr-look")
+    r = page.evaluate("() => [document.getElementById('dr-tray').getAttribute('data-style'), localStorage.getItem('dg_dice_style'), !!document.querySelector('#dr-tray .dr-readout')]")
+    record("dice-3d", "the toggle on the tray's rim turns the dice to Ivory (kept on this device), the result staying", r == ["ivory", "ivory", True], str(r))
+    page.click("#dr-tray .dr-look")
+    record("dice-3d", "…and back to Black", page.evaluate("() => [document.getElementById('dr-tray').getAttribute('data-style'), localStorage.getItem('dg_dice_style')]") == ["glass", "glass"], "")
     page.evaluate("() => window.dgFieldNotes.open('settings')")
     page.wait_for_selector('[data-s="dice-style"]', timeout=5000)
     page.select_option('[data-s="dice-style"]', "ivory")
@@ -15120,10 +15129,14 @@ def test_dice_3d(p):
     record("dice-3d", "2d6+3 throws two d6s showing the two rolls; the total and breakdown as before",
            bool(re.match(r"^\[(\d), (\d)\] \+ 3$", r[1])) and r[2] == [{"die": "d6", "value": v} for v in re.findall(r"\d", r[1].split("]")[0])]
            and int(r[0]) == sum(int(x["value"]) for x in r[2]) + 3, str(r))
+    wait_for_condition(lambda: page.evaluate("() => !!document.querySelector('#dr-tray .dr-readout.dr-ro-in')"), timeout_ms=5000)
+    ro = page.evaluate("() => [...document.querySelectorAll('#dr-tray .dr-readout > div')].map(e => e.textContent)")
+    record("dice-3d", "2d6+3's result in the tray: the total, then the dice added up", len(ro) == 2 and ro[0] == r[0] and ro[1] == "UNARMED · " + " + ".join(x["value"] for x in r[2]) + " + 3", str(ro))
     page.evaluate("() => window.dgDice.rollExpr('1d3', 'Odd')")
     wait_for_condition(lambda: page.evaluate("() => !window.dgDice._rolling && /^[123]$/.test(document.getElementById('dr-result-label').textContent)"), timeout_ms=15000)
     r = page.evaluate("() => [document.getElementById('dr-tray').hidden, getComputedStyle(document.getElementById('dr-face-single')).display]")
     record("dice-3d", "a d3 (no such die) shows on the flat face, the tray put away", r[0] is True and r[1] != "none", str(r))
+    record("dice-3d", "…and the last result is cleared from the tray", page.evaluate("() => !document.querySelector('#dr-tray .dr-readout')"), "")
     page.evaluate("() => window.dgDice.roll(40, 'Alertness')")
     wait_for_condition(lambda: page.evaluate("() => /SUCCESS|FAILURE|CRITICAL|FUMBLE/.test(document.getElementById('dr-result-label').textContent)"), timeout_ms=15000)
     record("dice-3d", "…and the next d% roll brings the tray back", page.evaluate("() => !document.getElementById('dr-tray').hidden"), "")
@@ -15133,6 +15146,16 @@ def test_dice_3d(p):
     r = page.evaluate("() => [document.getElementById('dr-tray').hidden, getComputedStyle(document.getElementById('dr-face-percent')).display]")
     record("dice-3d", "Settings → Dice: Flat puts the old flat dice back", r[0] is True and r[1] != "none", str(r))
     record("dice-3d", "no JS errors (3D dice)", not errs, str(errs[:3]))
+    ctx.close()
+    # Reported 2026-12-09: the first roll was always flat, then 3D -- the
+    # tray hadn't loaded when a roll came before it was ever on screen.
+    ctx, page, errs = open_page()
+    page.evaluate("() => { const o = Math.random; Math.random = () => 0.225; window.dgDice.roll(55, 'Search'); setTimeout(() => { Math.random = o; }, 30); }")
+    wait_for_condition(lambda: "SUCCESS" in page.inner_text("#dr-result-label"), timeout_ms=20000)
+    r = page.evaluate("() => [window.dgDice._last3d(), !document.getElementById('dr-tray').hidden]")
+    record("dice-3d", "the very first roll of a page (before the tray was ever shown) is thrown in 3D, not flat",
+           r[0] == [{"die": "d10t", "value": "20"}, {"die": "d10", "value": "3"}] and r[1], str(r))
+    record("dice-3d", "no JS errors (first roll)", not errs, str(errs[:3]))
     ctx.close()
     ctx, page, errs = open_page(reduced=True)
     page.evaluate("() => window.dgFieldNotes.open('dice')")
