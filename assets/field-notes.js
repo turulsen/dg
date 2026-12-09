@@ -156,6 +156,13 @@
 
   // Stylesheet + fonts (both no-ops if the page already has them).
   (function injectCss() {
+    // The colour guide's names (v3.37.2): the notebook reads them, and some
+    // pages it opens on (Requisition, Rules Reference) don't load them.
+    if (!document.querySelector('link[href*="dg-tokens.css"]')) {
+      var t = document.createElement('link');
+      t.rel = 'stylesheet'; t.href = url('assets/dg-tokens.css'); t.setAttribute('data-fn-tokens', '1');
+      document.head.appendChild(t);
+    }
     if (!document.querySelector('link[data-fn-css]')) {
       var l = document.createElement('link');
       l.rel = 'stylesheet'; l.href = url('assets/field-notes.css'); l.setAttribute('data-fn-css', '1');

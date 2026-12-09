@@ -8130,7 +8130,9 @@ name sets became the guide's one). `test_acell_colour_tokens` checks the
 value. The notebook's own copy (`--fn-ink-3`) and Agent Hub's Agent File
 (`agent-file.css`) still hold the old value until parts 2 and 3.
 v3.37.1 (part 2) finishes it for the Agent File: `agent-file.css` no
-longer keeps its own palette, so it reads the guide's value. `sw.js`
+longer keeps its own palette, so it reads the guide's value. v3.37.2
+(part 3) finishes it for the notebook (`--fn-ink-3`) and the New Recruit
+wizard (its own `--ink3`), which also held the old value. `sw.js`
 `CACHE_NAME` v365.
 
 ## A long note in Play couldn't be scrolled to its end on an iPad (v3.37.1)

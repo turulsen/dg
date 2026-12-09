@@ -405,7 +405,7 @@
       var when = new Date(dr.savedAt || dr.started || Date.now());
       resume = '<div class="nr-resume"><b style="color:var(--ink)">Draft found:</b> ' + (dr.bio && dr.bio.name ? '“' + esc(dr.bio.name) + '”, ' : '') +
         'stopped at step ' + dr.step + ' (' + esc(STEPS[dr.step] || '') + '), ' + esc(when.toLocaleDateString()) + '. ' +
-        '<button type="button" class="nr-btn mini" data-a="resume">Resume</button> <button type="button" class="nr-btn mini" style="border-color:var(--rule);color:var(--ink3)" data-a="discard">Discard</button></div>';
+        '<button type="button" class="nr-btn mini" data-a="resume">Resume</button> <button type="button" class="nr-btn mini" style="border-color:var(--rule-strong);color:var(--ink-3)" data-a="discard">Discard</button></div>';
     }
     return rail(0) +
       '<div class="nr-start"><div class="nr-big"><h3>Build a new Agent</h3><p class="nr-k">Eleven short steps, from the dice to the Contract. About 15 minutes.</p>' +
@@ -542,7 +542,7 @@
       var v = baseOf(s.id) + num(s.points);
       return '<div class="nr-line"><span style="flex:1">' + esc(labelOf(s.id)) + ' <span class="nr-k">base ' + baseOf(s.id) + '%</span></span>' +
         '<span class="nr-k">+</span><input class="in" style="max-width:64px" inputmode="numeric" data-f="prof.own.skills.' + i + '.points" data-num="1" value="' + esc(s.points || '') + '" aria-label="Points on ' + esc(labelOf(s.id)) + '">' +
-        '<span style="min-width:44px;text-align:right;font-family:\'Special Elite\',monospace;color:' + (v > 60 ? 'var(--red)' : 'var(--ink)') + '">= ' + v + '%</span>' +
+        '<span style="min-width:44px;text-align:right;font-family:\'Special Elite\',monospace;color:' + (v > 60 ? 'var(--red-ink)' : 'var(--ink)') + '">= ' + v + '%</span>' +
         '<button type="button" class="x" data-a="own-rm" data-i="' + i + '" aria-label="Remove">×</button></div>';
     }).join('');
     var specs = Object.keys(R().SPEC_LABEL).map(function (k) { return '<option value="spec:' + k + ':">' + esc(R().SPEC_LABEL[k]) + ' (…)</option>'; }).join('');

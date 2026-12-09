@@ -1347,9 +1347,10 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   `--tint-*`, `--highlight`, `--gold`, and fixed prop colours (walnut,
   leather, manila, terminal green, post-its, cork, thread). Classic is on
   `:root`, Walnut Terminal on `body.ac-term`; Classic islands keep paper
-  values in either look (the Agent File window, post-its). Older names
-  still read by unconverted pages (`--paper`, `--red`, `--green`) are
-  generated as aliases. To change a colour: change it in the guide,
+  values in either look or host page (the Agent File window, post-its,
+  and since v3.37.2 the players' notebook, which also loads
+  `dg-tokens.css` itself on pages that don't). The old-name aliases
+  (`--paper`, `--red`, `--green`) were retired in v3.37.2. To change a colour: change it in the guide,
   export `tokens.json` to `design/`, run the script, commit both. Every
   A-Cell style uses these names (A-Cell's v3.35.0 `--c-*` set and the
   older `--ac-*`, `--acm-*`, `--t-*` sets are gone; the test fails if one
@@ -1367,7 +1368,7 @@ Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
   Initiative's post-its, the mat's map, marks, uploaded pages, the ID
   Creator's card, the evidence viewer, the Dice Roller's and radio's own
   looks. Agent
-  Hub, Field Notes and Friendly keep their own looks (since v3.37.0 they read the guide's `--ink-3` and `--ink-placeholder`; since v3.37.1 Agent Hub, Clearance, the Hub shell and Friendly use only the guide's names, guarded by `test_player_colour_tokens`; the notebook follows in part 3). Tests
+  Hub, Field Notes and Friendly keep their own looks (since v3.37.0 they read the guide's `--ink-3` and `--ink-placeholder`; since v3.37.1 Agent Hub, Clearance, the Hub shell and Friendly use only the guide's names, and since v3.37.2 the notebook, the Notes page and the New Recruit wizard; guarded by `test_player_colour_tokens`). Tests
   `test_acell_look_terminal` and `test_acell_dark_audit` (every audited
   screen on the computer and a phone measured: WCAG AA contrast against
   what's really behind the text, no leftover paper, no folder ears, no
