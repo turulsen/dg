@@ -67,6 +67,33 @@ Pages are HTML files with inline CSS/JS plus the shared scripts in
 readers in `assets/sheet-io/`); `notes/` has its own small file set. No
 build step, anywhere.
 
+**3D dice (v3.40.0).** The Dice Roller (`assets/dice-roller.js`) decides
+every result as before; `assets/dice3d.js` (an ES module on the vendored
+three.js r160, `assets/vendor/three/`, MIT) only shows it. The roller puts
+a `#dr-tray` in its face area and `import()`s the module the first time
+an `IntersectionObserver` sees that area on screen (the notebook's Dice
+page, or the floating panel opened). `createTray(host, { style })` returns
+`roll([{ die, value }], style)` (a scripted tumble, about a second: thrown
+in from one side, three falling hops, a spin that unwinds into the final
+orientation, so it always lands exactly on `value`), `show()` (at rest),
+`setStyle()`, `resize()`, `destroy()`; it draws only while dice move. The
+dice are data, `DICE[id] = { shape, labels, read, size }` (`d4` read at
+the top corner; `d10t` is the tens die, 00-90; opposite faces add up as on
+real dice), and the looks too, `STYLES[id]` (Glass: transmission glass,
+additive glowing numerals, a rubber mat with a printed grid, a cool lamp
+and a green back light; Ivory: procedural bone texture, engraved inked
+numerals, pebbled leather with a stitched rim, a warm lamp); every
+corner is softened (the hull of small spheres at the corners), shadows
+are soft (VSM) with a contact shadow under each die. `registerDie()` /
+`registerStyle()` add custom ones. Choice: `localStorage.dg_dice_style`
+(`glass`, the default, `ivory` or `flat`), set in the notebook's Settings
+→ Dice, which fires `dg-dice-style`. Flat dice whenever 3D can't run (no
+WebGL, `prefers-reduced-motion`, Flat, the import failing) and for a roll
+with no 3D die (a d3, d100, more than 10 dice); the flat faces get the
+numbers every time, hidden behind the tray (`#dr-face-area.dr-3d`).
+`dgDice._last3d()` is a test hook. A-Cell's own panel only shows Live
+Rolls, so it has no tray.
+
 ---
 
 ## 2. The original character sheet (`stats/`, removed in v3.3.0)
@@ -1674,6 +1701,13 @@ stale campaign data offline and call it a feature. `CACHE_NAME` gets
 bumped on every shell-file change; a dismissible "update available"
 banner (`assets/sw-update.js`) tells an already-open tab when a new
 deploy has taken over.
+
+**`LAZY_FILES`** (v3.40.0): files cached the first time they're fetched
+rather than on install -- the 3D dice (`assets/dice3d.js` and the vendored
+three.js in `assets/vendor/three/`, about 0.7 MB most visits never load).
+Same stale-while-revalidate after that, and the same `CACHE_NAME` rule:
+`scripts/check-shell-cache-bump.js` reads `LAZY_FILES` along with
+`SHELL_FILES`.
 
 **iOS standalone-PWA constraint worth knowing:** `window.alert()`/
 `confirm()`/`prompt()` are silently disabled entirely inside a home-

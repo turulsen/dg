@@ -32,7 +32,7 @@
    through this whole migration -- not random flakiness, one bad path
    silently breaking the update mechanism itself.
    ══════════════════════════════════════════════ */
-const CACHE_NAME = 'dg-hub-shell-v377';
+const CACHE_NAME = 'dg-hub-shell-v378';
 
 const SHELL_FILES = [
   './',
@@ -149,6 +149,21 @@ const SHELL_FILES = [
   'notes/vendor/editorjs-marker.umd.js',
 ];
 
+// Cached the first time they're fetched, not on install: the 3D dice
+// (2026-12-09) -- about 0.7 MB of three.js most visits never load, and
+// only once a Dice Roller tray shows. Same stale-while-revalidate as the
+// shell after that, and the same CACHE_NAME bump rule
+// (scripts/check-shell-cache-bump.js checks this list too).
+const LAZY_FILES = [
+  'assets/dice3d.js',
+  'assets/vendor/three/three.module.min.js',
+  'assets/vendor/three/RoomEnvironment.js',
+  'assets/vendor/three/RoundedBoxGeometry.js',
+  'assets/vendor/three/ConvexGeometry.js',
+  'assets/vendor/three/ConvexHull.js',
+  'assets/vendor/three/BufferGeometryUtils.js',
+];
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -190,7 +205,7 @@ function isShellRequest(url) {
   let path = url.pathname;
   if (path.startsWith(scopePath)) path = path.slice(scopePath.length);
   path = path.replace(/^\//, '');
-  return SHELL_FILES.includes(path) || SHELL_FILES.includes(path.split('/').pop());
+  return SHELL_FILES.includes(path) || SHELL_FILES.includes(path.split('/').pop()) || LAZY_FILES.includes(path);
 }
 
 self.addEventListener('fetch', (event) => {
