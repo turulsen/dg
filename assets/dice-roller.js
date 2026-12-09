@@ -1612,6 +1612,7 @@
         firebase: ensureFirebaseApi, _toggle: togglePanel, _select: selectDie,
         // for tests: the dice the 3D tray last threw ([{ die, value }]), or null
         _last3d: () => _last3d,
+        _tray3d: () => _tray,
     };
 
     /* ── Relay listener: only an instance with a real panel of its own
