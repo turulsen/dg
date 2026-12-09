@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="../../../">
+<meta charset="UTF-8">
+<script>
+  // Never inside another page: a Clearance/back link followed from a page
+  // already inside the Hub shell used to load this page INTO the shell's
+  // frame -- and choosing Agent from there nested a second Hub (a doubled
+  // nav bar). Always take over the whole tab instead.
+  (function () { try { if (window.top !== window.self) window.top.location.replace(location.href); } catch (e) { /* cross-origin: leave it */ } })();
+</script>
+<script src="assets/storage-guard.js"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delta Green — Clearance</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="assets/mars-tech-seal.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0d08">
+<meta property="og:title" content="Delta Green Agent Hub">
+<meta property="og:description" content="Character creation, Agent files, and Handler tools for your Delta Green campaign.">
+<meta property="og:image" content="https://turulsen.github.io/dg/assets/mars-tech-seal.png">
+<meta property="og:url" content="https://turulsen.github.io/dg/index.html">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://turulsen.github.io/dg/assets/mars-tech-seal.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Render-blocking cross-origin stylesheet -- a real live report,
+     2026-09-14: on a weak connection, a plain <link rel="stylesheet">
+     here forces the browser to fully resolve/handshake/fetch a NEW
+     origin (fonts.googleapis.com) before it renders anything on the
+     page at all, same class of problem as js-error-banner.js's own
+     fix above but worse (cross-origin, not same-origin). The
+     media="print" trick loads it without blocking, then the onload
+     swap applies it for real once it's ready; <noscript> covers the
+     no-JS case. display=swap in the URL only controls how TEXT
+     renders once this CSS has already loaded -- it does nothing for
+     whether the <link> itself blocks the page. -->
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Reenie+Beanie&family=Courier+Prime:wght@400;700&family=Source+Sans+3:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Reenie+Beanie&family=Courier+Prime:wght@400;700&family=Source+Sans+3:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="assets/dg-tokens.css">
+<link rel="stylesheet" href="assets/theme-folder.css">
+<style>
+  *{box-sizing:border-box;}
+
+  /* ══════════════════════════════════════════════
+     BOOT SPLASH -- black screen, green CRT-terminal text, then a fading
+     Mars Technologies seal. Session-gated (not localStorage):
+     sessionStorage persists for this tab's lifetime, so it plays once
+     per new tab/session (matching "load in every new session") but not
+     on every internal hub navigation within the same tab -- after this,
+     loading is instant, matching "every loading after this is fast and
+     snappy". Runs ~8s total, capped at ~8.6s so it can never
+     meaningfully overrun that even on a slow device. Deliberately kept
+     as its own distinct black-terminal moment even though the rest of
+     the page now uses the folder/paper look -- this is the "before
+     you're let in" beat, not the working UI.
+     ══════════════════════════════════════════════ */
+  #boot-splash{
+    position:fixed; inset:0; z-index:9999; background:#000;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono',monospace;
+    transition:opacity .5s ease;
+  }
+  #boot-splash.boot-hidden{ opacity:0; pointer-events:none; }
+  #boot-term{
+    color:var(--terminal-green); font-size:clamp(14px,3.2vw,22px);
+    line-height:1.9; text-shadow:0 0 8px rgba(62,240,122,.55);
+    white-space:pre; min-height:1.9em;
+  }
+  #boot-term .boot-cursor{
+    display:inline-block; width:.55em; height:1em; background:var(--terminal-green);
+    vertical-align:text-bottom; margin-left:2px; animation:boot-blink 1s step-end infinite;
+  }
+  @keyframes boot-blink{ 50%{ opacity:0; } }
+  #boot-logo{
+    position:absolute; display:flex; flex-direction:column; align-items:center; gap:10px;
+    opacity:0; transition:opacity 1.1s ease;
+  }
+  #boot-logo.boot-logo-in{ opacity:1; }
+  #boot-logo img{ width:140px; height:140px; filter:drop-shadow(0 0 10px rgba(62,240,122,.5)); }
+  body.boot-lock{ overflow:hidden; height:100vh; }
+
+  /* ── Post-splash: folder/paper look, shared with Agent Hub + Agent File ── */
+  .hub-header{ max-width:900px; margin:0 auto; padding:40px 6px 22px; text-align:center; }
+  .hub-header .stamp{
+    font-family:'Special Elite',monospace; font-size:10px; letter-spacing:.3em;
+    text-transform:uppercase; color:#c96a6a; border:1.5px solid #c96a6a;
+    display:inline-block; padding:4px 12px; margin-bottom:18px; opacity:.85;
+  }
+  .hub-wordmark{
+    display:block; width:min(420px,80vw); height:auto; margin:0 auto 12px;
+  }
+  .hub-header .subtitle{
+    font-family:'Special Elite',monospace; font-weight:400; font-size:clamp(16px,3vw,22px);
+    color:#b7b09a; margin:0; letter-spacing:.12em; text-transform:uppercase;
+  }
+  .folder-wrap{ max-width:980px; margin:8px auto 0; padding:0 6px; }
+  .clearance-head{ text-align:center; margin:6px 0 44px; }
+  .clearance-head .paper-title-sub{ color:#c96a6a; }
+  .clearance-head .paper-title{ color:#d8d0b6; }
+
+  /* ── Clearance (v3.4.0): three manila folders lying fanned on the
+     black page, each at its own slight angle with a sheet sticking out
+     of the top, an ear-tab with a taped-on handwritten label, and one
+     mark each -- a paper clip and the green triangle on Agent, a coffee
+     ring on Friendly, an EYES ONLY stamp on A-Cell. Hover straightens
+     a folder and lifts it. On a phone they stack one under another. ── */
+  .clearance-choices{ display:flex; justify-content:center; padding:10px 0 20px; margin-bottom:var(--s6); }
+  .clearance-choice{
+    --m1:#e0cb9d; --m2:#c9ae7c; --tilt:0deg; --lift:0px;
+    width:310px; flex:none; position:relative; display:flex; flex-direction:column;
+    text-decoration:none; color:var(--ink);
+    transform:rotate(var(--tilt)) translateY(var(--lift)); transition:transform .15s;
+  }
+  .clearance-choice.cc-agent{ --tilt:-5deg; --lift:12px; margin-right:-6px; }
+  .clearance-choice.cc-friendly{ --tilt:1.5deg; --m1:#d9c294; --m2:#c2a674; z-index:2; }
+  .clearance-choice.cc-acell{ --tilt:-1.5deg; --lift:18px; --m1:#e3d1a9; margin-left:-6px; }
+  .clearance-choice:hover{ transform:rotate(0) translateY(-6px); z-index:3; }
+  .clearance-choice:focus-visible{ outline:none; }
+  .clearance-choice:focus-visible .cc-body{ outline:2px solid #8fae5a; outline-offset:4px; }
+  /* Tap/press feedback -- :active alone doesn't fire reliably on iOS
+     Safari for a plain <a> with no touch listener anywhere on the page
+     (a well-known iOS quirk), which is why a tap here used to show
+     nothing at all until the real navigation eventually landed. The
+     inline touchstart handler on .clearance-choices below is what
+     actually unlocks :active on iOS; this rule is what it then shows. */
+  .clearance-choice:active{ transform:rotate(var(--tilt)) scale(.97); }
+  .clearance-choice:active .cc-body{ filter:brightness(.92); }
+  /* .cc-tapped: JS-applied client-side (see the script at the bottom of
+     this file) the instant a card is tapped, since :active alone clears
+     the moment the finger lifts -- well before the real page navigation
+     actually starts -- leaving the same "did that even register?" gap
+     for a quick tap-and-release. Keeps the pressed look and swaps the
+     go-link text to an explicit "Opening..." for the whole navigation,
+     however long it ends up taking; the other card dims and stops
+     accepting taps so a second, confused tap can't fire a second nav. */
+  .clearance-choice.cc-tapped{ transform:rotate(var(--tilt)) scale(.97); }
+  .clearance-choice.cc-tapped .cc-body{ filter:brightness(.92); }
+  .clearance-choices.cc-nav-pending .clearance-choice:not(.cc-tapped){
+    opacity:.4; pointer-events:none; transition:opacity .15s;
+  }
+  /* the sheet sticking out of the folder */
+  .clearance-choice::before{
+    content:''; position:absolute; z-index:0; left:12px; right:28px; top:14px; height:90px; background:#f3eedf;
+    background-image:var(--grain),repeating-linear-gradient(transparent 0 11px,rgba(60,60,80,.18) 11px 12px);
+    transform:rotate(1.8deg); box-shadow:0 2px 6px rgba(0,0,0,.45);
+  }
+  .clearance-choice.cc-friendly::before{ left:46px; right:8px; top:18px; transform:rotate(-2.4deg); background-color:#e9e4d2; }
+  /* the ear-tab: its taped-on label is the handwritten word in data-hand
+     (the tab's own text stays for screen readers) */
+  .cc-tab{
+    position:relative; z-index:2; align-self:flex-start; margin:0 0 -1px var(--ear,18px);
+    background:var(--manila); background-size:var(--manila-size); border-radius:9px 9px 0 0;
+    padding:6px 16px 4px; font-size:0; line-height:0;
+  }
+  .cc-friendly .cc-tab{ --ear:140px; }
+  .cc-acell .cc-tab{ --ear:110px; }
+  .cc-tab::after{
+    content:attr(data-hand); display:inline-block; font:26px/1 var(--hand); color:var(--hand-ink,var(--ink-blue));
+    background:#f2ecdc; background-image:var(--grain); padding:2px 10px 0; transform:rotate(-1.5deg);
+    box-shadow:0 1px 1px rgba(0,0,0,.25);
+  }
+  .cc-friendly .cc-tab{ --hand-ink:var(--ink-black); }
+  .cc-acell .cc-tab{ --hand-ink:var(--ink-red); }
+  .cc-body{
+    position:relative; z-index:1; flex:1; display:flex; flex-direction:column; gap:8px; min-height:180px; padding:20px 22px 18px;
+    background:var(--manila); background-size:var(--manila-size); border-radius:2px 3px 3px 3px;
+    box-shadow:inset 0 0 38px rgba(105,70,22,.4), 0 16px 26px rgba(0,0,0,.6), 0 2px 4px rgba(0,0,0,.45);
+    overflow:hidden; /* the coffee ring stays on the folder */
+  }
+  .cc-title{ font-family:'Special Elite',monospace; font-size:21px; letter-spacing:.02em; }
+  .clearance-choice p{ font-family:'Courier Prime',monospace; font-size:12.5px; color:var(--ink-2); line-height:1.6; margin:0; }
+  .cc-go{
+    font-family:'Special Elite',monospace; font-size:10px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--ink); margin-top:auto; padding-top:6px;
+  }
+  .cc-friendly .cc-body::after{
+    content:''; position:absolute; right:-34px; top:-38px; width:110px; height:110px; border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle,transparent 0 47px,rgba(95,55,15,.38) 48px 51px,rgba(95,55,15,.14) 53px,transparent 55px);
+  }
+  .cc-acell .cc-body::after{
+    content:'EYES ONLY'; position:absolute; right:18px; bottom:16px; transform:rotate(-10deg); pointer-events:none;
+    font:13px 'Special Elite',monospace; letter-spacing:.12em; color:var(--ink-red); border:2px solid currentColor; padding:3px 8px; border-radius:3px;
+    -webkit-mask-image:var(--stampmask); mask-image:var(--stampmask); opacity:.85;
+  }
+  /* Agent: the worn green triangle in the bottom-right corner, and a paper clip */
+  .cc-agent .cc-body::after{
+    content:''; position:absolute; right:14px; bottom:12px; width:44px; height:41px; pointer-events:none;
+    background:url(assets/delta-green-triangle.png) center/contain no-repeat; opacity:.85; transform:rotate(-4deg);
+  }
+  .cc-agent::after{ content:''; position:absolute; z-index:4; right:46px; top:22px; width:16px; height:50px; border:2.5px solid #a7adb2; border-radius:9px; }
+  @media (max-width:760px){
+    .clearance-choices{ flex-direction:column; align-items:center; gap:46px; padding-top:14px; }
+    .clearance-choice{ width:min(330px,92%); margin:0 !important; --lift:0px; }
+    .clearance-choice.cc-agent{ --tilt:-2.5deg; }
+    .clearance-choice.cc-acell{ --tilt:1.5deg; }
+    .cc-body{ min-height:150px; }
+  }
+  @media (prefers-reduced-motion:reduce){ .clearance-choice{ transition:none; } }
+
+  .notes-block{ font-family:'Courier Prime',monospace; font-size:12px; color:var(--ink-2); line-height:1.8; }
+  .notes-block h3{
+    font-family:'Special Elite',monospace; font-size:11px; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--red-ink); margin-bottom:10px;
+    border-bottom:1px solid var(--rule); padding-bottom:7px;
+  }
+  .notes-block ul{ padding-left:18px; margin:0; }
+  .notes-block li{ margin-bottom:5px; }
+
+  footer.site-footer{ font-family:'Courier Prime',monospace; text-align:center; color:#6a6250; font-size:11px; margin-top:56px; }
+</style>
+
+<style>
+/* ── Mock 2: A-Cell as a real terminal (DEC VT220 photo, CC0) ── */
+.clearance-choices{ align-items:flex-start; }
+.cc-vt{ position:relative; flex:none; width:460px; margin:-40px 0 0 -10px; z-index:1; display:block; cursor:text; }
+.cc-vt .vt-img{ display:block; width:100%; height:auto; filter:drop-shadow(0 26px 30px rgba(0,0,0,.75)); }
+.vt-tape{ position:absolute; left:33%; top:2.5%; z-index:3; font:24px/1 var(--hand); color:var(--ink-red); background:#f2ecdc; background-image:var(--grain); padding:2px 10px 0; transform:rotate(-3deg); box-shadow:0 1px 2px rgba(0,0,0,.35); }
+.vt-glass{ position:absolute; left:0; top:0; width:400px; height:300px; transform-origin:0 0; z-index:2; overflow:hidden; border-radius:26px / 30px;
+  background:radial-gradient(ellipse at 50% 50%, #08160b 0%, #040a05 70%, #020402 100%);
+  box-shadow:inset 0 0 30px rgba(0,0,0,.9); font-family:'JetBrains Mono',monospace; color:#7dff9e; }
+.vt-scan{ position:absolute; inset:0; z-index:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+.vt-body{ position:absolute; left:26px; right:26px; top:22px; z-index:2; }
+.vt-term{ display:block; position:relative; z-index:2; font-size:13px; line-height:1.5; letter-spacing:.04em; text-shadow:0 0 3px rgba(125,255,158,.55); white-space:pre; }
+.vt-term .dim{ opacity:.6; }
+.vt-term .bad{ color:#7dff9e; }
+.vt-cur{ display:inline-block; width:.6em; height:1.05em; vertical-align:text-bottom; background:#7dff9e; animation:boot-blink 1.06s step-end infinite; }
+.vt-cur.on{ animation:none; }
+.vt-logo{ display:block; position:relative; z-index:3; width:112px; height:112px; margin:18px auto 0; filter:invert(1) sepia(1) saturate(3) hue-rotate(70deg) brightness(1.1); mix-blend-mode:screen; }
+.vt-glare{ position:absolute; inset:0; z-index:4; pointer-events:none; background:radial-gradient(ellipse 60% 40% at 62% 18%, rgba(255,255,255,.07), transparent 70%); }
+@media (max-width:760px){
+  .cc-vt{ width:min(370px,96%); margin:0 auto !important; }
+  .vt-tape{ font-size:21px; }
+}
+</style>
+</head>
+<body class="folder-theme">
+
+
+<div class="hub-header">
+  <div class="stamp">Classified</div>
+  <img class="hub-wordmark" src="assets/delta-green-wordmark-white.png" alt="Delta Green">
+  <h1 class="subtitle">Agent Hub</h1>
+</div>
+
+<div class="folder-wrap">
+  <div class="clearance-head">
+    <div class="paper-title-sub">Clearance Required</div>
+    <div class="paper-title">Choose Your Access Level</div>
+  </div>
+          <div class="clearance-choices">
+            <!-- Both routed through the app shell (hub.html) now, not a
+                 direct page load -- keeps Table Radio/Dice Roller alive
+                 across whatever page comes next instead of restarting on
+                 every navigation. ?start= picks which page the shell's
+                 content iframe opens to (hub.html validates it against
+                 an allowlist); the shell's own persistent nav lets a
+                 player switch between Agent Hub and A-Cell afterward
+                 without leaving either behind. -->
+            <a class="clearance-choice cc-agent" href="hub.html">
+              <span class="cc-tab" data-hand="Agent">Clearance: Agent</span>
+              <span class="cc-body">
+                <span class="cc-title">AGENT</span>
+                <p>Your Agents, their sheets and Field IDs.</p>
+                <span class="cc-go">-&gt; Enter as Agent</span>
+              </span>
+            </a>
+            <!-- Friendly: a direct page, not through the hub.html shell --
+                 the shell opens with a Cover Identity prompt, and a
+                 one-shot player has none. Two taps from here to rolling:
+                 this card, then an Agent. -->
+            <a class="clearance-choice cc-friendly" href="friendly.html">
+              <span class="cc-tab" data-hand="Friendly">Clearance: Friendly</span>
+              <span class="cc-body">
+                <span class="cc-title">FRIENDLY</span>
+                <p>A ready-made Agent for one night at the opera.</p>
+                <span class="cc-go">-&gt; Play a Friendly</span>
+              </span>
+            </a>
+            <label class="cc-vt" aria-label="A-Cell: Handler log in">
+              <img class="vt-img" src="design-graveyard/clearance-crt-terminal/mockups/vt220-cutout.png" alt="">
+              <span class="vt-tape">A-Cell</span>
+              <span class="vt-glass" id="vt-glass">
+                <span class="vt-scan"></span>
+                <span class="vt-body"><span class="vt-term"><span class="dim">MORS-SCIENTIA (ttyA0)</span>
+
+login: handler
+password: <span class="vt-cur on"></span></span>
+                <img class="vt-logo" src="assets/mors-scientia-seal.png" alt=""></span>
+                <span class="vt-glare"></span>
+              </span>
+            </label>
+<script>
+// Puts the 400 x 300 screen onto the photo's glass (a perspective map of
+// its four corners, measured on the 1000 px wide photo).
+(function () {
+  var Q = [[351,107],[741,175],[721,454],[332,367]], W = 400, H = 300;
+  function solve(a, b) { // 8x8 Gauss
+    var n = 8; for (var i = 0; i < n; i++) { var m = i; for (var r = i + 1; r < n; r++) if (Math.abs(a[r][i]) > Math.abs(a[m][i])) m = r;
+      var t = a[i]; a[i] = a[m]; a[m] = t; t = b[i]; b[i] = b[m]; b[m] = t;
+      for (r = i + 1; r < n; r++) { var f = a[r][i] / a[i][i]; for (var c = i; c < n; c++) a[r][c] -= f * a[i][c]; b[r] -= f * b[i]; } }
+    var x = []; for (i = n - 1; i >= 0; i--) { var s = b[i]; for (c = i + 1; c < n; c++) s -= a[i][c] * x[c]; x[i] = s / a[i][i]; } return x;
+  }
+  function fit() {
+    var img = document.querySelector('.cc-vt .vt-img'), g = document.getElementById('vt-glass');
+    if (!img || !img.clientWidth) return;
+    var k = img.clientWidth / 1000, src = [[0,0],[W,0],[W,H],[0,H]], A = [], B = [];
+    for (var i = 0; i < 4; i++) { var x = src[i][0], y = src[i][1], u = Q[i][0] * k, v = Q[i][1] * k;
+      A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(v); }
+    var h = solve(A, B);
+    g.style.transform = 'matrix3d(' + [h[0], h[3], 0, h[6], h[1], h[4], 0, h[7], 0, 0, 1, 0, h[2], h[5], 0, 1].join(',') + ')';
+  }
+  window.addEventListener('load', fit); window.addEventListener('resize', fit); fit();
+})();
+</script>
+          </div>
+</div>
+
+<footer class="site-footer">Delta Green is a trademark of Arc Dream Publishing. Unofficial fan-made campaign tools.</footer>
+
+<script>
+/* Boot splash -- see the #boot-splash CSS block above for the design
+   rationale (session-gated, capped duration). Skipped entirely (no
+   flash of terminal text) on repeat visits within the same tab. */
+(function () {
+  var splash = document.getElementById('boot-splash');
+  var term = document.getElementById('boot-term');
+  var logo = document.getElementById('boot-logo');
+
+  // Field Notes -> Settings -> Boot splash OFF skips the animation. The
+  // Hub's own terminal loading screen (hub.html #dg-shell-loading) still
+  // shows while a page is actually loading -- that one is a load screen,
+  // not a ceremony.
+  var bootOff = false;
+  try { bootOff = localStorage.getItem('dg_boot_splash_off') === '1'; } catch (e) { /* best effort */ }
+  if (bootOff || sessionStorage.getItem('dg_boot_seen')) {
+    splash.remove();
+    document.body.classList.remove('boot-lock');
+    return;
+  }
+  try { sessionStorage.setItem('dg_boot_seen', '1'); } catch (e) { /* best effort */ }
+
+  var LINES = ['waiting_for_clearance:', 'delta_green', 'acces_granted'];
+
+  function typeLine(line, cb) {
+    var i = 0;
+    term.innerHTML = '&gt;' + '<span class="boot-cursor"></span>';
+    var typed = '';
+    var iv = setInterval(function () {
+      typed += line.charAt(i);
+      term.innerHTML = '&gt;' + typed + '<span class="boot-cursor"></span>';
+      i++;
+      if (i >= line.length) { clearInterval(iv); setTimeout(cb, 450); }
+    }, 50);
+  }
+
+  function typeSequence(lines, done) {
+    if (!lines.length) { done(); return; }
+    typeLine(lines[0], function () { typeSequence(lines.slice(1), done); });
+  }
+
+  typeSequence(LINES, function () {
+    term.style.display = 'none';
+    logo.classList.add('boot-logo-in');
+    setTimeout(function () {
+      splash.classList.add('boot-hidden');
+      document.body.classList.remove('boot-lock');
+      setTimeout(function () { splash.remove(); }, 550);
+    }, 3700);
+  });
+
+  // Hard cap: no matter how the animation above paces out, never hold
+  // the splash past ~8.6s total.
+  setTimeout(function () {
+    if (!splash.classList.contains('boot-hidden')) {
+      splash.classList.add('boot-hidden');
+      document.body.classList.remove('boot-lock');
+      setTimeout(function () { if (splash.parentNode) splash.remove(); }, 550);
+    }
+  }, 8600);
+})();
+</script>
+
+<script>
+/* Tap feedback for the Clearance cards -- see the .cc-tapped CSS
+   comment above for why :active alone wasn't enough. */
+(function () {
+  var choices = document.querySelector('.clearance-choices');
+  if (!choices) return;
+  // Empty touchstart listener: the documented iOS Safari trick to make
+  // :active actually apply to descendant elements on tap, not just
+  // desktop hover-capable browsers.
+  choices.addEventListener('touchstart', function () {}, { passive: true });
+  choices.querySelectorAll('.clearance-choice').forEach(function (card) {
+    card.addEventListener('click', function (e) {
+      // A real report: this "Opening…" feedback never actually became
+      // visible on tap. Root cause: nothing here ever paused the
+      // browser's own navigation, so the class/text changes below and
+      // the actual page unload for href both landed in the same tick --
+      // whether a repaint happened to squeeze in before the document
+      // tore down was pure timing luck, and hub.html loading fast (a
+      // warm service-worker cache, the exact thing this app is built to
+      // do) made that luck worse, not better. preventDefault() + a
+      // double rAF (one frame to apply the class, one more to guarantee
+      // the browser has actually painted it) forces a real paint before
+      // navigating on, same fix shape as this app's own dg-agent-loading
+      // gate elsewhere for "state changed but never got to render before
+      // something else took over."
+      e.preventDefault();
+      var href = card.getAttribute('href');
+      choices.classList.add('cc-nav-pending');
+      card.classList.add('cc-tapped');
+      var go = card.querySelector('.cc-go');
+      if (go) go.textContent = 'Opening…';
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          window.location.href = href;
+        });
+      });
+    });
+  });
+})();
+</script>
+
+
+</body>
+</html>
