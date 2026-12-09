@@ -4509,7 +4509,12 @@ def test_acell_play_desk(p):
 
     hug = page.evaluate("() => { var s = document.querySelector('.pd-o[data-o=dice]'), p = document.querySelector('.pd-dice #dr-panel'); return [Math.round(s.getBoundingClientRect().height), Math.round(p.getBoundingClientRect().height)]; }")
     record("acell-play", "the Dice Roller's block hugs the roller (no rows of empty space under it)", hug[0] >= hug[1] and hug[0] - hug[1] < 58 + 12 + 40, str(hug))
+    fitp = page.evaluate("() => { var o = document.querySelector('.pd-o[data-o=dice]').getBoundingClientRect(), d = document.getElementById('dr-panel').getBoundingClientRect(); return [Math.round(o.bottom - d.bottom), Math.round(d.top - o.top)]; }")
+    record("acell-play", "the Dice Roller's frame fills its block: what you see is the room it takes (2026-12-09)", 0 <= fitp[0] <= 14, str(fitp))
     page.click("#ac-tools [data-tool=arrange]")
+    page.wait_for_timeout(500)
+    fita = page.evaluate("() => { var o = document.querySelector('.pd-o[data-o=dice]').getBoundingClientRect(), d = document.getElementById('dr-panel').getBoundingClientRect(); return [Math.round(o.bottom - d.bottom), Math.round(d.top - o.top)]; }")
+    record("acell-play", "…in Arrange too, its title bar counted (the roller used to hang past its frame)", 0 <= fita[0] <= 14, str(fita))
     record("acell-play", "✥ Arrange shows the drawer and each object's grip", page.is_visible(".pd-drawer") and page.locator(".pd-grip").count() == 7, "")
     # The checks below place things exactly; gaps closing by themselves
     # (on by default since issue #102) is tested in test_acell_play_layouts.
@@ -6375,6 +6380,78 @@ def test_acell_tape_steps_by_clock(p):
     wait_for_condition(lambda: track() == url2, timeout_ms=12000)
     record("acell-tapes", "a track this device watched for its length steps the tape on with no 'ended' (the preview never played)", track() == url2, str(track())[:60])
     record("acell-tapes", "no JS errors (tape by the clock)", not errs, str(errs))
+    page.close()
+
+def test_acell_play_evidence_box(p):
+    """2026-12-09 (the Handler's mock-up): the Play desk's evidence box has two
+    tabs. This session: each item released or taken back at a tap, taken off
+    the session with ✕ (it stays in the locker), + New evidence. All
+    evidence: the Prep tab's locker itself, lent to the box (add, edit,
+    release, share, delete, add to session, filters) and given back in Prep."""
+    page, errs = open_acell_shell(p)
+    page.wait_for_timeout(400)
+    push_collection(page, "evidence")
+    page.evaluate("() => dgSessions.toggleIn('sess_4', 'evidence', 'ev_tide')")
+    page.click("#ac-modes [data-mode=play]")
+    page.wait_for_selector(".pd-o[data-o=evidence] .pd-evtabs", timeout=6000)
+    wait_for_condition(lambda: page.locator(".pd-o[data-o=evidence] .pd-fr").count() >= 2, timeout_ms=5000)
+    tabs = page.inner_text(".pd-o[data-o=evidence] .pd-evtabs")
+    record("acell-evbox", "two tabs: This session (with its count) and All evidence", "THIS SESSION" in tabs.upper() and "ALL EVIDENCE" in tabs.upper(), tabs)
+    page.click(".pd-f[data-ev=ev_tide] [data-pd=unrelease]")
+    wait_for_condition(lambda: (fs_doc(page, "evidence/ev_tide") or {}).get("released") is False, timeout_ms=5000)
+    record("acell-evbox", "Released ✓ takes it back from the players at a tap", (fs_doc(page, "evidence/ev_tide") or {}).get("released") is False, str((fs_doc(page, "evidence/ev_tide") or {}).get("released")))
+    page.click(".pd-f[data-ev=ev_tide] [data-pd=ev-off]")
+    wait_for_condition(lambda: "ev_tide" not in (page.evaluate("() => dgSessions.get('sess_4').evidence") or []), timeout_ms=4000)
+    record("acell-evbox", "✕ takes it off the session; the locker keeps it", "ev_tide" not in page.evaluate("() => dgSessions.get('sess_4').evidence") and bool(fs_doc(page, "evidence/ev_tide")), "")
+    page.click(".pd-o[data-o=evidence] [data-pd=evtab][data-t=all]")
+    wait_for_condition(lambda: page.locator(".pd-o[data-o=evidence] .pd-locker #panel-evidence").count() == 1, timeout_ms=4000)
+    wait_for_condition(lambda: page.locator(".pd-locker .evidence-card").count() >= 3, timeout_ms=5000)
+    record("acell-evbox", "All evidence: the locker itself, lent to the box, every item in it", page.locator(".pd-locker .evidence-card").count() >= 3 and page.is_visible(".pd-locker #evidence-create-btn"), str(page.locator(".pd-locker .evidence-card").count()))
+    page.click(".pd-locker .evidence-card[data-eid=ev_tide] .ac-ev-add")
+    wait_for_condition(lambda: "ev_tide" in (page.evaluate("() => dgSessions.get('sess_4').evidence") or []), timeout_ms=4000)
+    record("acell-evbox", "…+ Add to session works there", "ev_tide" in page.evaluate("() => dgSessions.get('sess_4').evidence"), "")
+    page.click(".pd-o[data-o=evidence] [data-pd=evtab][data-t=session]")
+    page.click(".pd-o[data-o=evidence] [data-pd=ev-new]")
+    page.wait_for_selector(".pd-locker .evidence-create-form", timeout=4000)
+    record("acell-evbox", "+ New evidence: the add form opens in the box, you stay in Play", page.locator(".pd-locker .evidence-create-form").count() == 1 and page.evaluate("() => document.body.getAttribute('data-ac-mode')") == "play", "")
+    page.click("#ac-modes [data-mode=prep]")
+    page.wait_for_timeout(400)
+    back = page.evaluate("() => [document.getElementById('panel-evidence').parentElement.classList.contains('folder-body'), !document.getElementById('panel-evidence').classList.contains('ev-lent')]")
+    record("acell-evbox", "back in Prep, the locker is the Evidence tab's again", back == [True, True], str(back))
+    record("acell-evbox", "no JS errors (evidence box)", not errs, str(errs))
+    page.close()
+
+def test_acell_evidence_label_filter(p):
+    """2026-12-09 (the Handler: "evidence filtering in A-Cell by tags"):
+    Evidence's filters gain a Label picker, from the labels on the
+    evidence (htags), each with its count; it works with the other
+    filters (This session, Not released, ...)."""
+    docs = acell_cell_fixture()
+    docs["evidence/ev_tide"]["htags"] = ["Harbour", "Tides"]
+    docs["evidence/ev_ledger"]["htags"] = ["Harbour"]
+    page, errs = open_acell_shell(p, docs=docs)
+    page.wait_for_timeout(400)
+    push_collection(page, "evidence")
+    acell_open(page, "evidence")
+    page.wait_for_selector("#ac-ev-chips [data-ev-tag]", timeout=6000)
+    opts = page.eval_on_selector_all("#ac-ev-chips [data-ev-tag] option", "els => els.map(e => e.textContent)")
+    record("acell-ev-label", "a Label picker lists the evidence's labels with counts", opts == ["All labels", "Harbour · 2", "Tides · 1"], str(opts))
+    def shown(): return sorted(page.eval_on_selector_all("#panel-evidence .evidence-card", "els => els.map(e => e.getAttribute('data-eid'))"))
+    allc = shown()
+    page.select_option("#ac-ev-chips [data-ev-tag]", "Harbour")
+    wait_for_condition(lambda: shown() == ["ev_ledger", "ev_tide"], timeout_ms=3000)
+    record("acell-ev-label", "Harbour: only the evidence labelled Harbour", shown() == ["ev_ledger", "ev_tide"], str(shown()))
+    page.select_option("#ac-ev-chips [data-ev-tag]", "Tides")
+    wait_for_condition(lambda: shown() == ["ev_tide"], timeout_ms=3000)
+    record("acell-ev-label", "Tides: one", shown() == ["ev_tide"], str(shown()))
+    page.click("#ac-ev-chips [data-f=held]")
+    page.wait_for_timeout(300)
+    record("acell-ev-label", "…with Not released as well: none (the tide chart is released)", shown() == [], str(shown()))
+    page.click("#ac-ev-chips [data-f=all]")
+    page.select_option("#ac-ev-chips [data-ev-tag]", "")
+    wait_for_condition(lambda: shown() == allc, timeout_ms=3000)
+    record("acell-ev-label", "All labels: everything again", shown() == allc and len(allc) >= 3, str(shown()))
+    record("acell-ev-label", "no JS errors (label filter)", not errs, str(errs))
     page.close()
 
 def test_acell_play_notebook_rows_fit_window(p):
@@ -17403,6 +17480,8 @@ def main():
         safe(test_acell_mobile_decks, browser, area="acell-mobile")
         safe(test_acell_play_notebook_short_window, browser, area="acell-notes")
         safe(test_acell_play_notebook_rows_fit_window, browser, area="acell-play")
+        safe(test_acell_evidence_label_filter, browser, area="acell-ev-label")
+        safe(test_acell_play_evidence_box, browser, area="acell-evbox")
         safe(test_acell_session_notes_desk, browser, area="acell-notes")
         safe(test_acell_tape_steps_once, browser, area="acell-tapes")
         safe(test_acell_tape_steps_by_clock, browser, area="acell-tapes")

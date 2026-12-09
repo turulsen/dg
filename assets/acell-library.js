@@ -19,6 +19,9 @@
   /* ════════ Evidence ════════ */
   var evPanel = document.getElementById('panel-evidence');
   var evFilter = 'all';
+  // A label (htags) too, with any of the filters above (2026-12-09).
+  var evTag = '';
+  function tagOk(h) { return !evTag || (h.htags || []).indexOf(evTag) >= 0; }
   var chips = document.createElement('div');
   chips.className = 'ac-chips';
   chips.id = 'ac-ev-chips';
@@ -33,7 +36,7 @@
     if (f === 'session') { var s = A.session(); return !!s && s.evidence.indexOf(h.evidence_id) >= 0; }
     return true;
   }
-  window.dgEvidenceFilter = function (h) { return evFilter === 'all' || evMatch(h, evFilter); };
+  window.dgEvidenceFilter = function (h) { return (evFilter === 'all' || evMatch(h, evFilter)) && tagOk(h); };
   // The phone's Session screen opens Evidence on this session's (2026-12-07).
   window.dgEvidenceSetFilter = function (f) { evFilter = f || 'all'; drawChips(); if (window.dgAcellEvidence) window.dgAcellEvidence.rerender(); };
   window.dgEvidenceRowExtra = function (h) {
@@ -42,14 +45,29 @@
     var on = s.evidence.indexOf(h.evidence_id) >= 0;
     return '<button type="button" class="paper-btn ac-ev-add' + (on ? ' on' : '') + '" data-ac-ev="' + esc(h.evidence_id) + '" title="' + esc(on ? 'Take it off ' + s.name : 'Add it to ' + s.name) + '">' + (on ? '✓ In session' : '+ Add to session') + '</button>';
   };
+  function tagSelect(items) {
+    var n = {};
+    items.forEach(function (h) { (h.htags || []).forEach(function (t) { n[t] = (n[t] || 0) + 1; }); });
+    var tags = Object.keys(n).sort(function (a, b) { return a.localeCompare(b); });
+    if (evTag && !n[evTag]) evTag = '';
+    if (!tags.length) return '';
+    return '<label class="ac-chip-tag"><span>Label</span><select data-ev-tag aria-label="Filter by label"><option value="">All labels</option>' + tags.map(function (t) {
+      return '<option value="' + esc(t) + '"' + (t === evTag ? ' selected' : '') + '>' + esc(t) + ' · ' + n[t] + '</option>';
+    }).join('') + '</select></label>';
+  }
   function drawChips() {
     var E = window.dgAcellEvidence, items = E ? E.items() : [];
     var count = function (f) { return items.filter(function (h) { return evMatch(h, f); }).length; };
     var s = A.session();
     chips.innerHTML = [['session', 'This session'], ['held', 'Not released'], ['unseen', 'Not seen yet'], ['released', 'Released'], ['all', 'All']].filter(function (c) { return c[0] !== 'session' || s; }).map(function (c) {
       return '<button type="button" class="ac-chip' + (evFilter === c[0] ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + (c[0] === 'all' ? '' : ' · ' + count(c[0])) + '</button>';
-    }).join('') + '<span class="ac-chips-note">' + (s ? 'Adding to <b>' + esc(s.name) + '</b>' : 'Choose a session (top bar) to add evidence to it') + '</span>';
+    }).join('') + tagSelect(items) + '<span class="ac-chips-note">' + (s ? 'Adding to <b>' + esc(s.name) + '</b>' : 'Choose a session (top bar) to add evidence to it') + '</span>';
   }
+  chips.addEventListener('change', function (e) {
+    if (!e.target.hasAttribute('data-ev-tag')) return;
+    evTag = e.target.value;
+    if (window.dgAcellEvidence) window.dgAcellEvidence.rerender();
+  });
   chips.addEventListener('click', function (e) {
     var b = e.target.closest('[data-f]');
     if (!b) return;
@@ -68,11 +86,34 @@
     b.classList.toggle('on', on);
     b.textContent = on ? '✓ In session' : '+ Add to session';
   });
-  var evOpen = false;
+  var evOpen = false, evOnTab = false, evHome = null;
   document.addEventListener('dg-acell-tab', function (e) {
-    evOpen = e.detail.tab === 'evidence';
+    evOnTab = e.detail.tab === 'evidence';
+    if (evHome) return;
+    evOpen = evOnTab;
     if (evOpen) { A.loadSeen(); drawChips(); }
   });
+  // The locker lent to the Play desk's Evidence box (2026-12-09), like the
+  // Music tab's player: the same panel, moved into the box, and back after.
+  window.dgEvidenceLocker = {
+    lend: function (host) {
+      if (!host) return;
+      if (!evHome) { evHome = document.createComment('ev-locker'); evPanel.parentNode.insertBefore(evHome, evPanel); }
+      if (evPanel.parentNode !== host) host.appendChild(evPanel);
+      evPanel.classList.add('ev-lent');
+      evOpen = true;
+      A.loadSeen(); drawChips();
+      if (window.dgAcellEvidence) { window.dgAcellEvidence.start(); window.dgAcellEvidence.rerender(); }
+    },
+    back: function () {
+      if (!evHome || !evHome.parentNode) { evHome = null; evPanel.classList.remove('ev-lent'); return; }
+      evHome.parentNode.insertBefore(evPanel, evHome);
+      evHome.parentNode.removeChild(evHome); evHome = null;
+      evPanel.classList.remove('ev-lent');
+      evOpen = evOnTab;
+    },
+    lent: function () { return !!evHome; }
+  };
   ['dg-acell-evidence', 'dg-acell-seen', 'dg-sessions'].forEach(function (ev) {
     document.addEventListener(ev, function () {
       if (!evOpen) return;

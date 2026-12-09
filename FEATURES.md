@@ -1267,10 +1267,22 @@ modes: **Prep** (a folder with index tabs, *Session prep* first),
   `dgAcm.actions`); the phone's sheets and toast show off the phone
   layout in `#acm-loose`, so + NPC opens the same New NPC sheet. An
   uploaded HTML note fills the notebook; the Dice Roller's block is as
-  tall as the roller (`hugDice`). A `[[link]]` to a note not written
+  tall as the roller (`hugDice`, in Arrange too since v3.38.0) and the
+  roller's frame fills it. The notebook and the combat mat take no more
+  rows than the window fits (`maxRows`, v3.37.3). **The evidence box**
+  (v3.38.0, the Handler's mock-up) has two tabs: This session (each item
+  released or taken back at a tap, ✕ off the session, + New evidence filed
+  to the session's Cell and operation and put in the session via
+  `newItem({ onSaved })`) and All evidence: the Prep tab's evidence locker
+  itself, lent to the box by `window.dgEvidenceLocker` (`lend(host)`,
+  `back()`, `lent()`, in `assets/acell-library.js`) like the Music tab's
+  player, and given back on leaving Play or rebuilding the desk.
+  Evidence's filters also have a Label picker (the evidence's `htags`,
+  with counts; works with the other filters). A `[[link]]` to a note not written
   yet creates it in the same operation's folder.
 Tests: `test_acell_mobile_*`, `test_acell_tape_steps_once`,
 `test_acell_session_notes_desk`, `test_acell_desk_player`,
+`test_acell_play_evidence_box`, `test_acell_evidence_label_filter`,
 `test_acell_link_suggest`, `test_acell_vault_format`,
 `test_acell_hear_here`, `test_acell_cell_operations`,
 `test_acell_operation_folders`, `test_acell_vault_layout`,

@@ -4953,6 +4953,8 @@
             statusEl.textContent = '';
             if (createFormSlot.contains(node) || (inlineEdit && inlineEdit.node === node)) closeForm();
             renderList();
+            // The Play desk's + New evidence adds it to the session (2026-12-09).
+            if (!isEdit && opts.onSaved) { try { opts.onSaved(ids.slice()); } catch (x) { /* its own */ } }
           },
           // Likely saved and only not shown yet: the form stays open.
           function () { confirmBtn.disabled = false; confirmBtn.textContent = originalLabel; statusEl.textContent = NOT_DEPLOYED_MSG; }
@@ -5071,8 +5073,9 @@
     operations: function () { return operations; },
     start: startEvidenceListener,
     rerender: function () { if (baseDataReady) renderList(); },
-    // opts: { cell_id, operation_id } -- where the new item goes (the phone's
-    // quick Add evidence: the session's Cell and operation).
+    // opts: { cell_id, operation_id, onSaved(ids) } -- where the new item goes
+    // (the phone's quick Add evidence, the Play desk: the session's Cell and
+    // operation); onSaved once it's written.
     newItem: function (opts) { showForm(null, opts); },
     // The Play desk's evidence viewer (2026-11-08): Edit opens this item's
     // form on the Evidence tab; photoSrc gives a photo's address (a legacy

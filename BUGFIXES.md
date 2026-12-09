@@ -8221,3 +8221,24 @@ drawing tools and corner at its foot off screen; it gets the same cap.
 1180x820 (and Combat for the mat) and fails on the old code;
 `test_acell_play_layouts` expects the capped rows. `sw.js` `CACHE_NAME`
 v372.
+
+## The Dice Roller's block and the roller were different sizes (v3.38.0)
+
+Reported 2026-12-09 from an iPad, with the Effect pads and mat fixes
+(v3.37.3): on the Play desk the Dice Roller's box didn't match the roller.
+Two causes in `assets/acell-play.js`'s `hugDice()`, which sizes the block
+to the roller (2026-11-03): it did nothing while arranging, so in Arrange
+the block kept its rows and its title bar pushed the roller past its frame
+(by 8px here; more when the roller was opened or folded meanwhile); and
+rows come in whole steps (58px plus a 12px gap), so the block could be up
+to one step taller than the roller, an empty band below it that was still
+the block's.
+
+Now the block hugs the roller in Arrange too, counting the title bar, and
+moves what it grows onto out of the way (or closes the gap when it
+shrinks). The roller's frame is stretched to fill the block: its height is
+measured from its contents (`natH()`), so stretching doesn't feed back.
+In the Hub, where the roller is laid over the desk from the Hub's page,
+it's sized to the block the same way. `test_acell_play_desk` checks the
+roller fills its block in Play and in Arrange; both checks fail on the old
+code. `sw.js` `CACHE_NAME` v373.
