@@ -47,7 +47,10 @@
     // The combat mat (2026-11-17) comes put away: Combat or the drawer brings it out.
     if (!l.items.mat && l.away.indexOf('mat') < 0) l.away.push('mat');
     Object.keys(OBJ).forEach(function (id) { if (!l.items[id] && l.away.indexOf(id) < 0 && DEFAULT.items[id]) l.items[id] = clone(DEFAULT.items[id]); });
+    var nbh = l.items.notebook ? l.items.notebook.h : 0;
     Object.keys(l.items).forEach(function (id) { if (!OBJ[id] || l.away.indexOf(id) >= 0) delete l.items[id]; else fit(l.items[id], id); });
+    // The notebook just lost rows to the window (maxRows): what was under it moves up.
+    if (l.items.notebook && l.items.notebook.h < nbh && l.autoClose !== false) setTimeout(function () { compact(); save(); st.built = ''; if (st.open) build(); }, 0);
     // The deck holds the compact player since 2026-10-30 (9 rows): a layout
     // the earlier version stretched to 13 comes back to 9 once; a saved
     // deck smaller than the player's least grows, what it covers moves down.
@@ -58,10 +61,28 @@
     if (!l.gaps1) setTimeout(function () { if (L.autoClose !== false) compact(); L.gaps1 = true; save(); }, 0);
     return l;
   })();
+  // The notebook is never taller than the window, in rows (2026-12-09):
+  // on an iPad its 15 rows ran below the screen, so a long note's end
+  // couldn't be reached. v3.37.1 capped only the block's drawn height, and
+  // its leftover rows stayed on the grid as an invisible band: an Effect
+  // pads block moved up onto it traded places with the notebook. Its rows
+  // are capped instead, so what you see is what it takes up.
+  function maxRows(id) {
+    if (id !== 'notebook' || window.innerWidth <= 720) return 30;
+    return Math.max(MIN.notebook[1], Math.floor((window.innerHeight - 16 + GAP) / (ROW + GAP)));
+  }
+  function clampNotebook() {
+    var r = L.items.notebook;
+    if (!r || r.h <= maxRows('notebook')) return false;
+    r.h = maxRows('notebook');
+    if (autoClose()) compact();
+    save();
+    return true;
+  }
   function fit(r, id) {
     var mn = MIN[id] || [2, 2];
     r.w = Math.max(mn[0], Math.min(COLS, Math.round(r.w) || mn[0]));
-    r.h = Math.max(mn[1], Math.min(30, Math.round(r.h) || mn[1]));
+    r.h = Math.max(mn[1], Math.min(maxRows(id), Math.round(r.h) || mn[1]));
     r.x = Math.max(0, Math.min(COLS - r.w, Math.round(r.x) || 0));
     r.y = Math.max(0, Math.round(r.y) || 0);
     return r;
@@ -143,6 +164,7 @@
     st.built = builtKey();
   }
   function build() {
+    clampNotebook();
     var s = A.session();
     var key = builtKey();
     if (st.built === key) return;
@@ -913,7 +935,7 @@
     });
   });
   document.addEventListener('dg-vault', function () { if (st.open && A.session() && !st.ed) soon(); else if (st.open) { var s = A.session(); if (s) drawNotebook(s); } });
-  window.addEventListener('resize', function () { if (st.open) placeDice(); });
+  window.addEventListener('resize', function () { if (st.open) placeDice(); if (st.open && clampNotebook()) build(); });
 
   window.dgAcPlay = { layout: function () { return clone(L); }, build: build, cue: cue, markStart: markStart, openEvidence: evView, arrange: function (on) { st.arrange = !!on; drawTools(); build(); } };
 })();

@@ -298,14 +298,10 @@ body.acm .acm-cxbox [data-cc=live] .cc-mini{ min-height:34px; min-width:38px; }
 .pd-grid .pd-notebook .pd-ntabs{ flex:none; }
 .pd-grid .pd-notebook .pd-nbody{ flex:1; min-height:0; display:flex; flex-direction:column; }
 .pd-grid .pd-notebook .pd-nbody > .pd-page{ flex:1; min-height:0; height:auto; overflow:auto; -webkit-overflow-scrolling:touch; }
-/* Never taller than the window (2026-12-08, iPad): the desk's notebook block
-   spans 15 rows (about 1040px); on a shorter window its lower part sat below
-   the screen, and a swipe in the note only scrolls the note, so its end
-   couldn't be reached. Capped, the note's end is always on screen once the
-   block is. The phone-width stack (max-width:720px) has its own rules. */
-@media (min-width:721px){
-  .pd-grid > .pd-notebook{ max-height:calc(100vh - 16px); max-height:calc(100dvh - 16px); }
-}
+/* The notebook block is never taller than the window (2026-12-08, iPad):
+   acell-play.js caps its rows (maxRows), so the block and the room it takes
+   on the grid are the same. (v3.37.1 capped only its drawn height here, which
+   left its other rows as an invisible band other blocks traded places with.) */
 
 /* Moving between vault notes in Play (2026-11-08) */
 .pd-grid .pd-notebook > .pd-ob{ position:relative; }

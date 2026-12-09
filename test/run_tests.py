@@ -4598,8 +4598,9 @@ def test_acell_play_layouts(p):
     record("acell-layouts", "the Arrange bar offers the layouts (Combat since the mat)", names == ["Session", "Combat", "Investigation", "Action", "Music", "Compact"], str(names))
     page.click(".pd-drawer [data-pd=preset][data-n=Investigation]")
     l = lay()
+    # The notebook's 14 rows become 13: a 950px window fits 13 (maxRows, 2026-12-09).
     record("acell-layouts", "a layout rearranges the desk at once; what it doesn't use is put away",
-           l["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 14} and l.get("away") == ["pads", "mat"] and page.locator(".pd-drawer [data-pd=back][data-id=pads]").count() == 1
+           l["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 13} and l.get("away") == ["pads", "mat"] and page.locator(".pd-drawer [data-pd=back][data-id=pads]").count() == 1
            and "on" in page.get_attribute(".pd-drawer [data-pd=preset][data-n=Investigation]", "class"), str(l)[:300])
     # Mine: save this one, change it, come back to it.
     page.click(".pd-drawer [data-pd=mine-new]")
@@ -4609,7 +4610,7 @@ def test_acell_play_layouts(p):
     page.click(".pd-drawer [data-pd=preset][data-n=Compact]")
     record("acell-layouts", "Compact puts everything out in 12 rows", max(r["y"] + r["h"] for r in lay()["items"].values()) == 12 and lay().get("away") == ["mat"], str(lay()["items"]))
     page.click(".pd-drawer [data-pd=mine][data-n='Thursday table']")
-    record("acell-layouts", "a saved layout of my own comes back with a tap", lay()["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 14} and lay().get("away") == ["pads", "mat"], str(lay())[:200])
+    record("acell-layouts", "a saved layout of my own comes back with a tap", lay()["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 13} and lay().get("away") == ["pads", "mat"], str(lay())[:200])
     # Swap: Initiative dropped onto the tape deck, both about one size.
     page.click(".pd-drawer [data-pd=preset][data-n=Session]")
     before = lay()["items"]
@@ -6374,6 +6375,27 @@ def test_acell_tape_steps_by_clock(p):
     wait_for_condition(lambda: track() == url2, timeout_ms=12000)
     record("acell-tapes", "a track this device watched for its length steps the tape on with no 'ended' (the preview never played)", track() == url2, str(track())[:60])
     record("acell-tapes", "no JS errors (tape by the clock)", not errs, str(errs))
+    page.close()
+
+def test_acell_play_notebook_rows_fit_window(p):
+    """2026-12-09 (iPad screenshot): on the Play desk the Effect pads couldn't
+    go up under the notebook -- moved up, they traded places with it. v3.37.1
+    capped only the notebook block's drawn height to the window, and its other
+    rows stayed on the grid as an invisible band. Its rows are capped instead:
+    the block and the room it takes are the same, and the pads sit right
+    under it. Fails on the old code."""
+    import json as _j
+    lay = {"gaps1": True, "autoClose": True, "items": {"notebook": {"x": 0, "y": 0, "w": 8, "h": 15}, "pads": {"x": 0, "y": 15, "w": 5, "h": 4}, "deck": {"x": 8, "y": 0, "w": 4, "h": 12}}, "away": ["mat", "dice", "dossiers", "evidence", "pad"]}
+    page, errs = open_acell_shell(p, width=1180, height=820, touch=True, storage={"dg_acell_desk_v3": _j.dumps(lay)})
+    page.click("#ac-modes [data-mode=play]")
+    page.wait_for_selector(".pd-o[data-o=pads]", timeout=6000)
+    page.wait_for_timeout(500)
+    r = page.evaluate("""() => { var nb = document.querySelector('.pd-o[data-o=notebook]').getBoundingClientRect(), pd = document.querySelector('.pd-o[data-o=pads]').getBoundingClientRect();
+      var L = JSON.parse(localStorage.getItem('dg_acell_desk_v3') || '{}').items || {};
+      return { nbH: Math.round(nb.height), nbBottom: Math.round(nb.bottom), padsTop: Math.round(pd.top), vh: innerHeight, rows: (L.notebook || {}).h, padsY: (L.pads || {}).y }; }""")
+    record("acell-play", "iPad-size window: the notebook's rows fit the window (not only its frame)", r["nbH"] <= r["vh"] and r["rows"] is not None and r["rows"] < 15, str(r))
+    record("acell-play", "…and the Effect pads sit right under it, no invisible band between", 0 <= r["padsTop"] - r["nbBottom"] <= 16 and r["padsY"] == r["rows"], str(r))
+    record("acell-play", "no JS errors (notebook rows)", not errs, str(errs))
     page.close()
 
 def test_acell_play_notebook_short_window(p):
@@ -17371,6 +17393,7 @@ def main():
         safe(test_acell_mobile_release, browser, area="acell-mobile-play")
         safe(test_acell_mobile_decks, browser, area="acell-mobile")
         safe(test_acell_play_notebook_short_window, browser, area="acell-notes")
+        safe(test_acell_play_notebook_rows_fit_window, browser, area="acell-play")
         safe(test_acell_session_notes_desk, browser, area="acell-notes")
         safe(test_acell_tape_steps_once, browser, area="acell-tapes")
         safe(test_acell_tape_steps_by_clock, browser, area="acell-tapes")
