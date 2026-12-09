@@ -4340,7 +4340,9 @@ const STINGER_IDS = [
   'hell-drum-loop-01', 'hell-drum-loop-02', 'weird-choir-vinyl-crackle',
   'cat-whimper-01', 'cat-whimper-02', 'dog-whimper', 'child-laugh-01', 'child-laugh-02', 'whispers-dark',
   'police-siren', 'explosion', 'woman-crying', 'gibbon-call', 'dolphin-clicks',
-  'witch-incantation-01', 'witch-incantation-02', 'azathoth-calling', 'throat-singing-kargyraa'
+  'witch-incantation-01', 'witch-incantation-02', 'azathoth-calling', 'throat-singing-kargyraa',
+  'tribal-ritual-speech', 'cat-meow', 'dog-barking', 'gunshot-pistol', 'gunshot-shotgun', 'shotgun-cock',
+  'gunfire-automatic', 'body-torn-apart', 'chains-dragging'
 ];
 // Recent stinger fires kept per channel as an ARRAY, not a single scalar
 // (the abandoned branch's design) -- so a second stinger fired shortly
