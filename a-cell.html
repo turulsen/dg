@@ -5985,10 +5985,10 @@
   var AMBIENT_COLOR = '#005400';
   var AMBIENT_LAYERS = [
     { id: 'horror-piano', label: 'Horror Piano' },
-    { id: 'any-human-heart', label: 'Heartbeat Horror' },
+    { id: 'any-human-heart', label: 'Heartbeat Horror', aka: 'Any Human Heart' },
     { id: 'haunted', label: 'Haunted' },
-    { id: 'drone-dead', label: 'The Dead' },
-    { id: 'drone-low', label: 'Thrill' }
+    { id: 'drone-dead', label: 'The Dead', aka: 'Drone: Dead' },
+    { id: 'drone-low', label: 'Thrill', aka: 'Drone: Low' }
   ];
   // Mirrors backend/Code.gs's own STINGER_HISTORY_LENGTH -- kept in sync
   // manually since the direct-Firestore write below (fireStingerDirect_)
@@ -6003,46 +6003,46 @@
     // Sorted by the Handler, 2026-12-09 (names, groups, order and colours;
     // the sounds levelled to about -16 LUFS).
     { label: 'Weather', color: '#009b9d', stingers: [
-      { id: 'thunder-01', label: 'Thunder' },
-      { id: 'thunder-02', label: 'Heavy Rain' },
+      { id: 'thunder-01', label: 'Thunder', aka: 'Thunder 01' },
+      { id: 'thunder-02', label: 'Heavy Rain', aka: 'Thunder 02' },
       { id: 'winter-wind', label: 'Winter Wind' }
     ] },
     { label: 'Bells, Textures', color: '#875100', stingers: [
       { id: 'howling-city-bells', label: 'Howling City Bells' },
       { id: 'blazing-fire', label: 'Blazing Fire' },
-      { id: 'alien-lunch', label: 'Disgusting Splatter' },
-      { id: 'impact-metal', label: 'Metal Impact' },
+      { id: 'alien-lunch', label: 'Disgusting Splatter', aka: 'Alien Lunch' },
+      { id: 'impact-metal', label: 'Metal Impact', aka: 'Impact: Metal' },
       { id: 'chains-dragging', label: 'Chains Dragging' },
       { id: 'explosion', label: 'Explosion' },
-      { id: 'music-box-morning', label: 'Music Box' }
+      { id: 'music-box-morning', label: 'Music Box', aka: 'Music Box Morning' }
     ] },
     { label: 'Entities', color: '#a000dd', stingers: [
-      { id: 'whispers-dark', label: 'Demon' },
-      { id: 'dark-suspense', label: 'Shoggoth' },
+      { id: 'whispers-dark', label: 'Demon', aka: 'Whispers in the Dark' },
+      { id: 'dark-suspense', label: 'Shoggoth', aka: 'Dark Suspense' },
       { id: 'azathoth-calling', label: 'Azathoth Calling' },
-      { id: 'scream-02', label: 'Inhuman Scream' },
-      { id: 'scream-03', label: 'Horror Scream' },
+      { id: 'scream-02', label: 'Inhuman Scream', aka: 'Scream 02' },
+      { id: 'scream-03', label: 'Horror Scream', aka: 'Scream 03' },
       { id: 'evil-baby-cry', label: 'Evil Baby Cry' }
     ] },
     { label: 'Gunfire & Violence', color: '#6b6b6b', stingers: [
-      { id: 'gunshot-pistol', label: 'Pistol' },
-      { id: 'gunshot-shotgun', label: 'Shotgun Shot' },
-      { id: 'shotgun-cock', label: 'Shotgun Reload' },
-      { id: 'gunfire-automatic', label: 'Automatic Rifle' },
+      { id: 'gunshot-pistol', label: 'Pistol', aka: 'Gunshot: Pistol' },
+      { id: 'gunshot-shotgun', label: 'Shotgun Shot', aka: 'Gunshot: Shotgun' },
+      { id: 'shotgun-cock', label: 'Shotgun Reload', aka: 'Shotgun: Racked' },
+      { id: 'gunfire-automatic', label: 'Automatic Rifle', aka: 'Gunfire: Automatic' },
       { id: 'body-torn-apart', label: 'Body Torn Apart' }
     ] },
     { label: 'Rites & Chants', color: '#eb7eff', stingers: [
-      { id: 'witch-incantation-02', label: 'Witch Incantation' },
-      { id: 'throat-singing-kargyraa', label: 'Throat Singing' },
-      { id: 'tribal-ritual-speech', label: 'Ritual Speech' },
-      { id: 'throat-chant-sinister', label: 'Ritual Chant' }
+      { id: 'witch-incantation-02', label: 'Witch Incantation', aka: 'Witch Incantation 02' },
+      { id: 'throat-singing-kargyraa', label: 'Throat Singing', aka: 'Throat Singing (Kargyraa)' },
+      { id: 'tribal-ritual-speech', label: 'Ritual Speech', aka: 'Tribal Ritual Speech' },
+      { id: 'throat-chant-sinister', label: 'Ritual Chant', aka: 'Sinister Throat Chant' }
     ] },
     { label: 'Street & Sirens', color: '#1f7a7a', stingers: [
       { id: 'police-siren', label: 'Police Siren' },
       { id: 'civil-defense-siren', label: 'Civil Defense Siren' }
     ] },
     { label: 'Animals', color: '#d3001d', stingers: [
-      { id: 'cat-whimper-02', label: 'Cat Whimper' },
+      { id: 'cat-whimper-02', label: 'Cat Whimper', aka: 'Cat Whimper 02' },
       { id: 'cat-meow', label: 'Cat Meow' },
       { id: 'dog-whimper', label: 'Dog Whimper' },
       { id: 'dog-barking', label: 'Dog Barking' },
@@ -6050,10 +6050,10 @@
       { id: 'dolphin-clicks', label: 'Dolphin Clicks' }
     ] },
     { label: 'Human Sounds', color: '#7a8a9a', stingers: [
-      { id: 'child-laugh-02', label: 'Horror Child Laugh' },
+      { id: 'child-laugh-02', label: 'Horror Child Laugh', aka: 'Child Laugh 02' },
       { id: 'woman-crying', label: 'Woman Crying' },
-      { id: 'scream-01', label: 'Nooooo' },
-      { id: 'manic-laugh-03', label: 'Witch Laugh' },
+      { id: 'scream-01', label: 'Nooooo', aka: 'Scream 01' },
+      { id: 'manic-laugh-03', label: 'Witch Laugh', aka: 'Manic Laugh 03' },
       { id: 'crying-baby', label: 'Crying Baby' }
     ] }
   ];
@@ -7982,6 +7982,13 @@
     ambientColor: function () { return AMBIENT_COLOR; },
     stingerGroups: function () { return STINGER_GROUPS; },
     label: function (kind, id) { return kind === 'ambient' ? ambientLabel_(id) : stingerLabel_(id); },
+    // A sound's name before the Handler renamed it (2026-12-09): a ⚡ cue
+    // written in the notes with the old name still finds it.
+    aka: function (kind, id) {
+      var x = kind === 'ambient' ? AMBIENT_LAYERS.filter(function (a) { return a.id === id; })[0]
+        : [].concat.apply([], STINGER_GROUPS.map(function (g) { return g.stingers; })).filter(function (a) { return a.id === id; })[0];
+      return (x && x.aka) || '';
+    },
     // A track loops unless it's on the cue list with auto-advance on (then
     // the list carries on, round to the first) -- or the caller says.
     play: function (t) { setNowPlaying(t.url, t.title || '', t.kind || '', t.loop === undefined ? defaultLoop_(t.url) : !!t.loop); },

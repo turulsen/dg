@@ -265,7 +265,13 @@
     var cgroups = m.stingerGroups().map(function (g) { return { label: g.label, color: g.color || '', carts: g.stingers.filter(function (x) { return hit(x.label); }) }; }).filter(function (g) { return g.carts.length; });
     var loopColor = m.ambientColor ? m.ambientColor() : '';
     // A light group colour gets dark lettering (the Handler picks the colours).
-    function light(c) { var m2 = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m2) return false; var n = parseInt(m2[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 160; }
+    // Whichever reads better on it, by WCAG contrast: white or dark ink.
+    function light(c) {
+      var m2 = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m2) return false;
+      var n = parseInt(m2[1], 16), ch = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      var L = 0.2126 * ch(n >> 16) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+      return 1.05 / (L + 0.05) < (L + 0.05) / 0.0607;   // white's contrast < dark ink's (#1c1608)
+    }
     function spine(kind, ref, label, foot) {
       var c = kind === 'ambient' && loopColor ? loopColor : CASE[hash(ref) % CASE.length], h = kind === 'ambient' ? 120 : 132 + hash(label) % 22;
       return '<button type="button" class="ac-spn' + (onTape(t, kind, ref) ? ' used' : '') + (mu.pop === kind + ':' + ref ? ' on' : '') + '" style="--c:' + c + ';--h:' + h + 'px" data-kind="' + kind + '" data-ref="' + esc(ref) + '" title="' + esc(label) + '">' +

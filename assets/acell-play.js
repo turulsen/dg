@@ -463,7 +463,7 @@
     if (kind === '⚡' && m) {
       var hit = null;
       music(s).pads.concat([].concat.apply([], m.stingerGroups().map(function (g) { return g.stingers.map(function (x) { return x.id; }); })))
-        .some(function (id) { if (like(m.label('stinger', id))) { hit = id; return true; } return false; });
+        .some(function (id) { if (like(m.label('stinger', id)) || (m.aka && m.aka('stinger', id) && like(m.aka('stinger', id)))) { hit = id; return true; } return false; });
       if (hit) { m.fire(hit); done = 'fired'; }
     } else if (kind === '♪' && m) {
       var t = music(s).tracks.filter(function (x) { return like(x.title); })[0];

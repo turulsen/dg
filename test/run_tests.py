@@ -5542,7 +5542,7 @@ def test_tape_editor_phone(p):
     page.click(".acm-blk[data-blk=tape] [data-acm=tape-open][data-id=tape_dread] >> nth=0")
     page.wait_for_selector(".te:not([hidden]) .te-tr", timeout=5000)
     record("tape-editor", "the session's tape opens on its own screen with its tracks, loops and pads",
-           page.locator(".te .te-tr").count() == 2 and "Drone" in page.inner_text(".te .te-body") and page.locator(".te [data-te=add]").count() == 1, page.inner_text(".te .te-body")[:200])
+           page.locator(".te .te-tr").count() == 2 and "Thrill" in page.inner_text(".te .te-body") and page.locator(".te [data-te=add]").count() == 1, page.inner_text(".te .te-body")[:200])
     page.fill(".te [data-te=name]", "Lover in the Ice · tape 1"); page.press(".te [data-te=name]", "Enter"); page.locator(".te .te-h").first.click()
     wait_for_condition(lambda: tape().get("name") == "Lover in the Ice · tape 1", timeout_ms=4000)
     first = tape()["tracks"][0]["title"]
