@@ -158,24 +158,58 @@
     // they never come does the flat roll show. Then a frame or two for the
     // page that's opening to lay out, so the tray is really on screen.
     function throw3d(list) {
-        if (!list || !_e || !_e.tray || !want3d()) return Promise.resolve();
+        clearReadout();
+        if (!list || !_e || !_e.tray || !want3d()) return Promise.resolve(false);
         const ready = _tray ? Promise.resolve(_tray) : (loadTray() || Promise.resolve(null));
         set3d(true);
         const late = new Promise(res => setTimeout(() => res(null), 4000));
         return Promise.race([ready, late]).then(t => {
-            if (!t) { if (!_tray) set3d(false); return; }
+            if (!t) { if (!_tray) set3d(false); return false; }
             return new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))).then(() => {
-                if (!trayShown()) { t.show(list, diceStyle()); return; }   // off screen: the tray keeps the roll for when it's opened
+                if (!trayShown()) { t.show(list, diceStyle()); return false; }   // off screen: the tray keeps the roll for when it's opened
                 _last3d = list;
                 _e.tray.setAttribute('data-style', diceStyle());
-                return _tray.roll(list, diceStyle()).catch(() => { /* a lost context: the flat faces have it */ });
+                return _tray.roll(list, diceStyle()).then(() => true, () => false);   // a lost context: the flat faces have it
             });
         });
+    }
+    /* ── The result in the middle of the tray (2026-12-09) ──
+       Once the dice settle they slide apart, the rolled numbers light up,
+       and the result shows large in the cleared middle: the number, then
+       what it was (the skill and "23 ≤ 55", or the dice added up "4 + 2 +
+       3"), then the tier on a d% against a target. Gone at the next roll. */
+    let _readout = null;
+    function clearReadout() {
+        _readout = null;
+        const old = _e && _e.tray && _e.tray.querySelector('.dr-readout');
+        if (old) old.remove();
+        if (_tray) _tray.highlight(false);
+    }
+    function showReadout(r) {
+        if (!_tray || !trayShown()) return;
+        _readout = r;
+        _tray.highlight(true);
+        _tray.clearMiddle(.45);
+        let el = _e.tray.querySelector('.dr-readout');
+        if (!el) { el = document.createElement('div'); el.className = 'dr-readout'; _e.tray.appendChild(el); }
+        el.innerHTML = '<div class="dr-ro-big">' + escapeHtml(String(r.big)) + '</div>' +
+            (r.sub ? '<div class="dr-ro-sub">' + escapeHtml(r.sub) + '</div>' : '') +
+            (r.tier ? '<div class="dr-ro-tier" style="color:' + r.tier.color + '">' + escapeHtml(r.tier.label) + '</div>' : '');
+        requestAnimationFrame(() => el.classList.add('dr-ro-in'));
+    }
+    // Ivory | Black: the toggle on the tray's rim.
+    function toggleLook() {
+        const next = diceStyle() === 'ivory' ? 'glass' : 'ivory';
+        try { localStorage.setItem('dg_dice_style', next); } catch (e) { /* this page only */ }
+        try { window.dispatchEvent(new CustomEvent('dg-dice-style', { detail: { style: next } })); } catch (e) { onDiceStyle(); }
     }
     function onDiceStyle() {
         if (!_e || !_e.tray) return;
         if (diceStyle() === 'flat') { set3d(false); return; }
-        if (_tray) { set3d(true); _tray.setStyle(diceStyle()); }
+        if (_tray) {
+            set3d(true); _tray.setStyle(diceStyle());
+            if (_readout) { _tray.highlight(true); _tray.clearMiddle(.45, 0); }
+        }
         else if (!_trayDead) loadTray();
     }
     window.addEventListener('dg-dice-style', onDiceStyle);
@@ -273,7 +307,7 @@
         });
         if (_e.nameEl) _e.nameEl.textContent = '';
         if (_e.manualEl && id !== 'dpct') _e.manualEl.value = '';
-        if (_tray && !_rolling && diceStyle() !== 'flat') { set3d(true); _tray.show(restingDice(), diceStyle()); }
+        if (_tray && !_rolling && diceStyle() !== 'flat') { clearReadout(); set3d(true); _tray.show(restingDice(), diceStyle()); }
     }
 
     function resetResult() {
@@ -1052,7 +1086,13 @@
         // shows once both are done.
         const flat = new Promise(res => { if (isPct) animatePercent(rawVal, res); else animateSingle(singleFace, sides, rawVal, res); });
         const dice3 = isPct ? pctDice(rawVal) : (D3_SIDES[sides] ? [{ die: D3_SIDES[sides], value: String(rawVal) }] : null);
-        Promise.all([flat, throw3d(dice3)]).then(onDone);
+        Promise.all([flat, throw3d(dice3)]).then(([, thrown]) => {
+            onDone();
+            if (!thrown) return;
+            const lab = (skillName || (isPct ? 'D%' : (cfg?.label || ''))).toUpperCase();
+            if (isPct && target > 0) showReadout({ big: rawVal, sub: lab + ' · ' + rawVal + (rawVal <= target ? ' ≤ ' : ' > ') + target, tier: evaluate(rawVal, target) });
+            else showReadout({ big: rawVal, sub: lab });
+        });
 
         if (panel?.classList.contains('dr-collapsed')) togglePanel();
     }
@@ -1136,7 +1176,12 @@
         if (dice3 === null && trayShown()) set3d(false);   // a d3, d100 or a fistful: the flat face says it
         else if (dice3 && _tray && !_e.faceArea.classList.contains('dr-3d') && diceStyle() !== 'flat') set3d(true);
         const flatDone = new Promise(res => animateSingle(_e.singleFace, expr.count * expr.sides, total, res));
-        Promise.all([flatDone, throw3d(dice3)]).then(() => {
+        Promise.all([flatDone, throw3d(dice3)]).then(([, thrown]) => {
+            if (thrown) {
+                const parts = rolls.join(' + ') + (expr.modifier > 0 ? ' + ' + expr.modifier : expr.modifier < 0 ? ' − ' + Math.abs(expr.modifier) : '');
+                const lab = (label || exprStr).toUpperCase();
+                setTimeout(() => showReadout({ big: total, sub: rolls.length > 1 || expr.modifier ? lab + ' · ' + parts : lab }), 0);
+            }
             if (resultLabel) { resultLabel.textContent = String(total); resultLabel.style.color = ''; }
             if (resultBox) resultBox.className = 'dr-result-box';
             let breakdownText = '';
@@ -1334,6 +1379,26 @@
             '#dr-tray[data-style=ivory]::after{content:"";position:absolute;inset:7px;z-index:2;pointer-events:none;border-radius:6px;',
             'border:1.5px dashed rgba(214,176,120,.55);filter:drop-shadow(0 1px 0 rgba(0,0,0,.7));}',
             '#dr-tray[data-style=glass]{box-shadow:0 0 0 2px #0d1a12,0 0 0 3px rgba(92,255,149,.18);}',
+            '#dr-tray canvas{position:relative;z-index:0;}',
+            // the look toggle on the rim, bottom right
+            '#dr-tray .dr-look{position:absolute;right:14px;bottom:11px;z-index:5;display:flex;align-items:center;gap:6px;padding:2px 0;margin:0;border:0;background:none;cursor:pointer;',
+            'font:700 8.5px/1 var(--dg-widget-font);letter-spacing:.14em;color:rgba(170,255,195,.55);text-shadow:0 1px 2px #000;width:auto;min-width:0;}',
+            '#dr-tray .dr-look i{position:relative;width:32px;height:17px;border-radius:9px;background:linear-gradient(#4a4a4a,#1b1b1b);box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.15);}',
+            '#dr-tray .dr-look i::after{content:"";position:absolute;top:2px;left:17px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fafafa,#9a9a9a 60%,#555);box-shadow:0 1px 3px rgba(0,0,0,.8);transition:left .18s;}',
+            '#dr-tray[data-style=ivory] .dr-look{color:rgba(240,215,175,.6);}',
+            '#dr-tray[data-style=ivory] .dr-look i::after{left:2px;}',
+            '#dr-tray[data-style=ivory] .dr-look-iv,#dr-tray[data-style=glass] .dr-look-bk{color:#fff;opacity:.95;}',
+            '#dr-tray .dr-look:focus-visible{outline:1px solid currentColor;outline-offset:3px;}',
+            // the result, in the cleared middle
+            '#dr-tray .dr-readout{position:absolute;left:50%;top:46%;z-index:4;transform:translate(-50%,-50%) scale(.92);opacity:0;transition:opacity .35s,transform .35s;',
+            'text-align:center;pointer-events:none;font-family:var(--dg-widget-font);max-width:62%;}',
+            '#dr-tray .dr-readout.dr-ro-in{opacity:1;transform:translate(-50%,-50%) scale(1);}',
+            '#dr-tray .dr-ro-big{font-size:52px;font-weight:700;line-height:1;color:#9dffb8;text-shadow:0 0 18px rgba(120,255,160,.9),0 2px 0 rgba(0,0,0,.8);}',
+            '#dr-tray .dr-ro-sub{font-size:9.5px;letter-spacing:.12em;color:rgba(200,255,215,.75);margin-top:6px;text-shadow:0 1px 3px rgba(0,0,0,.95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+            '#dr-tray .dr-ro-tier{font-size:12.5px;font-weight:700;letter-spacing:.2em;margin-top:4px;text-shadow:0 1px 3px rgba(0,0,0,.95);}',
+            '#dr-tray[data-style=ivory] .dr-ro-big{color:#ffd27a;text-shadow:0 0 18px rgba(255,190,80,.8),0 2px 0 rgba(0,0,0,.8);}',
+            '#dr-tray[data-style=ivory] .dr-ro-sub{color:rgba(255,230,190,.8);}',
+            '#fn-root #dr-tray .dr-ro-big{font-size:58px;}',
             '.dr-face-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;}',
             '#dr-face-single .dr-die-face{width:70px;height:70px;font-size:28px;}',
             '.dr-face-type{font-size:9px;letter-spacing:.12em;opacity:.45;margin-top:2px;}',
@@ -1454,7 +1519,7 @@
   ${handlerMode ? '' : `
   <div id="dr-die-pills">${diePills}</div>
   <div id="dr-face-area">
-    <div id="dr-tray" hidden></div>
+    <div id="dr-tray" hidden><button type="button" class="dr-look" title="Dice: Ivory or Black" aria-label="Dice look: Ivory or Black"><span class="dr-look-iv">IVORY</span><i aria-hidden="true"></i><span class="dr-look-bk">BLACK</span></button></div>
     <div id="dr-face-single" style="display:none;" class="dr-face-wrap">
       <div class="dr-die-face dr-shape-d10" id="dr-single-face"><span class="dr-face-num">--</span></div>
       <div class="dr-face-type" id="dr-face-label">D6</div>
@@ -1540,6 +1605,8 @@
                 io.observe(_e.faceArea);
             }
             _e.dieBtns.forEach(b => b.addEventListener('click', () => selectDie(b.dataset.die)));
+            const look = _e.tray && _e.tray.querySelector('.dr-look');
+            if (look) look.addEventListener('click', e => { e.stopPropagation(); toggleLook(); });
             $('dr-roll-btn').addEventListener('click', rollManual);
             _e.manualEl.addEventListener('keydown', e => { if (e.key === 'Enter') rollManual(); });
         }

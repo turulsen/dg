@@ -230,7 +230,7 @@ function numTex(text, st, styleId) {
   }
   if (text === '6' || text === '9') { g.shadowBlur = 0; g.fillStyle = st.ink; g.fillRect(100, 208, 56, 9); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return (NUMS[key] = st.glow ? new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending })
+  return (NUMS[key] = st.glow ? new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, blending: st.solid ? THREE.NormalBlending : THREE.AdditiveBlending })
     : new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: .75, polygonOffset: true, polygonOffsetFactor: -2 }));
 }
 const PLANE = new THREE.PlaneGeometry(1, 1);
@@ -326,7 +326,7 @@ function floorBounds(cam, want) {
   const hw = Math.min(Math.abs(pts[2].x), Math.abs(pts[3].x));
   // no further than the area framed for the dice (a far-off camera sees
   // almost to the horizon)
-  return { x: Math.min(hw, want.x) - .9, z0: Math.max(far, want.z0) + 1.5, z1: Math.min(near, want.z1) - .45 };   // a die's height shows above its spot, most of all at the back
+  return { x: Math.min(hw, want.x) - .9, z0: Math.max(far, want.z0) + 1.5, z1: Math.min(near, want.z1) - 1.0 };   // a die's height shows above its spot, most of all at the back; the front keeps clear of the look toggle
 }
 export function simulate(dice, B) {   // exported for tests
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -42, 0) });
@@ -560,7 +560,8 @@ export function createTray(host, opts) {
     // light over it.
     highlight(on) {
       if (!scene) return;
-      const glowCol = styleId === 'ivory' ? '#ffcf73' : '#c8ffd8';
+      // on ivory a deep amber that reads on cream (painted, not added); on glass a bright green
+      const glowCol = styleId === 'ivory' ? '#c26a00' : '#c8ffd8';
       dice.forEach(d => {
         if (d.lamp) { d.group.remove(d.lamp); d.lamp = null; }
         d.core.children.forEach(m => {
@@ -568,7 +569,7 @@ export function createTray(host, opts) {
           if (m.userData.mat0) { m.material = m.userData.mat0; m.userData.mat0 = null; }
           if (!on || m.userData.lab !== d.value) return;
           m.userData.mat0 = m.material;
-          m.material = numTex(m.userData.lab, { glow: true, ink: glowCol, halo: styleId === 'ivory' ? 'rgba(255,190,80,.95)' : 'rgba(150,255,190,1)', font: STYLES[styleId].font }, styleId + '-lit');
+          m.material = numTex(m.userData.lab, { glow: true, solid: styleId === 'ivory', ink: glowCol, halo: styleId === 'ivory' ? 'rgba(255,160,30,.85)' : 'rgba(150,255,190,1)', font: STYLES[styleId].font }, styleId + '-lit');
         });
         if (on && dice.length <= 4) { d.lamp = new THREE.PointLight(styleId === 'ivory' ? 0xffc46a : 0x7dffa8, 6, 3.2, 2); d.lamp.position.set(0, d.radius * 1.6, 0); d.group.add(d.lamp); }
       });
@@ -576,12 +577,13 @@ export function createTray(host, opts) {
     },
     // Slide the settled dice apart (as if swept by a hand) to clear the
     // middle for the result: w is half the width to clear, in tray units.
+    // w: the half-width to clear, as a share of the tray's half-width.
     clearMiddle(w, ms) {
       if (!scene || !dice.length) return Promise.resolve();
-      w = w || 2.2; ms = ms || 380;
+      w = (w || .45) * floorBounds(cam, framed).x; ms = ms == null ? 380 : ms;
       // Half the dice to each side (by where they lie), spaced out from the
       // cleared middle and kept inside the tray.
-      const xMax = floorBounds(cam, framed).x + .5, all = dice.slice().sort((a, b) => a.group.position.x - b.group.position.x);
+      const xMax = floorBounds(cam, framed).x + .15, all = dice.slice().sort((a, b) => a.group.position.x - b.group.position.x);
       const half = Math.floor(all.length / 2), sides = [[all.slice(0, half).reverse(), -1], [all.slice(half), 1]], moves = [];
       if (all.length === 1) sides[1][0] = [];   // one die: it moves aside, to whichever side is nearer
       if (all.length === 1) sides[all[0].group.position.x < 0 ? 0 : 1][0] = all;
@@ -595,7 +597,7 @@ export function createTray(host, opts) {
       return new Promise(res => {
         const t0 = performance.now();
         const tick = (now) => {
-          const t = Math.max(0, Math.min(1, (now - t0) / ms)), e = 1 - Math.pow(1 - t, 3);
+          const t = ms ? Math.max(0, Math.min(1, (now - t0) / ms)) : 1, e = 1 - Math.pow(1 - t, 3);
           moves.forEach(([d, x0, x1]) => { d.group.position.x = x0 + (x1 - x0) * e; d.shadow.position.x = d.group.position.x + .12; });
           draw();
           if (t < 1) raf = requestAnimationFrame(tick); else { raf = 0; res(); }
