@@ -1957,6 +1957,12 @@
         '<button type="button" class="fn-btn fn-red" data-s="pdf">PDF (DD Form 315)</button></div>' +
         '<div class="fn-set-status" data-s="pdf-status"></div>';
     }
+    // 2026-12-09: the Dice Roller's 3D dice (assets/dice3d.js), on this device.
+    var curDice = lsGet('dg_dice_style') || 'glass';
+    html += '<div class="fn-set-row"><div><div class="fn-set-t">Dice</div><div class="fn-set-s">How the Dice Roller\'s dice look, on this device. Flat is the old, lighter roller.</div></div>' +
+      '<select class="fn-select" data-s="dice-style">' + [['glass', 'Glass (green)'], ['ivory', 'Ivory (bone)'], ['flat', 'Flat']].map(function (l) {
+        return '<option value="' + l[0] + '"' + (l[0] === curDice ? ' selected' : '') + '>' + esc(l[1]) + '</option>';
+      }).join('') + '</select></div>';
     html += '<div class="fn-set-row"><div><div class="fn-set-t">Tours</div><div class="fn-set-s">Short tours of the new features. Leave any of them whenever you like.</div></div>' +
       '<button type="button" class="fn-btn fn-red" data-s="tours">Show tours</button></div>';
     var wearOff = lsGet('dg_paper_wear') === 'off';
@@ -1986,6 +1992,11 @@
       else if (k === 'boot') { var off = lsGet(BOOT_OFF_KEY) !== '1'; lsSet(BOOT_OFF_KEY, off ? '1' : '0'); b.classList.toggle('fn-on', !off); b.textContent = off ? 'OFF' : 'ON'; }
       else if (k === 'reload') reloadMyAgents(body);
     };
+    var diceSel = body.querySelector('[data-s="dice-style"]');
+    if (diceSel) diceSel.addEventListener('change', function () {
+      lsSet('dg_dice_style', diceSel.value);
+      try { window.dispatchEvent(new CustomEvent('dg-dice-style', { detail: { style: diceSel.value } })); } catch (err) { /* old engine */ }
+    });
     var lookSel = body.querySelector('[data-s="paper-look"]');
     if (lookSel) lookSel.addEventListener('change', function () {
       lsSet('dg_paper_look', lookSel.value);

@@ -45,7 +45,9 @@ function readShellFilesAt(ref) {
   if (!match) {
     throw new Error(`Could not find SHELL_FILES array in sw.js at ${ref}`);
   }
-  return Array.from(match[1].matchAll(/'([^']+)'/g))
+  // LAZY_FILES (cached on first fetch, 2026-12-09) follow the same rule.
+  const lazy = src.match(/const LAZY_FILES = \[([\s\S]*?)\];/);
+  return Array.from((match[1] + (lazy ? lazy[1] : '')).matchAll(/'([^']+)'/g))
     .map((m) => m[1])
     .filter((f) => f !== './');
 }

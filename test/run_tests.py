@@ -15075,6 +15075,73 @@ def test_dice_roller_phone_not_dragged_by_scroll(p):
         record("dice-roller", f"no JS exceptions (drag, {vw}px)", not errs, str(errs[:3]))
         ctx.close()
 
+def test_dice_3d(p):
+    """2026-12-09: the Dice Roller's 3D dice (assets/dice3d.js). The tray
+    loads only once it's on screen; a roll throws the dice the roller
+    already chose (d% as a tens and a units d10, 2d6+3 as two d6s); the
+    notebook's Settings → Dice switches Glass / Ivory / Flat; a d3 (no
+    such die) and reduced motion fall back to the flat faces."""
+    def open_page(reduced=False):
+        ctx = p.new_context(viewport={"width": 1280, "height": 860}, reduced_motion="reduce" if reduced else "no-preference")
+        page = ctx.new_page()
+        errs = collect_errors(page)
+        install_notes_firestore_stub(page)
+        _block_fonts(page)
+        page.route("**/api.iconify.design/**", lambda r: r.abort())
+        page.add_init_script("try { sessionStorage.setItem('dg_boot_seen', '1'); localStorage.removeItem('dg_dice_style'); } catch (e) {}")
+        page.goto(f"{BASE}/rules-reference.html", wait_until="load", timeout=20000)
+        page.wait_for_function("() => !!(window.dgFieldNotes && window.dgDice)", timeout=10000)
+        return ctx, page, errs
+    loaded = lambda page: page.evaluate("() => performance.getEntriesByType('resource').some(e => /dice3d\\.js/.test(e.name))")
+    ctx, page, errs = open_page()
+    page.wait_for_timeout(600)
+    record("dice-3d", "three.js isn't loaded with the page", not loaded(page), "")
+    page.evaluate("() => window.dgFieldNotes.open('dice')")
+    ok = wait_for_condition(lambda: page.evaluate("() => !!document.querySelector('#dr-tray canvas') && !document.getElementById('dr-tray').hidden"), timeout_ms=15000)
+    if not ok:
+        record("dice-3d", "the 3D tray comes up (needs WebGL in this browser)", False, page.evaluate("() => [!!document.getElementById('dr-tray'), (document.getElementById('dr-tray') || {}).hidden]"))
+        ctx.close(); return
+    st = page.evaluate("() => [document.getElementById('dr-tray').getAttribute('data-style'), getComputedStyle(document.getElementById('dr-face-percent')).display, loaded()]".replace("loaded()", "performance.getEntriesByType('resource').some(e => /dice3d\\.js/.test(e.name))"))
+    record("dice-3d", "opening the Dice page loads the tray: glass dice, the flat faces hidden", st == ["glass", "none", True], str(st))
+    page.evaluate("() => { const o = Math.random; Math.random = () => 0.225; window.dgDice.roll(55, 'Search'); setTimeout(() => { Math.random = o; }, 30); }")
+    wait_for_condition(lambda: "SUCCESS" in page.inner_text("#dr-result-label"), timeout_ms=15000)
+    r = page.evaluate("() => [document.getElementById('dr-result-label').textContent, window.dgDice._last3d()]")
+    record("dice-3d", "a d% roll (23 against 55) throws a tens and a units d10 showing 20 and 3; SUCCESS once they land",
+           r[0] == "SUCCESS" and r[1] == [{"die": "d10t", "value": "20"}, {"die": "d10", "value": "3"}], str(r))
+    page.evaluate("() => window.dgFieldNotes.open('settings')")
+    page.wait_for_selector('[data-s="dice-style"]', timeout=5000)
+    page.select_option('[data-s="dice-style"]', "ivory")
+    record("dice-3d", "Settings → Dice: Ivory turns the tray to ivory, kept on this device",
+           page.evaluate("() => [document.getElementById('dr-tray').getAttribute('data-style'), localStorage.getItem('dg_dice_style')]") == ["ivory", "ivory"], "")
+    page.evaluate("() => window.dgFieldNotes.open('dice')")
+    page.evaluate("() => window.dgDice.rollExpr('2d6+3', 'Unarmed')")
+    wait_for_condition(lambda: "[" in page.inner_text("#dr-breakdown"), timeout_ms=15000)
+    r = page.evaluate("() => [document.getElementById('dr-result-label').textContent, document.getElementById('dr-breakdown').textContent, window.dgDice._last3d()]")
+    record("dice-3d", "2d6+3 throws two d6s showing the two rolls; the total and breakdown as before",
+           bool(re.match(r"^\[(\d), (\d)\] \+ 3$", r[1])) and r[2] == [{"die": "d6", "value": v} for v in re.findall(r"\d", r[1].split("]")[0])]
+           and int(r[0]) == sum(int(x["value"]) for x in r[2]) + 3, str(r))
+    page.evaluate("() => window.dgDice.rollExpr('1d3', 'Odd')")
+    wait_for_condition(lambda: page.evaluate("() => !window.dgDice._rolling && /^[123]$/.test(document.getElementById('dr-result-label').textContent)"), timeout_ms=15000)
+    r = page.evaluate("() => [document.getElementById('dr-tray').hidden, getComputedStyle(document.getElementById('dr-face-single')).display]")
+    record("dice-3d", "a d3 (no such die) shows on the flat face, the tray put away", r[0] is True and r[1] != "none", str(r))
+    page.evaluate("() => window.dgDice.roll(40, 'Alertness')")
+    wait_for_condition(lambda: page.evaluate("() => /SUCCESS|FAILURE|CRITICAL|FUMBLE/.test(document.getElementById('dr-result-label').textContent)"), timeout_ms=15000)
+    record("dice-3d", "…and the next d% roll brings the tray back", page.evaluate("() => !document.getElementById('dr-tray').hidden"), "")
+    page.evaluate("() => window.dgFieldNotes.open('settings')")
+    page.select_option('[data-s="dice-style"]', "flat")
+    page.evaluate("() => window.dgFieldNotes.open('dice')")
+    r = page.evaluate("() => [document.getElementById('dr-tray').hidden, getComputedStyle(document.getElementById('dr-face-percent')).display]")
+    record("dice-3d", "Settings → Dice: Flat puts the old flat dice back", r[0] is True and r[1] != "none", str(r))
+    record("dice-3d", "no JS errors (3D dice)", not errs, str(errs[:3]))
+    ctx.close()
+    ctx, page, errs = open_page(reduced=True)
+    page.evaluate("() => window.dgFieldNotes.open('dice')")
+    page.wait_for_timeout(1500)
+    r = page.evaluate("() => [document.getElementById('dr-tray').hidden, !!document.querySelector('#dr-tray canvas'), performance.getEntriesByType('resource').some(e => /dice3d\\.js/.test(e.name))]")
+    record("dice-3d", "reduced motion: no 3D dice (nothing loaded), the flat faces", r == [True, False, False], str(r))
+    record("dice-3d", "no JS errors (reduced motion)", not errs, str(errs[:3]))
+    ctx.close()
+
 def test_hub_dice_roller_learns_agent_from_iframe(p):
     """In the Hub the Dice Roller lives on the OUTER page, but the Agent's
     code gets set by the sheet inside the iframe -- and PR #44's
@@ -17019,7 +17086,9 @@ def test_friendly_clearance(p):
       const top = document.querySelector('#dr-history-list').innerText.split('\\n').find(l => l.indexOf('POW') >= 0) || '';
       const m = top.match(/(\\d+)\\/\\d+/);
       const t = document.querySelector('#dr-tens .dr-face-num').textContent, u = document.querySelector('#dr-units .dr-face-num').textContent;
-      return { pctShown: getComputedStyle(pct).display !== 'none', singleHidden: getComputedStyle(one).display === 'none',
+      // 2026-12-09: with the 3D dice up, the tray shows them and the flat faces hide.
+      const tray = document.getElementById('dr-tray'), d3 = !!(tray && !tray.hidden && document.getElementById('dr-face-area').classList.contains('dr-3d'));
+      return { pctShown: d3 || getComputedStyle(pct).display !== 'none', singleHidden: d3 || getComputedStyle(one).display === 'none',
                faceLabel: document.getElementById('dr-face-label').textContent, rolled: m ? +m[1] : null,
                shown: (t === '00' && u === '0') ? 100 : (+t + +u), activeBtn: (document.querySelector('.dr-die-btn-active') || {}).dataset?.die || null };
     }""")
@@ -17478,6 +17547,7 @@ def main():
         safe(test_field_notes_shell, browser, area="notebook-shell")
         safe(test_friendly_pregen_builder, browser, area="friendly")
         safe(test_dice_roller_phone_not_dragged_by_scroll, browser, area="dice-roller")
+        safe(test_dice_3d, browser, area="dice-3d")
         safe(test_hub_dice_roller_learns_agent_from_iframe, browser, area="dice-roller")
         safe(test_agent_file_storage_plates_and_refresh, browser, area="journey")
         safe(test_auto_created_brief_uses_titles_and_player, browser, area="journey")

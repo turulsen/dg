@@ -102,6 +102,71 @@
     // selected die's face back first -- otherwise a d% roll animates
     // into the hidden percentile face and the stale d10 stays on screen.
     let _exprShown = false;
+
+    /* ── 3D dice (2026-12-09, assets/dice3d.js) ────────────────────────
+       A tray in the face area where real dice tumble and land on the
+       value already chosen below -- the 3D side only shows it. Loaded
+       with import() the first time the tray comes into view; until then,
+       and for good when 3D can't run (no WebGL, reduced motion, the
+       notebook's Settings → Dice: Flat, the import failing), the flat
+       faces animate as before. The flat faces always get the numbers
+       too, so everything that reads them still does. */
+    const DICE3D_URL = (() => { try { return new URL('dice3d.js', document.currentScript.src).href; } catch (e) { return ''; } })();
+    let _tray = null, _trayP = null, _trayDead = false, _last3d = null;
+    function diceStyle() { try { const v = localStorage.getItem('dg_dice_style'); return v === 'ivory' || v === 'flat' ? v : 'glass'; } catch (e) { return 'glass'; } }
+    function want3d() {
+        if (!DICE3D_URL || _trayDead || diceStyle() === 'flat') return false;
+        try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) { /* old browser */ }
+        return true;
+    }
+    function trayShown() { return !!(_tray && _e && _e.tray && !_e.tray.hidden && _e.tray.getClientRects().length); }
+    function set3d(on) {
+        if (!_e || !_e.faceArea) return;
+        _e.faceArea.classList.toggle('dr-3d', !!on);
+        _e.tray.hidden = !on;
+        if (on) _e.tray.setAttribute('data-style', diceStyle());
+    }
+    function loadTray() {
+        if (_tray || _trayP || !_e || !_e.tray || !want3d()) return _trayP;
+        _trayP = import(DICE3D_URL).then(m => {
+            if (!m.webglOK()) throw new Error('no WebGL');
+            set3d(true);
+            _tray = m.createTray(_e.tray, { style: diceStyle() });
+            _tray.show(restingDice());
+            return _tray;
+        }).catch(err => {
+            console.warn('dice-roller: 3D dice off, flat dice instead', err && err.message);
+            _trayDead = true; _trayP = null; _tray = null; set3d(false);
+            return null;
+        });
+        return _trayP;
+    }
+    const D3_SIDES = { 4: 'd4', 6: 'd6', 8: 'd8', 10: 'd10', 12: 'd12', 20: 'd20' };
+    function pctDice(v) {
+        return [{ die: 'd10t', value: v === 100 ? '00' : String(Math.floor(v / 10) * 10).padStart(2, '0') }, { die: 'd10', value: String(v % 10) }];
+    }
+    // The selected die, at rest, before anything's rolled.
+    function restingDice() {
+        if (_activeDie === 'dpct') return pctDice(Math.floor(Math.random() * 100) + 1);
+        const sides = DICE_MAP.get(_activeDie)?.sides || 20;
+        return [{ die: D3_SIDES[sides] || 'd20', value: String(Math.floor(Math.random() * sides) + 1) }];
+    }
+    // Plays the throw when the tray is up; resolves at once otherwise.
+    function throw3d(list) {
+        if (list && _tray && diceStyle() !== 'flat') set3d(true);
+        if (!list || !trayShown()) return Promise.resolve();
+        _last3d = list;
+        _e.tray.setAttribute('data-style', diceStyle());
+        return _tray.roll(list, diceStyle()).catch(() => { /* a lost context: the flat faces have it */ });
+    }
+    function onDiceStyle() {
+        if (!_e || !_e.tray) return;
+        if (diceStyle() === 'flat') { set3d(false); return; }
+        if (_tray) { set3d(true); _tray.setStyle(diceStyle()); }
+        else if (!_trayDead) loadTray();
+    }
+    window.addEventListener('dg-dice-style', onDiceStyle);
+    window.addEventListener('storage', e => { if (e.key === 'dg_dice_style') onDiceStyle(); });
     let _e = null;     // cached DOM nodes, populated after buildPanel
 
     /* ── Percentile result tiers (Delta Green Agent's Handbook pp.44-45) ── */
@@ -195,6 +260,7 @@
         });
         if (_e.nameEl) _e.nameEl.textContent = '';
         if (_e.manualEl && id !== 'dpct') _e.manualEl.value = '';
+        if (_tray && !_rolling && diceStyle() !== 'flat') { set3d(true); _tray.show(restingDice(), diceStyle()); }
     }
 
     function resetResult() {
@@ -968,11 +1034,12 @@
             });
         }
 
-        if (isPct) {
-            animatePercent(rawVal, onDone);
-        } else {
-            animateSingle(singleFace, sides, rawVal, onDone);
-        }
+        // The flat faces always animate (and get the numbers); the 3D
+        // throw, when the tray is up, finishes first or last -- the result
+        // shows once both are done.
+        const flat = new Promise(res => { if (isPct) animatePercent(rawVal, res); else animateSingle(singleFace, sides, rawVal, res); });
+        const dice3 = isPct ? pctDice(rawVal) : (D3_SIDES[sides] ? [{ die: D3_SIDES[sides], value: String(rawVal) }] : null);
+        Promise.all([flat, throw3d(dice3)]).then(onDone);
 
         if (panel?.classList.contains('dr-collapsed')) togglePanel();
     }
@@ -1052,7 +1119,11 @@
             exprStr = `${expr.count > 1 ? expr.count : ''}d${expr.sides}${mod}`;
         }
 
-        animateSingle(_e.singleFace, expr.count * expr.sides, total, () => {
+        const dice3 = D3_SIDES[expr.sides] && expr.count <= 10 ? rolls.map(v => ({ die: D3_SIDES[expr.sides], value: String(v) })) : null;
+        if (dice3 === null && trayShown()) set3d(false);   // a d3, d100 or a fistful: the flat face says it
+        else if (dice3 && _tray && !_e.faceArea.classList.contains('dr-3d') && diceStyle() !== 'flat') set3d(true);
+        const flatDone = new Promise(res => animateSingle(_e.singleFace, expr.count * expr.sides, total, res));
+        Promise.all([flatDone, throw3d(dice3)]).then(() => {
             if (resultLabel) { resultLabel.textContent = String(total); resultLabel.style.color = ''; }
             if (resultBox) resultBox.className = 'dr-result-box';
             let breakdownText = '';
@@ -1239,6 +1310,17 @@
             '.dr-die-btn-active{opacity:1!important;border-color:var(--dg-widget-accent)!important;',
             'background:color-mix(in srgb,var(--dg-widget-accent) 12%,transparent)!important;}',
             '#dr-face-area{display:flex;justify-content:center;min-height:84px;align-items:center;}',
+            // 3D dice: the tray takes the face area; the flat faces hide.
+            '#dr-face-area.dr-3d #dr-face-single,#dr-face-area.dr-3d #dr-face-percent{display:none!important;}',
+            '#dr-tray{position:relative;width:100%;height:150px;border-radius:10px;overflow:hidden;background:#000;}',
+            '#dr-tray[hidden]{display:none;}',
+            '#fn-root #dr-tray{height:180px;}',
+            '#dr-tray::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:10px;',
+            'box-shadow:inset 0 10px 18px rgba(0,0,0,.75),inset 0 -4px 10px rgba(0,0,0,.5),inset 8px 0 14px rgba(0,0,0,.5),inset -8px 0 14px rgba(0,0,0,.5);}',
+            '#dr-tray[data-style=ivory]{box-shadow:0 0 0 3px #3a2618,0 0 0 4px rgba(0,0,0,.6);}',
+            '#dr-tray[data-style=ivory]::after{content:"";position:absolute;inset:7px;z-index:2;pointer-events:none;border-radius:6px;',
+            'border:1.5px dashed rgba(214,176,120,.55);filter:drop-shadow(0 1px 0 rgba(0,0,0,.7));}',
+            '#dr-tray[data-style=glass]{box-shadow:0 0 0 2px #0d1a12,0 0 0 3px rgba(92,255,149,.18);}',
             '.dr-face-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;}',
             '#dr-face-single .dr-die-face{width:70px;height:70px;font-size:28px;}',
             '.dr-face-type{font-size:9px;letter-spacing:.12em;opacity:.45;margin-top:2px;}',
@@ -1359,6 +1441,7 @@
   ${handlerMode ? '' : `
   <div id="dr-die-pills">${diePills}</div>
   <div id="dr-face-area">
+    <div id="dr-tray" hidden></div>
     <div id="dr-face-single" style="display:none;" class="dr-face-wrap">
       <div class="dr-die-face dr-shape-d10" id="dr-single-face"><span class="dr-face-num">--</span></div>
       <div class="dr-face-type" id="dr-face-label">D6</div>
@@ -1424,6 +1507,8 @@
             historyList: $('dr-history-list'),
             cellFilter: $('dr-cell-filter'),
             handlerGate: $('dr-handler-gate'),
+            faceArea: $('dr-face-area'),
+            tray: $('dr-tray'),
         };
 
         // Wire events via addEventListener — no global dgDice dependency in markup
@@ -1436,6 +1521,11 @@
             togglePanel();
         });
         if (!handlerMode) {
+            // The 3D dice load the first time the tray area is on screen.
+            if (_e.faceArea && window.IntersectionObserver && want3d()) {
+                const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); loadTray(); } });
+                io.observe(_e.faceArea);
+            }
             _e.dieBtns.forEach(b => b.addEventListener('click', () => selectDie(b.dataset.die)));
             $('dr-roll-btn').addEventListener('click', rollManual);
             _e.manualEl.addEventListener('keydown', e => { if (e.key === 'Enter') rollManual(); });
@@ -1520,6 +1610,8 @@
     window.dgDice = {
         roll: rollPercent, rollManual, recordRoll, rollExpr: rollExpression, setIdentity,
         firebase: ensureFirebaseApi, _toggle: togglePanel, _select: selectDie,
+        // for tests: the dice the 3D tray last threw ([{ die, value }]), or null
+        _last3d: () => _last3d,
     };
 
     /* ── Relay listener: only an instance with a real panel of its own
