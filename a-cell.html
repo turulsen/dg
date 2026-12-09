@@ -5980,6 +5980,9 @@
   // attempt that was built, tested, and deliberately abandoned for poor
   // audio quality (see design-graveyard/table-radio-audio-soundscape's
   // own RETROSPECTIVE.md).
+  // Each group's colour on the library shelf (2026-12-09): the loops' spines, each
+  // group's cartridges (STINGER_GROUPS[].color).
+  var AMBIENT_COLOR = '#3f6fa8';
   var AMBIENT_LAYERS = [
     { id: 'alien-lunch', label: 'Alien Lunch' },
     { id: 'any-human-heart', label: 'Any Human Heart' },
@@ -6007,7 +6010,7 @@
   var SOUND_REMOVE_GRACE_MS = 8000;
   var endedStingers = {};
   var STINGER_GROUPS = [
-    { label: 'Screams & Laughter', stingers: [
+    { label: 'Screams & Laughter', color: '#b3241c', stingers: [
       { id: 'scream-01', label: 'Scream 01' },
       { id: 'scream-02', label: 'Scream 02' },
       { id: 'scream-03', label: 'Scream 03' },
@@ -6017,7 +6020,7 @@
       { id: 'evil-baby-cry', label: 'Evil Baby Cry' },
       { id: 'evil-baby-sound', label: 'Evil Baby Sound' }
     ] },
-    { label: 'Impacts & Weather', stingers: [
+    { label: 'Impacts & Weather', color: '#c47a1a', stingers: [
       { id: 'impact-ghost', label: 'Impact: Ghost' },
       { id: 'impact-metal', label: 'Impact: Metal' },
       { id: 'impact-slam', label: 'Impact: Slam' },
@@ -6025,14 +6028,14 @@
       { id: 'thunder-01', label: 'Thunder 01' },
       { id: 'thunder-02', label: 'Thunder 02' }
     ] },
-    { label: 'Bells, Rhythm & Texture', stingers: [
+    { label: 'Bells, Rhythm & Texture', color: '#8a6a2a', stingers: [
       { id: 'bells-distant', label: 'Bells: Distant' },
       { id: 'bells-vinyl', label: 'Bells: Vinyl' },
       { id: 'hell-drum-loop-01', label: 'Hell Drum Loop 01' },
       { id: 'hell-drum-loop-02', label: 'Hell Drum Loop 02' },
       { id: 'weird-choir-vinyl-crackle', label: 'Weird Choir (Vinyl Crackle)' }
     ] },
-    { label: 'Creatures & Voices', stingers: [
+    { label: 'Creatures & Voices', color: '#4f8a3a', stingers: [
       { id: 'cat-whimper-01', label: 'Cat Whimper 01' },
       { id: 'cat-whimper-02', label: 'Cat Whimper 02' },
       { id: 'dog-whimper', label: 'Dog Whimper' },
@@ -6045,7 +6048,7 @@
       { id: 'cat-meow', label: 'Cat Meow' },
       { id: 'dog-barking', label: 'Dog Barking' }
     ] },
-    { label: 'Gunfire & Violence', stingers: [
+    { label: 'Gunfire & Violence', color: '#6b6b6b', stingers: [
       { id: 'gunshot-pistol', label: 'Gunshot: Pistol' },
       { id: 'gunshot-shotgun', label: 'Gunshot: Shotgun' },
       { id: 'shotgun-cock', label: 'Shotgun: Racked' },
@@ -6054,7 +6057,7 @@
       { id: 'chains-dragging', label: 'Chains Dragging' }
     ] },
     // Added 2026-12-09 (the Handler's sound pack; levelled to about -16 LUFS).
-    { label: 'Rites & Chants', stingers: [
+    { label: 'Rites & Chants', color: '#7a3fa0', stingers: [
       { id: 'witch-incantation-01', label: 'Witch Incantation 01' },
       { id: 'witch-incantation-02', label: 'Witch Incantation 02' },
       { id: 'azathoth-calling', label: 'Azathoth Calling' },
@@ -6062,7 +6065,7 @@
       { id: 'tribal-ritual-speech', label: 'Tribal Ritual Speech' }
     ] },
     // Added 2026-11-02 (18 s, -15.7 LUFS, level with the rest).
-    { label: 'Street & Sirens', stingers: [
+    { label: 'Street & Sirens', color: '#1f7a7a', stingers: [
       { id: 'police-siren', label: 'Police Siren' }
     ] }
   ];
@@ -7988,6 +7991,7 @@
     },
     tracks: function () { return tracks.slice(); },
     ambientList: function () { return AMBIENT_LAYERS.slice(); },
+    ambientColor: function () { return AMBIENT_COLOR; },
     stingerGroups: function () { return STINGER_GROUPS; },
     label: function (kind, id) { return kind === 'ambient' ? ambientLabel_(id) : stingerLabel_(id); },
     // A track loops unless it's on the cue list with auto-advance on (then

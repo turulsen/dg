@@ -1522,7 +1522,7 @@ timestamp every device reads. A small persistent widget
   Screams & Laughter, Impacts & Weather, Bells/Rhythm/Texture, and
   Creatures & Voices. A new one needs its file in `assets/stingers/`
   (MP3: iOS doesn't reliably play Ogg) and an entry in A-Cell's
-  `STINGER_GROUPS` (seven groups since v3.38.1: Screams & Laughter, Impacts & Weather, Bells, Rhythm & Texture, Creatures & Voices, Gunfire & Violence, Rites & Chants, Street & Sirens; new sounds are levelled to about -16 LUFS with ffmpeg's loudnorm, 192 kbps stereo); `test_stinger_files_exist` checks the two match, and the loops (`assets/ambient/`, `AMBIENT_LAYERS`) likewise. Firing one appends a fresh
+  `STINGER_GROUPS` (seven groups since v3.38.1: Screams & Laughter, Impacts & Weather, Bells, Rhythm & Texture, Creatures & Voices, Gunfire & Violence, Rites & Chants, Street & Sirens; new sounds are levelled to about -16 LUFS with ffmpeg's loudnorm, 192 kbps stereo); `test_stinger_files_exist` checks the two match, and the loops (`assets/ambient/`, `AMBIENT_LAYERS`) likewise. On the Library's shelf each group has its own colour (`STINGER_GROUPS[].color`, `AMBIENT_COLOR` for the loops' spines): the cartridges stand under their group's name, since v3.38.1. Firing one appends a fresh
   instance (`id, fired_at, started_at, paused, paused_at, loop`) to an
   array of recent fires (non-looping ones trimmed to the last 5; a
   stinger a Handler turns into a loop is exempt from that trim and

@@ -261,10 +261,11 @@
     var tracks = m.tracks().filter(function (x) { return hit(x.title || x.url); });
     tracks.forEach(function (x) { m.measure(x); });
     var loops = m.ambientList().filter(function (a) { return hit(a.label); });
-    var carts = [];
-    m.stingerGroups().forEach(function (g) { g.stingers.forEach(function (x) { if (hit(x.label)) carts.push(x); }); });
+    // The effects by group, each group in its own colour (2026-12-09).
+    var cgroups = m.stingerGroups().map(function (g) { return { label: g.label, color: g.color || '', carts: g.stingers.filter(function (x) { return hit(x.label); }) }; }).filter(function (g) { return g.carts.length; });
+    var loopColor = m.ambientColor ? m.ambientColor() : '';
     function spine(kind, ref, label, foot) {
-      var c = CASE[hash(ref) % CASE.length], h = kind === 'ambient' ? 120 : 132 + hash(label) % 22;
+      var c = kind === 'ambient' && loopColor ? loopColor : CASE[hash(ref) % CASE.length], h = kind === 'ambient' ? 120 : 132 + hash(label) % 22;
       return '<button type="button" class="ac-spn' + (onTape(t, kind, ref) ? ' used' : '') + (mu.pop === kind + ':' + ref ? ' on' : '') + '" style="--c:' + c + ';--h:' + h + 'px" data-kind="' + kind + '" data-ref="' + esc(ref) + '" title="' + esc(label) + '">' +
         '<span>' + esc(label) + '</span><em>' + esc(foot) + '</em></button>';
     }
@@ -273,9 +274,11 @@
       '<span class="ac-rhint">' + (t ? 'Adding to <b>' + esc(t.name) + '</b>' : 'Open a tape to add to it') + '</span></div>';
     if (mu.f === 'all' || mu.f === 'tracks') html += '<div class="ac-shelf"><div class="ac-spines">' + (tracks.length ? tracks.map(function (x) { return spine('track', x.track_id, x.title || x.url, T().fmt(x.duration) || '·:··'); }).join('') : '<span class="ac-rnone">' + (q ? 'No track matches.' : 'No tracks yet — upload one below.') + '</span>') + '</div><span class="ac-sl">Tracks</span></div>';
     if (mu.f === 'all' || mu.f === 'loops') html += '<div class="ac-shelf"><div class="ac-spines ac-loops">' + loops.map(function (a) { return spine('ambient', a.id, a.label, '∞'); }).join('') + '</div><span class="ac-sl">Ambience · loops</span></div>';
-    if (mu.f === 'all' || mu.f === 'effects') html += '<div class="ac-carts">' + carts.map(function (x) {
-      return '<button type="button" class="ac-cart' + (onTape(t, 'stinger', x.id) ? ' used' : '') + (mu.pop === 'stinger:' + x.id ? ' on' : '') + '" style="--c:' + CART[hash(x.id) % CART.length] + '" data-kind="stinger" data-ref="' + esc(x.id) + '">' + esc(x.label) + '</button>';
-    }).join('') + '</div><div class="ac-sl2">Effects · cartridges</div>';
+    if (mu.f === 'all' || mu.f === 'effects') html += cgroups.map(function (g) {
+      return '<div class="ac-cgroup" style="--gc:' + esc(g.color || '#6b5a3a') + '"><div class="ac-cgl">' + esc(g.label) + ' · ' + g.carts.length + '</div><div class="ac-carts">' + g.carts.map(function (x) {
+        return '<button type="button" class="ac-cart' + (onTape(t, 'stinger', x.id) ? ' used' : '') + (mu.pop === 'stinger:' + x.id ? ' on' : '') + '" style="--c:' + esc(g.color || CART[hash(x.id) % CART.length]) + '" data-kind="stinger" data-ref="' + esc(x.id) + '">' + esc(x.label) + '</button>';
+      }).join('') + '</div></div>';
+    }).join('') + (cgroups.length ? '' : '<span class="ac-rnone">No effect matches.</span>') + '<div class="ac-sl2">Effects · cartridges</div>';
     html += '<div class="ac-blank"><label class="ac-bt">⇪ Upload an .mp3 to the library<input type="file" accept="audio/mpeg,.mp3" hidden data-mu-file></label></div>' +
       (mu.upload ? '<form class="ac-upf" data-mu-upf><b>' + esc(mu.upload.name) + '</b><input placeholder="Title" value="' + esc(mu.upload.name.replace(/\.mp3$/i, '')) + '" data-mu-uptitle><button type="submit" class="ac-btn p">Upload</button><button type="button" class="ac-btn" data-mu="upcancel">Cancel</button></form>' : '') +
       (m.uploadStatus() ? '<div class="ac-upst">' + esc(m.uploadStatus()) + '</div>' : '');

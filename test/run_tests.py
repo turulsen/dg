@@ -4342,9 +4342,14 @@ def test_acell_library(p):
     acell_open(page, "music")
     push_collection(page, "tracks") if page.evaluate("() => (window.__dgFirestoreListeners || []).some(l => l.path === 'tracks')") else None
     wait_for_condition(lambda: page.locator("#ac-shelf .ac-spn[data-kind=track]").count() == 2, timeout_ms=5000)
-    record("acell-library", "the shelf: tracks (their time on the spine), the seven loops, effects as cartridges",
-           page.locator("#ac-shelf .ac-spn[data-kind=ambient]").count() == 7 and page.locator("#ac-shelf .ac-cart").count() > 10
+    nloops = page.evaluate("() => window.dgAcellMusic.ambientList().length")
+    record("acell-library", "the shelf: tracks (their time on the spine), every loop, effects as cartridges",
+           page.locator("#ac-shelf .ac-spn[data-kind=ambient]").count() == nloops >= 14 and page.locator("#ac-shelf .ac-cart").count() > 10
            and page.inner_text("#ac-shelf .ac-spn[data-ref=trk_1] em") == "3:02", page.inner_text("#ac-shelf .ac-spn[data-ref=trk_1]"))
+    # 2026-12-09: the cartridges stand in their groups, each group in its own colour.
+    grp = page.evaluate("""() => { var gs = window.dgAcellMusic.stingerGroups(); return [document.querySelectorAll('#ac-shelf .ac-cgroup').length, gs.length,
+      Array.from(document.querySelectorAll('#ac-shelf .ac-cgroup')).every(function (el, i) { var c = gs[i].color; return Array.from(el.querySelectorAll('.ac-cart')).every(function (b) { return b.style.getPropertyValue('--c') === c; }); })]; }""")
+    record("acell-library", "effects stand in their groups on the shelf, each group's cartridges in its own colour", grp[0] == grp[1] and grp[2], str(grp))
     wait_for_condition(lambda: page.locator("#ac-tapes .ac-tcard").count() == 1, timeout_ms=5000)
     record("acell-library", "Tapes: the session's operation's tape, opened, on its rack",
            "Lighthouse · dread" in page.inner_text("#ac-tapes .ac-tcard") and "Lighthouse · dread" in page.inner_text("#ac-tapes .ac-topen") and "9:23" in page.inner_text("#ac-tapes .ac-topen"), page.inner_text("#ac-tapes")[:300])
