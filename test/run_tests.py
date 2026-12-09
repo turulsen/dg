@@ -6395,6 +6395,15 @@ def test_acell_play_notebook_rows_fit_window(p):
       return { nbH: Math.round(nb.height), nbBottom: Math.round(nb.bottom), padsTop: Math.round(pd.top), vh: innerHeight, rows: (L.notebook || {}).h, padsY: (L.pads || {}).y }; }""")
     record("acell-play", "iPad-size window: the notebook's rows fit the window (not only its frame)", r["nbH"] <= r["vh"] and r["rows"] is not None and r["rows"] < 15, str(r))
     record("acell-play", "…and the Effect pads sit right under it, no invisible band between", 0 <= r["padsTop"] - r["nbBottom"] <= 16 and r["padsY"] == r["rows"], str(r))
+    # The combat mat too (its drawing tools sit at its foot): Combat's 12 rows fit an 820px window.
+    page.click("#ac-modes [data-mode=play]")
+    page.evaluate("() => window.dgAcPlay.arrange(true)")
+    page.wait_for_selector(".pd-drawer [data-pd=preset][data-n=Combat]", timeout=4000)
+    page.click(".pd-drawer [data-pd=preset][data-n=Combat]")
+    page.wait_for_selector(".pd-o[data-o=mat]", timeout=6000)
+    page.wait_for_timeout(500)
+    m = page.evaluate("() => { var r = document.querySelector('.pd-o[data-o=mat]').getBoundingClientRect(); return [Math.round(r.height), innerHeight, (JSON.parse(localStorage.getItem('dg_acell_desk_v3')).items.mat || {}).h]; }")
+    record("acell-play", "…and the combat mat's rows fit the window too, its tools on screen", m[0] <= m[1] and m[2] < 12, str(m))
     record("acell-play", "no JS errors (notebook rows)", not errs, str(errs))
     page.close()
 

@@ -47,10 +47,10 @@
     // The combat mat (2026-11-17) comes put away: Combat or the drawer brings it out.
     if (!l.items.mat && l.away.indexOf('mat') < 0) l.away.push('mat');
     Object.keys(OBJ).forEach(function (id) { if (!l.items[id] && l.away.indexOf(id) < 0 && DEFAULT.items[id]) l.items[id] = clone(DEFAULT.items[id]); });
-    var nbh = l.items.notebook ? l.items.notebook.h : 0;
+    var tall = ['notebook', 'mat'].map(function (id) { return l.items[id] ? l.items[id].h : 0; });
     Object.keys(l.items).forEach(function (id) { if (!OBJ[id] || l.away.indexOf(id) >= 0) delete l.items[id]; else fit(l.items[id], id); });
-    // The notebook just lost rows to the window (maxRows): what was under it moves up.
-    if (l.items.notebook && l.items.notebook.h < nbh && l.autoClose !== false) setTimeout(function () { compact(); save(); st.built = ''; if (st.open) build(); }, 0);
+    // The notebook or the mat just lost rows to the window (maxRows): what was under it moves up.
+    if (['notebook', 'mat'].some(function (id, k) { return l.items[id] && l.items[id].h < tall[k]; }) && l.autoClose !== false) setTimeout(function () { compact(); save(); st.built = ''; if (st.open) build(); }, 0);
     // The deck holds the compact player since 2026-10-30 (9 rows): a layout
     // the earlier version stretched to 13 comes back to 9 once; a saved
     // deck smaller than the player's least grows, what it covers moves down.
@@ -61,20 +61,25 @@
     if (!l.gaps1) setTimeout(function () { if (L.autoClose !== false) compact(); L.gaps1 = true; save(); }, 0);
     return l;
   })();
-  // The notebook is never taller than the window, in rows (2026-12-09):
+  // The notebook and the combat mat are never taller than the window, in
+  // rows (2026-12-09; the mat's drawing tools sit at its foot):
   // on an iPad its 15 rows ran below the screen, so a long note's end
   // couldn't be reached. v3.37.1 capped only the block's drawn height, and
   // its leftover rows stayed on the grid as an invisible band: an Effect
   // pads block moved up onto it traded places with the notebook. Its rows
   // are capped instead, so what you see is what it takes up.
+  function windowHigh() { return ['notebook', 'mat']; }   // a function: fit() runs while the layout loads, before any var here is set
   function maxRows(id) {
-    if (id !== 'notebook' || window.innerWidth <= 720) return 30;
-    return Math.max(MIN.notebook[1], Math.floor((window.innerHeight - 16 + GAP) / (ROW + GAP)));
+    if (windowHigh().indexOf(id) < 0 || window.innerWidth <= 720) return 30;
+    return Math.max(MIN[id][1], Math.floor((window.innerHeight - 16 + GAP) / (ROW + GAP)));
   }
   function clampNotebook() {
-    var r = L.items.notebook;
-    if (!r || r.h <= maxRows('notebook')) return false;
-    r.h = maxRows('notebook');
+    var cut = false;
+    windowHigh().forEach(function (id) {
+      var r = L.items[id];
+      if (r && r.h > maxRows(id)) { r.h = maxRows(id); cut = true; }
+    });
+    if (!cut) return false;
     if (autoClose()) compact();
     save();
     return true;

@@ -8214,7 +8214,10 @@ resize never gives it more rows than the window fits, and what was under
 it moves up (when gaps close by themselves). The CSS cap is gone, so the
 block and the room it takes are always the same. Presets on a shorter
 window get a slightly shorter notebook (Investigation's 14 rows are 13 in
-a 950px window). `test_acell_play_notebook_rows_fit_window` loads the
-reported layout at 1180x820 and fails on the old code;
+a 950px window). Reported the same day for the **combat mat**: its block
+(Combat's 12 rows, 828px) ran below an iPad's 820px window, with its
+drawing tools and corner at its foot off screen; it gets the same cap.
+`test_acell_play_notebook_rows_fit_window` loads the reported layout at
+1180x820 (and Combat for the mat) and fails on the old code;
 `test_acell_play_layouts` expects the capped rows. `sw.js` `CACHE_NAME`
 v372.
