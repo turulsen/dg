@@ -5119,7 +5119,8 @@ def test_acell_mat_tokens_panel(p):
     page.close()
 
 ACELL_LITERAL_COLOUR_CEILING = {   # 2026-12-07, v3.35.0: what's left after the move to named colours -- the props (post-its, cassettes, the console, the radio, the mat's map, stamps, the ID card) and dark frames that look the same in both looks
-    'assets/acell-shell.css': 104, 'assets/acell-play.css': 108, 'assets/acell-mobile.css': 81,
+    'assets/acell-shell.css': 104, 'assets/acell-play.css': 109,  # +1 2026-12-09: white on the evidence box's red tab, the same in both looks
+    'assets/acell-mobile.css': 81,
     'assets/acell-vault.css': 12, 'assets/acell-mat.css': 100, 'assets/acell-handover.js': 1,
     'assets/acell-tape-editor.js': 6, 'assets/acell-ids.js': 4, 'a-cell.html': 156,
 }
