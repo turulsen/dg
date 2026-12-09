@@ -32,7 +32,7 @@
    through this whole migration -- not random flakiness, one bad path
    silently breaking the update mechanism itself.
    ══════════════════════════════════════════════ */
-const CACHE_NAME = 'dg-hub-shell-v378';
+const CACHE_NAME = 'dg-hub-shell-v379';
 
 const SHELL_FILES = [
   './',
@@ -162,6 +162,7 @@ const LAZY_FILES = [
   'assets/vendor/three/ConvexGeometry.js',
   'assets/vendor/three/ConvexHull.js',
   'assets/vendor/three/BufferGeometryUtils.js',
+  'assets/vendor/cannon/cannon-es.min.js',
 ];
 
 self.addEventListener('install', (event) => {

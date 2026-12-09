@@ -73,9 +73,17 @@ three.js r160, `assets/vendor/three/`, MIT) only shows it. The roller puts
 a `#dr-tray` in its face area and `import()`s the module the first time
 an `IntersectionObserver` sees that area on screen (the notebook's Dice
 page, or the floating panel opened). `createTray(host, { style })` returns
-`roll([{ die, value }], style)` (a scripted tumble, about a second: thrown
-in from one side, three falling hops, a spin that unwinds into the final
-orientation, so it always lands exactly on `value`), `show()` (at rest),
+`roll([{ die, value }], style)` (v3.40.1: a real throw on cannon-es
+physics, `assets/vendor/cannon/` -- the tray's floor and four walls are
+what the camera frames, inset; the dice start apart on a grid by the
+throwing side and are thrown across with spin; `simulate()` steps at 60
+a second until every body sleeps and records each frame; then each die's
+`core` (the numbering, inside the body's group) is turned by one of the
+die's own symmetries (`symmetry()`: a turn mapping its corners onto its
+corners) so `value` sits on the face that landed up, and the frames play
+back in real time -- a die left leaning is thrown again, unseen, up to 12
+times, the best kept; numbers are turned by their face's symmetry to read
+from the viewer), `show()` (at rest),
 `setStyle()`, `resize()`, `destroy()`; it draws only while dice move. The
 dice are data, `DICE[id] = { shape, labels, read, size }` (`d4` read at
 the top corner; `d10t` is the tens die, 00-90; opposite faces add up as on

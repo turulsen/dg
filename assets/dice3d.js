@@ -16,7 +16,8 @@
    registerDie() / registerStyle() add more (custom dice).
 
    createTray(host, { style }) -> {
-     roll([{ die, value }], style?) -> Promise (resolves once they settle),
+     roll([{ die, value }], style?) -> Promise (resolves once they settle;
+       v3.40.1: a real throw, cannon-es physics -- see roll()),
      show([{ die, value }], style?) -- the same dice, at rest, no tumble,
      setStyle(id), resize(), destroy() }
    Rendering runs only while dice move; at rest one frame is drawn and the
@@ -26,6 +27,7 @@ import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 import { RoundedBoxGeometry } from './vendor/three/RoundedBoxGeometry.js';
 import { ConvexGeometry } from './vendor/three/ConvexGeometry.js';
 import { toCreasedNormals } from './vendor/three/BufferGeometryUtils.js';
+import * as CANNON from './vendor/cannon/cannon-es.min.js';
 
 /* ── procedural textures (made once per page, on first use) ── */
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -237,18 +239,23 @@ function orient(m, n, up) { m.quaternion.setFromRotationMatrix(new THREE.Matrix4
 
 // One die: { group, top: { n, up } for each value, radius }.
 function makeDie(id, st, styleId, mat) {
-  const def = DICE[id], size = def.size || 1, grp = new THREE.Group(), tops = {};
-  const body = new THREE.Mesh(bodyGeo(def.shape, size), mat); body.castShadow = true; body.receiveShadow = true; grp.add(body);
+  // grp is where the die is (the physics body); core, inside it, carries
+  // the numbering and turns by one of the die's own symmetries so the
+  // chosen number ends up where the throw landed (see roll()).
+  const def = DICE[id], size = def.size || 1, grp = new THREE.Group(), core = new THREE.Group(), tops = {};
+  grp.add(core);
+  const body = new THREE.Mesh(bodyGeo(def.shape, size), mat); body.castShadow = true; body.receiveShadow = true; core.add(body);
+  const sym = def.shape === 'd6' ? 4 : def.shape === 'd12' ? 5 : (def.shape === 'd8' || def.shape === 'd20') ? 3 : 1;
   const put = (m, at, n) => {
     const ray = new THREE.Raycaster(at.clone().addScaledVector(n, 3), n.clone().negate()), hit = ray.intersectObject(body)[0];
-    m.position.copy(hit ? hit.point : at).addScaledVector(n, .003); m.userData.num = true; grp.add(m);
+    m.position.copy(hit ? hit.point : at).addScaledVector(n, .003); m.userData.num = true; m.userData.sym = sym; core.add(m);
   };
   if (def.shape === 'd6') {
     // [normal, the way its number's top points, which label]: opposite sides add to 7
     const F = [[[0, 1, 0], [0, 0, -1], 0], [[0, -1, 0], [0, 0, 1], 5], [[1, 0, 0], [0, 1, 0], 1], [[-1, 0, 0], [0, 1, 0], 4], [[0, 0, 1], [0, 1, 0], 2], [[0, 0, -1], [0, 1, 0], 3]];
     F.forEach(([nn, uu, li]) => {
       const n = new THREE.Vector3(...nn), up = new THREE.Vector3(...uu), lab = def.labels[li];
-      const m = numeral(lab, 1.05 * size, st, styleId); orient(m, n, up); m.userData.quarter = true;
+      const m = numeral(lab, 1.05 * size, st, styleId); orient(m, n, up);
       put(m, n.clone().multiplyScalar(.75 * size), n); tops[lab] = { n, up };
     });
   } else if (def.read === 'vertex') {
@@ -257,7 +264,7 @@ function makeDie(id, st, styleId, mat) {
     s.faces.forEach(f => f.pts.forEach(p => {
       const lab = def.labels[s.verts.indexOf(p)], at = f.c.clone().lerp(p, .52).multiplyScalar(size);
       const up = new THREE.Vector3().subVectors(p, f.c).projectOnPlane(f.n).normalize();
-      const m = numeral(lab, f.r * size * 1.15, st, styleId); orient(m, f.n, up); put(m, at, f.n);
+      const m = numeral(lab, f.r * size * 1.15, st, styleId); orient(m, f.n, up); put(m, at, f.n); m.userData.sym = 0;
     }));
     s.verts.forEach((p, i) => { tops[def.labels[i]] = { n: p.clone().normalize(), up: null }; });
   } else {
@@ -270,7 +277,99 @@ function makeDie(id, st, styleId, mat) {
       const m = numeral(lab, k * size, st, styleId); orient(m, f.n, up); put(m, at.multiplyScalar(size), f.n); tops[lab] = { n: f.n.clone(), up };
     });
   }
-  return { group: grp, tops, radius: size * (def.shape === 'd6' ? 1.3 : 1.1) };
+  return { group: grp, core, tops, def, size, radius: size * (def.shape === 'd6' ? 1.3 : 1.1) };
+}
+
+/* ── physics (cannon-es) ── */
+// The die's collision shape, and the corners its symmetries must map onto
+// each other.
+const HULLS = {};
+function hullOf(def) {
+  const key = def.shape + '@' + (def.size || 1);
+  if (HULLS[key]) return HULLS[key];
+  const k = def.size || 1;
+  if (def.shape === 'd6') {
+    const c = [];
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) c.push(new THREE.Vector3(x, y, z).multiplyScalar(.75 * k));
+    return (HULLS[key] = { shape: () => new CANNON.Box(new CANNON.Vec3(.75 * k, .75 * k, .75 * k)), corners: c });
+  }
+  const sh = shapeOf(def.shape), verts = sh.verts.map(v => v.clone().multiplyScalar(k));
+  const faces = sh.faces.map(f => {
+    const idx = f.pts.map(p => sh.verts.indexOf(p));
+    const a = verts[idx[0]], b = verts[idx[1]], c = verts[idx[2]];
+    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+    return n.dot(f.n) < 0 ? idx.reverse() : idx;
+  });
+  return (HULLS[key] = {
+    shape: () => new CANNON.ConvexPolyhedron({ vertices: verts.map(v => new CANNON.Vec3(v.x, v.y, v.z)), faces }),
+    corners: verts
+  });
+}
+// A turn of the die onto itself that takes direction `from` to `to`.
+function symmetry(corners, from, to) {
+  const r0 = new THREE.Quaternion().setFromUnitVectors(from.clone().normalize(), to.clone().normalize());
+  const eps = corners[0].length() * .02;
+  for (let k = 0; k < 120; k++) {
+    const q = new THREE.Quaternion().setFromAxisAngle(to.clone().normalize(), k * Math.PI / 60).multiply(r0);
+    if (corners.every(c => { const m = c.clone().applyQuaternion(q); return corners.some(o => o.distanceTo(m) < eps); })) return q;
+  }
+  return r0;
+}
+// The four walls of what the camera sees of the floor, a little inset.
+function floorBounds(cam, want) {
+  cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  const pts = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => {
+    const v = new THREE.Vector3(x, y, .5).unproject(cam), d = v.sub(cam.position).normalize();
+    return cam.position.clone().addScaledVector(d, -cam.position.y / d.y);
+  });
+  const far = Math.min(pts[2].z, pts[3].z), near = Math.max(pts[0].z, pts[1].z);
+  const hw = Math.min(Math.abs(pts[2].x), Math.abs(pts[3].x));
+  // no further than the area framed for the dice (a far-off camera sees
+  // almost to the horizon)
+  return { x: Math.min(hw, want.x) - .9, z0: Math.max(far, want.z0) + 1.5, z1: Math.min(near, want.z1) - .45 };   // a die's height shows above its spot, most of all at the back
+}
+export function simulate(dice, B) {   // exported for tests
+  const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -42, 0) });
+  world.allowSleep = true;
+  world.defaultContactMaterial.friction = .3; world.defaultContactMaterial.restitution = .3;
+  const mDie = new CANNON.Material('die'), mFloor = new CANNON.Material('floor'), mWall = new CANNON.Material('wall');
+  world.addContactMaterial(new CANNON.ContactMaterial(mDie, mFloor, { friction: .32, restitution: .34 }));
+  world.addContactMaterial(new CANNON.ContactMaterial(mDie, mWall, { friction: .1, restitution: .55 }));
+  world.addContactMaterial(new CANNON.ContactMaterial(mDie, mDie, { friction: .15, restitution: .45 }));
+  const plane = (pos, axis, ang, mat) => { const b = new CANNON.Body({ mass: 0, material: mat }); b.addShape(new CANNON.Plane()); b.position.set(...pos); b.quaternion.setFromAxisAngle(new CANNON.Vec3(...axis), ang); world.addBody(b); };
+  plane([0, 0, 0], [1, 0, 0], -Math.PI / 2, mFloor);
+  plane([-B.x, 0, 0], [0, 1, 0], Math.PI / 2, mWall);
+  plane([B.x, 0, 0], [0, 1, 0], -Math.PI / 2, mWall);
+  plane([0, 0, B.z0], [0, 1, 0], 0, mWall);
+  plane([0, 0, B.z1], [0, 1, 0], Math.PI, mWall);
+  plane([0, 9, 0], [1, 0, 0], Math.PI / 2, mWall);   // a lid: nothing leaves the tray
+  const side = Math.random() < .5 ? -1 : 1, mid = (B.z0 + B.z1) / 2, span = (B.z1 - B.z0) / 2;
+  // They start well apart (overlapping bodies fling each other out): a
+  // grid of 2.9 from the throwing side across the tray, a second layer
+  // higher up when the tray is full.
+  const G = 2.9, cols = Math.max(1, Math.floor((B.x * 2 - .6) / G)), rows = Math.max(1, Math.floor((B.z1 - B.z0 - .6) / G));
+  const spots = [];
+  for (let layer = 0; spots.length < dice.length; layer++) for (let c = 0; c < cols && spots.length < dice.length + cols * rows; c++) for (let r = 0; r < rows; r++)
+    spots.push([side * (B.x - .3 - G / 2 - c * G), 2.2 + layer * G, mid + (r - (rows - 1) / 2) * G]);
+  const bodies = dice.map((d, i) => {
+    const b = new CANNON.Body({ mass: 1, material: mDie, allowSleep: true, sleepSpeedLimit: .35, sleepTimeLimit: .2, linearDamping: .1, angularDamping: .15 });
+    b.addShape(hullOf(d.def).shape());
+    const sp = spots[i];
+    b.position.set(sp[0] + (Math.random() - .5) * .3, sp[1] + Math.random() * .4, sp[2] + (Math.random() - .5) * .3);
+    b.quaternion.setFromEuler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
+    b.velocity.set(-side * (6 + Math.random() * 5), -1 - Math.random() * 2, (Math.random() - .5) * 4);
+    b.angularVelocity.set((Math.random() - .5) * 30, (Math.random() - .5) * 30, (Math.random() - .5) * 30);
+    world.addBody(b);
+    return b;
+  });
+  // Recorded at 60 frames a second until every die sleeps (or 5 s).
+  const frames = [];
+  for (let s = 0; s < 240; s++) {
+    world.step(1 / 60);
+    frames.push(bodies.map(b => [b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w]));
+    if (s > 30 && bodies.every(b => b.sleepState === CANNON.Body.SLEEPING)) break;
+  }
+  return { frames, bodies };
 }
 // The d10s keep their face order; the rest get opposite faces adding up
 // to one more than the count, as on real dice.
@@ -329,7 +428,9 @@ export function createTray(host, opts) {
     const t = Math.tan(cam.fov * Math.PI / 360), dist = Math.max(need / (2 * t * cam.aspect), needD / (2 * t)) * 1.02;
     const dir = new THREE.Vector3(0, 9, 6.6).normalize();
     cam.position.copy(dir.multiplyScalar(dist)); cam.lookAt(0, .5, -.1);
+    framed = { x: Math.max(need / 2 + 1, 4.2), z0: -needD / 2 - 1.2, z1: needD / 2 + .8 };
   }
+  let framed = { x: 4.2, z0: -3, z1: 3 };
   function layout(n) {
     const per = n <= 5 ? n : Math.ceil(n / 2), rows = Math.ceil(n / per), out = [];
     for (let i = 0; i < n; i++) {
@@ -348,17 +449,25 @@ export function createTray(host, opts) {
     return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw).multiply(q);
   }
   // A number on a side facing the viewer never reads upside down.
+  // Numbers read the right way: on the top face pointing away from the
+  // viewer, on a side facing the viewer upright -- turned only by the
+  // face's own symmetry (a quarter on a d6, a third on a d8 or d20, a
+  // fifth on a d12), or half round on a d10 side; a d4's corner numbers
+  // stay put.
   function tidy(die, q) {
-    die.group.children.forEach(m => {
+    const qc = q.clone().multiply(die.core.quaternion);
+    die.core.children.forEach(m => {
       if (!m.userData.num) return;
       if (!m.userData.q0) m.userData.q0 = m.quaternion.clone(); else m.quaternion.copy(m.userData.q0);
-      const wq = q.clone().multiply(m.quaternion), n = new THREE.Vector3(0, 0, 1).applyQuaternion(wq);
-      if (!(n.z > .3 && n.y < .7)) return;
-      if (m.userData.quarter) {
-        let best = 0, bv = -9;
-        for (let k = 0; k < 4; k++) { const u = new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), k * Math.PI / 2).applyQuaternion(wq); if (u.y > bv) { bv = u.y; best = k; } }
-        m.rotateZ(best * Math.PI / 2);
-      } else if (new THREE.Vector3(0, 1, 0).applyQuaternion(wq).y < -.05) m.rotateZ(Math.PI);
+      const wq = qc.clone().multiply(m.quaternion), n = new THREE.Vector3(0, 0, 1).applyQuaternion(wq);
+      const top = n.y > .75, front = !top && n.z > .3;
+      if (!top && !front) return;
+      const want = top ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0), sym = m.userData.sym;
+      if (sym === 0) return;
+      const steps = sym === 1 ? (top ? 1 : 2) : sym;
+      let best = 0, bv = -9;
+      for (let k = 0; k < steps; k++) { const u = new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), k * 2 * Math.PI / steps).applyQuaternion(wq); const v = u.dot(want); if (v > bv) { bv = v; best = k; } }
+      m.rotateZ(best * 2 * Math.PI / steps);
     });
   }
   function restY(group, q) {
@@ -373,6 +482,7 @@ export function createTray(host, opts) {
     frame(list.length, L.rows);
     dice = list.map((x, i) => {
       const d = makeDie(DICE[x.die] ? x.die : 'd6', st, styleId, st._mat);
+      d.value = String(x.value); d.core.quaternion.identity();
       d.q1 = restQuat(d, x.value); tidy(d, d.q1); d.y1 = restY(d.group, d.q1);
       d.p1 = new THREE.Vector3(L.pos[i][0], d.y1, L.pos[i][1]);
       d.shadow = new THREE.Mesh(new THREE.PlaneGeometry(d.radius * 1.75, d.radius * 1.75), new THREE.MeshBasicMaterial({ map: contactTex(), transparent: true, depthWrite: false }));
@@ -399,21 +509,45 @@ export function createTray(host, opts) {
   const api = {
     roll(list, style) {
       stop(); place(list, style);
+      // Throw them for real, then turn each die's numbering (by one of its
+      // own symmetries) so the chosen value sits on the face that landed up.
+      // A die left leaning on another (or a wall) is thrown again, unseen,
+      // up to a few times: every throw shown ends flat.
+      const B = floorBounds(cam, framed);
+      // (A crowded tray can take more tries; the best one is kept.)
+      let frames = null, bestBad = 1e9;
+      for (let tries = 0; tries < 12; tries++) {
+        const r = simulate(dice, B);
+        const bad = r.bodies.filter((b, i) => {
+          const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+          return !(Math.max(...Object.values(dice[i].tops).map(t => t.n.clone().normalize().applyQuaternion(q).y)) > .96 && b.position.y < dice[i].radius * 1.3);
+        }).length;
+        if (bad < bestBad) { bestBad = bad; frames = r.frames; }
+        if (!bad) break;
+      }
+      const end = frames[frames.length - 1];
+      dice.forEach((d, i) => {
+        const f = end[i], qF = new THREE.Quaternion(f[3], f[4], f[5], f[6]);
+        let upKey = null, best = -9;
+        Object.keys(d.tops).forEach(k => { const y = d.tops[k].n.clone().applyQuaternion(qF).y; if (y > best) { best = y; upKey = k; } });
+        const want = d.tops[d.value] || d.tops[upKey];
+        d.core.quaternion.copy(symmetry(hullOf(d.def).corners, want.n, d.tops[upKey].n));
+        tidy(d, qF);
+      });
       return new Promise(resolve => {
-        const t0 = performance.now(), side = Math.random() < .5 ? -1 : 1;
-        dice.forEach((d, i) => {
-          d.dur = 1050 + i * 90 + Math.random() * 120;
-          d.p0 = new THREE.Vector3(d.p1.x + side * (4 + Math.random() * 1.5), d.p1.y + 2.5, d.p1.z - 1.5 - Math.random());
-          d.axis = new THREE.Vector3(Math.random() - .5, (Math.random() - .5) * .4, Math.random() - .5).normalize();
-          d.spin = (4 + Math.random() * 2) * Math.PI * (Math.random() < .5 ? -1 : 1);
-          pose(d, 0);
+        const t0 = performance.now();
+        const at = (k) => dice.forEach((d, i) => {
+          const f = frames[k][i];
+          d.group.position.set(f[0], f[1], f[2]); d.group.quaternion.set(f[3], f[4], f[5], f[6]);
+          d.shadow.position.set(f[0] + .12, .004, f[2] + .1);
+          d.shadow.material.opacity = Math.max(0, 1 - (f[1] - d.radius * .7) / 2.5);
         });
+        at(0); draw();
         last = resolve;
         const tick = (now) => {
-          let done = true;
-          dice.forEach(d => { const t = Math.min(1, (now - t0) / d.dur); if (t < 1) done = false; pose(d, t); });
-          draw();
-          if (done) { raf = 0; last = null; resolve(); } else raf = requestAnimationFrame(tick);
+          const k = Math.max(0, Math.min(frames.length - 1, Math.floor((now - t0) / (1000 / 60))));   // a frame's time can be a hair before t0
+          at(k); draw();
+          if (k >= frames.length - 1) { raf = 0; last = null; resolve(); } else raf = requestAnimationFrame(tick);
         };
         raf = requestAnimationFrame(tick);
       });
@@ -424,6 +558,9 @@ export function createTray(host, opts) {
     },
     setStyle(id) { if (!STYLES[id] || id === styleId) return; styleId = id; scene = null; if (lastList) api.show(lastList); },
     style: () => styleId,
+    // for tests: each die's value and how squarely that face (or corner) is up
+    _check: () => dice.map(d => { const q = d.group.quaternion.clone().multiply(d.core.quaternion), t = d.tops[d.value];
+      return { die: d.def.shape, value: d.value, up: t ? +t.n.clone().normalize().applyQuaternion(q).y.toFixed(3) : null, y: +d.group.position.y.toFixed(2), x: +d.group.position.x.toFixed(2), z: +d.group.position.z.toFixed(2) }; }),
     resize() { if (!scene || raf) return; frame(dice.length || 1, dice.length > 5 ? 2 : 1); draw(); },
     destroy() { gone = true; stop(); if (last) last(); try { ro && ro.disconnect(); } catch (e) { /* gone */ } renderer.dispose(); pmrem.dispose(); canvas.remove(); },
     canvas
