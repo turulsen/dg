@@ -1323,7 +1323,8 @@ modes: **Prep** (a folder with index tabs, *Session prep* first),
   `acell-shell.css`): every effect pad -- the phone's `.acm-pad`, the
   Play desk's `.pd-fx`, the Music tab's `.cc-pad` -- fires once on a
   tap, as before. Held 550 ms, a gold ring fills round it (following the
-  pad's shape); on the release (iOS only starts sound from a tap's own
+  pad's shape; pads are round in both looks, since v3.42.0 the Walnut
+  look no longer squares them); on the release (iOS only starts sound from a tap's own
   event) `fire(id, true)` writes the stinger to `radio/{ch}.stingers`
   with `loop: true` from the start -- the same flag On air's Loop sets,
   which every player's radio already honours. A looping pad stays lit
