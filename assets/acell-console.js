@@ -245,11 +245,96 @@
   }
   // Fire an effect: on air for everyone, and (while it plays here) started
   // on this device inside the tap, which iOS needs.
-  function fire(id) {
+  // loop: held on a pad -- on air already looping.
+  function fire(id, loop) {
     var at = Date.now(), r = R(), m = M();
-    if (st.hear && r && r.playStinger) { try { var s = r.state(); if (s.channel === m.channel() && !s.muted) r.playStinger({ id: id, fired_at: at }); } catch (e) { /* the broadcast still brings it */ } }
-    return m.fire(id, at);
+    if (st.hear && r && r.playStinger) { try { var s = r.state(); if (s.channel === m.channel() && !s.muted) r.playStinger({ id: id, fired_at: at, loop: !!loop }); } catch (e) { /* the broadcast still brings it */ } }
+    return m.fire(id, at, !!loop);
   }
+
+  /* ── Hold a pad to loop it (2026-12-10) ──────────────────────────────
+     Every effect pad in A-Cell -- the phone's Pads, the Play desk's
+     Effect pads, the Music tab's tape pads: a tap fires once, as ever;
+     held, a gold ring fills round it (HOLD_MS) and, let go, the effect
+     goes on air looping (the On air row's Loop, switched on from the
+     start). A looping pad stays lit with a loop badge; a tap on it stops
+     every loop of that effect. Fired on the release, not when the ring
+     fills: iOS only starts sound from a tap's own event. One set of
+     listeners on the document, in the capture phase, so each screen's
+     own click handler never sees a hold or a stop. */
+  var PAD = '[data-cc="pad"],[data-pd="fire"],[data-acm="fire"]', HOLD_MS = 550, hold = null;
+  // Started here, not on air yet: lit meanwhile (a few seconds at most).
+  var pending = {};
+  function loopsOf(id) {
+    var m = M();
+    return m ? (m.state().stingers || []).filter(function (x) { return x.id === id && x.loop && !x.stopped; }) : [];
+  }
+  function markPads() {
+    var m = M();
+    if (!m) return;
+    var on = {};
+    (m.state().stingers || []).forEach(function (x) { if (x.loop && !x.stopped) { on[x.id] = true; delete pending[x.id]; } });
+    Object.keys(pending).forEach(function (id) { if (Date.now() - pending[id] < 4000) on[id] = true; else delete pending[id]; });
+    Array.prototype.forEach.call(document.querySelectorAll(PAD), function (b) {
+      var l = !!on[b.getAttribute('data-id')], has = !!b.querySelector('.pad-lp');
+      if (b.classList.contains('pad-loop') !== l) b.classList.toggle('pad-loop', l);
+      if (l && !has) b.insertAdjacentHTML('beforeend', '<span class="pad-badge" aria-hidden="true">' + ic('loop', '⟳') + '</span><span class="pad-lp">LOOPING</span>');
+      else if (!l && has) Array.prototype.forEach.call(b.querySelectorAll('.pad-badge, .pad-lp'), function (x) { x.remove(); });
+      var t = l ? 'Looping for everyone: tap to stop' : 'Tap to fire · hold to loop';
+      if (b.title !== t) b.title = t;
+    });
+  }
+  var markQ = 0;
+  function markSoon() { if (!markQ) markQ = requestAnimationFrame(function () { markQ = 0; markPads(); }); }
+  document.addEventListener('dg-acell-music', markSoon);
+  try { new MutationObserver(markSoon).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* the music event still marks them */ }
+  function endHold() {
+    if (!hold) return;
+    clearTimeout(hold.t);
+    hold.b.classList.remove('pad-holding', 'pad-ready');
+    hold = null;
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest && e.target.closest(PAD);
+    endHold();
+    if (!b || e.button > 0 || b.classList.contains('pad-loop')) return;   // a looping pad: the tap stops it
+    hold = { b: b, x: e.clientX, y: e.clientY, ready: false };
+    hold.t = setTimeout(function () {
+      if (!hold) return;
+      hold.ready = true;
+      b.classList.add('pad-ready');
+      try { if (navigator.vibrate) navigator.vibrate(20); } catch (er) { /* no buzz */ }
+    }, HOLD_MS);
+    b.classList.add('pad-holding');
+  }, true);
+  document.addEventListener('pointermove', function (e) {
+    if (hold && Math.abs(e.clientX - hold.x) + Math.abs(e.clientY - hold.y) > 14) endHold();   // a scroll, not a hold
+  }, true);
+  document.addEventListener('pointercancel', endHold, true);
+  document.addEventListener('pointerup', function () {
+    if (!hold) return;
+    var b = hold.b, ready = hold.ready;
+    endHold();
+    if (!ready) return;
+    b.setAttribute('data-held', '1');                      // the click that follows isn't a tap
+    setTimeout(function () { b.removeAttribute('data-held'); }, 700);
+    pending[b.getAttribute('data-id')] = Date.now();
+    fire(b.getAttribute('data-id'), true);
+    markPads();
+  }, true);
+  document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest(PAD)) e.preventDefault(); }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest(PAD);
+    if (!b) return;
+    var held = b.hasAttribute('data-held'), ls = held ? [] : loopsOf(b.getAttribute('data-id'));
+    if (!held && !ls.length) return;                      // a tap: the screen's own handler fires it
+    e.preventDefault(); e.stopPropagation();
+    if (held) { b.removeAttribute('data-held'); return; }
+    delete pending[b.getAttribute('data-id')];
+    ls.forEach(function (x) { M().sound('stinger', x.fired_at, 'stop_stinger'); });
+    b.classList.remove('pad-loop');
+    Array.prototype.forEach.call(b.querySelectorAll('.pad-badge, .pad-lp'), function (x) { x.remove(); });
+  }, true);
   // The channel changed while hearing: the radio follows it.
   function follow() {
     var r = R(), m = M();
@@ -312,5 +397,5 @@
     classic.addEventListener('toggle', function () { try { localStorage.setItem('dg_acell_classic_open', classic.open ? '1' : '0'); } catch (e) { /* this time only */ } });
   }
 
-  window.dgAcConsole = { draw: draw, attach: attach, detach: detach, lent: function () { return !!home; }, fire: fire };
+  window.dgAcConsole = { draw: draw, attach: attach, detach: detach, lent: function () { return !!home; }, fire: function (id, loop) { return fire(id, loop); }, loopsOf: loopsOf };
 })();

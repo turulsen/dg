@@ -8273,3 +8273,15 @@ page to lay out. Only if the 3D dice never arrive does the flat roll show.
 A roll made while the tray is off screen is kept in the tray for when it's
 opened. `test_dice_3d`'s "the very first roll of a page … is thrown in 3D"
 fails on the old code and passes now. `sw.js` `CACHE_NAME` v381.
+
+## Effect pads showed as rounded squares in the Walnut look (v3.42.0)
+
+Reported 2026-12-10 while reviewing hold-to-loop: the effect pads (the
+phone's Pads, the Play desk's Effect pads, the Music tab's pads) were
+rounded squares instead of round. Not caused by hold-to-loop: since the
+Walnut look shipped (2026-12-07), `assets/acell-terminal.css` gives every
+`body.ac-term button` 9px corners, which outranks the pads' own
+`border-radius:50%`. The theme's "Round things stay round" list now
+includes `.acm-pad`, `.pd-fx` (not the small `.pd-f` icon buttons) and
+`.cc-pad`. The hold ring and loop glow follow the round shape.
+`sw.js` `CACHE_NAME` v385.

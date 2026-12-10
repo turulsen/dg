@@ -6969,7 +6969,8 @@
   // Shared by the soundboard's buttons and the Play desk's pads (dgAcellMusic).
   // at: when it was fired (the tap), so a device playing it at once and
   // the broadcast agree on which fire this is (2026-10-30).
-  function fireStinger_(stingerId, label, at) {
+  // loop: held on a pad (2026-12-10) -- it goes on air already looping.
+  function fireStinger_(stingerId, label, at, loop) {
     var ch = currentChannel;
     var now = at || Date.now();
     label = label || stingerLabel_(stingerId);
@@ -6981,7 +6982,7 @@
         return tx.get(docRef).then(function (snap) {
           var data = snap.exists ? snap.data() : {};
           var stingers = Array.isArray(data.stingers) ? data.stingers : [];
-          stingers.push({ id: stingerId, fired_at: now, started_at: now, paused: false, paused_at: 0, loop: false, stopped: false });
+          stingers.push({ id: stingerId, fired_at: now, started_at: now, paused: false, paused_at: 0, loop: !!loop, stopped: false });
           var looping = stingers.filter(function (s) { return s.loop; });
           var oneShot = stingers.filter(function (s) { return !s.loop; });
           if (oneShot.length > STINGER_HISTORY_LENGTH) oneShot = oneShot.slice(-STINGER_HISTORY_LENGTH);
@@ -7999,7 +8000,7 @@
     restart: function () { if (current.track_url) setNowPlaying(current.track_url, current.track_title, current.track_kind, current.loop); },
     stop: function () { setNowPlaying('', ''); },
     toggleLoop: function () { if (current.track_url) sendLoopToggle_(); },
-    fire: function (id, at) { return fireStinger_(id, null, at); },
+    fire: function (id, at, loop) { return fireStinger_(id, null, at, loop); },
     setAmbient: function (id, on) {
       return setAmbientLayerActive_(currentChannel, id, on).then(function (layers) { activeAmbientLayers = layers; renderAmbientGrid(); renderActiveSounds_(); musicChanged_(); });
     },

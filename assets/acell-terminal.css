@@ -95,7 +95,8 @@ body.ac-term .acm-ip{ color:#2a2418; }
 body.ac-term .acm-ip .acm-g, body.ac-term .acm-ip .acm-g b, body.ac-term .acm-ip .acm-g span{ color:#2a2418; }
 body.ac-term .acm-ip .acm-g small, body.ac-term .acm-pi small{ color:#4a3f28; }
 /* Round things stay round. */
-body.ac-term .acm-fab, body.ac-term .ac-seal, body.ac-term .ac-tpad button, body.ac-term .sheet-dot, body.ac-term .acm-sw i{ border-radius:50% !important; }
+body.ac-term .acm-fab, body.ac-term .ac-seal, body.ac-term .ac-tpad button, body.ac-term .sheet-dot, body.ac-term .acm-sw i,
+  body.ac-term .acm-pad, body.ac-term .pd-fx:not(.pd-f .pd-fx), body.ac-term .cc-pad{ border-radius:50% !important; }
 body.ac-term .acm-sw{ border-radius:14px !important; }
 body.ac-term .acm-ip .pd-name, body.ac-term .acm-ip .pd-file, body.ac-term .acm-ip .pd-q{ color:#2a2418 !important; }
 body.ac-term .acm-ip .pd-file{ border-color:#2a2418 !important; background:transparent !important; }

@@ -2017,7 +2017,7 @@
       if (!getChannel() || !st || !st.id || !st.fired_at || seenStingerFires === null) return;
       ensureAudioCtx_();
       topUpAudioPool_();
-      startStinger_({ id: st.id, fired_at: st.fired_at, started_at: st.fired_at, paused: false, paused_at: 0, loop: false, stopped: false }, false);
+      startStinger_({ id: st.id, fired_at: st.fired_at, started_at: st.fired_at, paused: false, paused_at: 0, loop: !!st.loop, stopped: false }, false);
     },
     setVolume: function (v) { v = Math.max(0, Math.min(100, parseInt(v, 10) || 0)); setVolumeLive(v); },
     resume: resumeAudio
