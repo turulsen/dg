@@ -6056,6 +6056,56 @@ def test_acell_mobile_sessions(p):
     record("acell-mobile", "no JS errors (sessions)", not errs, str(errs))
     page.close()
 
+def test_acell_pad_hold(p):
+    """2026-12-10: hold an effect pad to loop it. A tap still fires once;
+    held past the ring, the effect goes on air looping and the pad stays
+    lit with a loop badge; a tap on the lit pad stops it. On the phone's
+    Pads and the computer's Play desk."""
+    def stingers(page):
+        out = []
+        for w in fs_writes(page, "radio/"):
+            if "stingers" in (w.get("data") or {}): out = (w.get("data") or {}).get("stingers") or []
+        return out
+    def hold(page, sel, ms=800):
+        page.wait_for_selector(sel + ":visible", timeout=4000); page.wait_for_timeout(300)
+        bb = page.locator(sel + ":visible").first.bounding_box()
+        page.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2)
+        page.mouse.down(); page.wait_for_timeout(ms); page.mouse.up()
+    def lit(page, sel):
+        return page.evaluate("(s) => [...document.querySelectorAll(s)].find(b => b.offsetParent).classList.contains('pad-loop')", sel)
+    for where in ("phone", "desk"):
+        if where == "phone":
+            page, errs = open_phone(p, mode="play"); sel = ".acm-pad[data-id=scream-01]"
+        else:
+            page, errs = open_acell_shell(p)
+            page.click("#ac-modes [data-mode=play]")
+            wait_for_condition(lambda: page.locator(".pd-fx[data-id=scream-01]").count() > 0, timeout_ms=5000); sel = ".pd-fx[data-id=scream-01]"
+        page.locator(sel + ":visible").first.click()
+        wait_for_condition(lambda: any(x.get("id") == "scream-01" for x in stingers(page)), timeout_ms=4000)
+        st = [x for x in stingers(page) if x.get("id") == "scream-01"]
+        record("pad-hold", where + ": a tap fires the effect once (not looping)", len(st) == 1 and st[0].get("loop") is False, str(st))
+        hold(page, sel)
+        wait_for_condition(lambda: any(x.get("id") == "scream-01" and x.get("loop") for x in stingers(page)), timeout_ms=4000)
+        st = [x for x in stingers(page) if x.get("id") == "scream-01"]
+        record("pad-hold", where + ": held, the effect goes on air looping (one more fire, loop on)", len(st) == 2 and st[-1].get("loop") is True, str(st))
+        wait_for_condition(lambda: lit(page, sel), timeout_ms=3000)
+        r = page.evaluate("(s) => { const b = [...document.querySelectorAll(s)].find(b => b.offsetParent); return [b.classList.contains('pad-loop'), !!b.querySelector('.pad-badge'), b.title]; }", sel)
+        record("pad-hold", where + ": the pad stays lit with a loop badge, 'tap to stop'", r[0] and r[1] and "tap to stop" in r[2], str(r))
+        n = len(stingers(page))
+        page.locator(sel + ":visible").first.click()
+        wait_for_condition(lambda: not any(x.get("id") == "scream-01" and x.get("loop") for x in stingers(page)), timeout_ms=4000)
+        st = stingers(page)
+        record("pad-hold", where + ": a tap on the lit pad stops the loop, firing nothing new", not any(x.get("id") == "scream-01" and x.get("loop") for x in st) and len(st) <= n, str(st))
+        wait_for_condition(lambda: not lit(page, sel), timeout_ms=3000)
+        record("pad-hold", where + ": ...and the pad goes dark", not lit(page, sel), "")
+        n = len(fs_writes(page, "radio/")); bb = page.locator(sel + ":visible").first.bounding_box()
+        page.mouse.move(bb["x"] + 10, bb["y"] + bb["height"] / 2); page.mouse.down()
+        page.mouse.move(bb["x"] + 10, bb["y"] + bb["height"] / 2 + 60, steps=4); page.wait_for_timeout(700); page.mouse.up()
+        page.wait_for_timeout(600)
+        record("pad-hold", where + ": a press that moves off (a scroll) fires nothing", len(fs_writes(page, "radio/")) == n, "")
+        record("pad-hold", where + ": no JS errors", not errs, str(errs))
+        page.close()
+
 def test_acell_mobile_play(p):
     """v3.13.0: Play on a phone: Pads (every effect, Stop all sound), the
     initiative as post-its (hide, out to Upcoming, back in, Next skips the
@@ -17639,6 +17689,7 @@ def main():
         safe(test_acell_mobile_backfill, browser, area="acell-mobile")
         safe(test_acell_mobile_sessions, browser, area="acell-mobile")
         safe(test_acell_mobile_play, browser, area="acell-mobile-play")
+        safe(test_acell_pad_hold, browser, area="pad-hold")
         safe(test_acell_mobile_agents, browser, area="acell-mobile-agents")
         safe(test_acell_mobile_notes, browser, area="acell-mobile-notes")
         safe(test_acell_mobile_panels, browser, area="acell-mobile-panels")

@@ -442,3 +442,29 @@ body.acm .cc-desk .cc-air{ font-size:9.5px; padding:3px 6px; white-space:nowrap;
 .ac-sub button:last-child{ border-right:0; }
 .ac-sub button.on{ background:var(--inverse-surface); color:var(--inverse-ink); }
 body.acm .ac-sub{ display:none !important; }
+
+/* ── Hold a pad to loop it (2026-12-10, assets/acell-console.js) ──
+   Every effect pad: the phone's .acm-pad, the Play desk's .pd-fx, the
+   Music tab's .cc-pad. Held, a gold ring fills round it; let go, it loops,
+   lit gold with a loop badge until a tap stops it. */
+@property --pad-p { syntax:'<percentage>'; inherits:false; initial-value:0%; }
+[data-cc="pad"], [data-pd="fire"], [data-acm="fire"]{ position:relative; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; touch-action:manipulation; }
+.pad-holding, .pad-loop{ overflow:visible !important; }
+.pad-holding::before{ content:""; position:absolute; inset:-7px; border-radius:inherit; padding:3px; pointer-events:none;
+  background:conic-gradient(var(--gold, #f2d98a) 0 var(--pad-p), rgba(242,217,138,.14) var(--pad-p) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation:pad-fill .55s linear forwards; }
+@keyframes pad-fill{ from{ --pad-p:0%; } to{ --pad-p:100%; } }
+.pad-holding{ transform:scale(.96); }
+.pad-ready::before{ --pad-p:100%; animation:none; filter:drop-shadow(0 0 6px rgba(242,217,138,.8)); }
+.pad-loop{ border-color:var(--gold, #f2d98a) !important; color:#fff4cf !important;
+  background:linear-gradient(160deg, #5a4a26, #1d160b) !important;
+  box-shadow:0 0 0 3px rgba(242,217,138,.35), 0 0 18px rgba(242,217,138,.35), 0 4px 8px rgba(0,0,0,.5) !important;
+  animation:pad-glow 2.4s ease-in-out infinite; }
+@keyframes pad-glow{ 50%{ box-shadow:0 0 0 3px rgba(242,217,138,.2), 0 0 8px rgba(242,217,138,.15), 0 4px 8px rgba(0,0,0,.5); } }
+.pad-badge{ position:absolute; top:-3px; right:-3px; width:20px; height:20px; border-radius:50%; background:var(--gold, #f2d98a); color:#2a1c08;
+  display:grid; place-items:center; font-size:12px; line-height:1; box-shadow:0 2px 4px rgba(0,0,0,.6); pointer-events:none; }
+.pad-badge svg{ width:12px; height:12px; }
+.pad-lp{ position:absolute; left:0; right:0; bottom:14%; font-size:7.5px; letter-spacing:.18em; color:var(--gold, #f2d98a); text-align:center; pointer-events:none; }
+@media (prefers-reduced-motion: reduce){ .pad-loop{ animation:none; } .pad-holding::before{ animation-duration:.01s; animation-delay:.54s; } }

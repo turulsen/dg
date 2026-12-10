@@ -1319,6 +1319,20 @@ modes: **Prep** (a folder with index tabs, *Session prep* first),
   the Hub's radio (`window.parent.dgRadio`) to its channel unmuted and
   follows it; pads fired then start on that device inside the tap
   (`dgRadio.playStinger`). Links are added on a tape, not in the player.
+- **Hold a pad to loop it** (v3.42.0, `acell-console.js`, CSS in
+  `acell-shell.css`): every effect pad -- the phone's `.acm-pad`, the
+  Play desk's `.pd-fx`, the Music tab's `.cc-pad` -- fires once on a
+  tap, as before. Held 550 ms, a gold ring fills round it (following the
+  pad's shape); on the release (iOS only starts sound from a tap's own
+  event) `fire(id, true)` writes the stinger to `radio/{ch}.stingers`
+  with `loop: true` from the start -- the same flag On air's Loop sets,
+  which every player's radio already honours. A looping pad stays lit
+  with a loop badge ("LOOPING"); a tap on it sends `stop_stinger` for
+  every looping fire of that effect. A press that moves more than 14 px
+  (a scroll) is not a hold. One set of capture-phase listeners on the
+  document does it all, so each screen's own click handler never sees a
+  hold or a stop; `markPads()` lights pads from the broadcast on each
+  redraw. `dgAcConsole.loopsOf(id)` lists an effect's running loops.
 - **Sheet**: Table or Cards, Filter (name, Handler, Cell, online),
   Columns shown and ordered (kept on the device), Select → Move to Cell
   / Delete. **Cells**: up to three channels each (`channels`).
