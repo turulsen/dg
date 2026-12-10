@@ -117,6 +117,13 @@ the physics floor's front edge is inset (`floorBounds` z1) so dice don't
 settle under it. A throw now waits for the tray to load (up to 4 s) --
 see `BUGFIXES.md`, "The first roll was always flat". `dgDice._tray3d()`
 is a test hook.
+v3.41.1: **typewriter type.** The roller asked for JetBrains Mono, which
+no page loads, so it fell back to the device's system mono. `#dr-panel`
+now sets `--dg-widget-font` to Courier Prime (on the panel only, so
+Table Radio's widget keeps its own) and `--dr-type` to Special Elite for
+the tray's number, line and tier, the rim toggle, the die buttons, the
+result label, Recent Rolls and ROLL. Every page with the roller already
+loads both fonts.
 
 ---
 

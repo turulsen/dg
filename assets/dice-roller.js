@@ -1399,6 +1399,18 @@
             '#dr-tray[data-style=ivory] .dr-ro-big{color:#ffd27a;text-shadow:0 0 18px rgba(255,190,80,.8),0 2px 0 rgba(0,0,0,.8);}',
             '#dr-tray[data-style=ivory] .dr-ro-sub{color:rgba(255,230,190,.8);}',
             '#fn-root #dr-tray .dr-ro-big{font-size:58px;}',
+            // 2026-12-10: the notebook's typewriter type. JetBrains Mono
+            // was never loaded on these pages, so the roller fell back to
+            // the device's system mono, the one modern face on the page.
+            // Courier Prime for the text, Special Elite (inked typewriter)
+            // for the number, the verdict, the die buttons, the toggle and
+            // ROLL. Both are on every page that loads this roller; the var
+            // is set on the panel only, so Table Radio keeps its own.
+            '#dr-panel{--dg-widget-font:\'Courier Prime\',\'Courier New\',monospace;--dr-type:\'Special Elite\',\'Courier Prime\',monospace;}',
+            '#dr-panel .dr-die-lbl,#dr-panel #dr-result-label,#dr-panel #dr-history-head,#dr-tray .dr-ro-sub,#dr-tray .dr-ro-tier,#dr-tray .dr-look,#dr-manual-row button{font-family:var(--dr-type);font-weight:400;}',
+            '#dr-tray .dr-ro-big{font-family:var(--dr-type);font-weight:400;font-size:60px;}',
+            '#fn-root #dr-tray .dr-ro-big{font-size:64px;}',
+            '#dr-panel #dr-result-label{font-size:16px;letter-spacing:.08em;}',
             '.dr-face-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;}',
             '#dr-face-single .dr-die-face{width:70px;height:70px;font-size:28px;}',
             '.dr-face-type{font-size:9px;letter-spacing:.12em;opacity:.45;margin-top:2px;}',
