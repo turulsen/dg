@@ -124,7 +124,7 @@
         { id: 'brass', name: 'Brass', sw: 'radial-gradient(circle at 35% 30%,#fff0b0 0,#c89a40 30%,#5a3c10 90%)', ro: '#f2c35a', glow: 'rgba(255,190,70,.8)', rim: '#173a26,rgba(242,195,90,.22)' },
         { id: 'bloodstone', name: 'Bloodstone', sw: 'radial-gradient(circle at 30% 40%,#c0301c 0 2px,transparent 3px),radial-gradient(circle at 65% 60%,#a02010 0 2px,transparent 3px),radial-gradient(circle at 55% 25%,#c0301c 0 1.5px,transparent 2.5px),radial-gradient(circle at 35% 30%,#3a7050 0,#12301f 45%,#06140c 90%)', ro: '#e6c46a', glow: 'rgba(255,200,80,.75)', rim: '#24282c,rgba(230,196,106,.2)' },
         { id: 'amber', name: 'Amber resin', sw: 'radial-gradient(circle at 35% 30%,#ffe6a0 0,#d07a20 30%,#4a1a02 90%)', ro: '#ffcf70', glow: 'rgba(255,170,40,.9)', rim: '#2a1a10,rgba(255,180,80,.22)' },
-        { id: 'void', name: 'Void obsidian', note: 'Eldritch Horror', sw: 'radial-gradient(circle at 40% 35%,#c9a0ff 0,#7a3cff 12%,#1a0a2e 45%,#000 90%)', ro: '#cfa8ff', glow: 'rgba(150,80,255,1)', rim: '#100a1a,rgba(160,110,255,.25)' }
+        { id: 'void', name: 'Void obsidian', sw: 'radial-gradient(circle at 40% 35%,#c9a0ff 0,#7a3cff 12%,#1a0a2e 45%,#000 90%)', ro: '#cfa8ff', glow: 'rgba(150,80,255,1)', rim: '#100a1a,rgba(160,110,255,.25)' }
     ];
     const skin = (id) => SKINS.find(k => k.id === id) || SKINS[0];
     function diceStyle() { try { const v = localStorage.getItem('dg_dice_style'); return v === 'flat' || SKINS.some(k => k.id === v) ? v : 'glass'; } catch (e) { return 'glass'; } }
@@ -1565,7 +1565,7 @@
   ${handlerMode ? '' : `
   <div id="dr-die-pills">${diePills}</div>
   <div id="dr-face-area">
-    <div id="dr-tray" hidden><button type="button" class="dr-look" aria-haspopup="true" aria-expanded="false" aria-label="Dice skin"><i aria-hidden="true"></i><span>GREEN GLASS</span></button><div class="dr-skins" role="radiogroup" aria-label="Dice skin" hidden>${SKINS.map(k => `<button type="button" class="dr-skin" role="radio" aria-checked="false" data-skin="${k.id}" title="${k.name}${k.note ? ' (' + k.note + ')' : ''}" aria-label="${k.name}" style="background:${k.sw}"></button>`).join('')}<b></b></div></div>
+    <div id="dr-tray" hidden><button type="button" class="dr-look" aria-haspopup="true" aria-expanded="false" aria-label="Dice skin"><i aria-hidden="true"></i><span>GREEN GLASS</span></button><div class="dr-skins" role="radiogroup" aria-label="Dice skin" hidden>${SKINS.map(k => `<button type="button" class="dr-skin" role="radio" aria-checked="false" data-skin="${k.id}" title="${k.name}" aria-label="${k.name}" style="background:${k.sw}"></button>`).join('')}<b></b></div></div>
     <div id="dr-face-single" style="display:none;" class="dr-face-wrap">
       <div class="dr-die-face dr-shape-d10" id="dr-single-face"><span class="dr-face-num">--</span></div>
       <div class="dr-face-type" id="dr-face-label">D6</div>
