@@ -217,7 +217,12 @@
         _tray.clearMiddle(.45);
         let el = _e.tray.querySelector('.dr-readout');
         if (!el) { el = document.createElement('div'); el.className = 'dr-readout'; _e.tray.appendChild(el); }
-        el.innerHTML = '<div class="dr-ro-big">' + escapeHtml(String(r.big)) + '</div>' +
+        // 2026-12-11: with a target, the number takes the result's colour
+        // (the same as the word under it and the box below the tray); with
+        // none it keeps the skin's.
+        const tc = r.tier && /^#[0-9a-f]{6}$/i.test(r.tier.color) ? r.tier.color : '';
+        const tg = tc ? 'rgba(' + parseInt(tc.slice(1, 3), 16) + ',' + parseInt(tc.slice(3, 5), 16) + ',' + parseInt(tc.slice(5, 7), 16) + ',.85)' : '';
+        el.innerHTML = '<div class="dr-ro-big"' + (tc ? ' style="--dr-ro:' + tc + ';--dr-ro-glow:' + tg + '"' : '') + '>' + escapeHtml(String(r.big)) + '</div>' +
             (r.sub ? '<div class="dr-ro-sub">' + escapeHtml(r.sub) + '</div>' : '') +
             (r.tier ? '<div class="dr-ro-tier" style="color:' + r.tier.color + '">' + escapeHtml(r.tier.label) + '</div>' : '');
         requestAnimationFrame(() => el.classList.add('dr-ro-in'));

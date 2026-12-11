@@ -543,3 +543,10 @@ middle of the tray and the skin button on its rim were drawn under the
 3D canvas on iOS Safari; each now has its own layer (see `BUGFIXES.md`).
 Hosting only; shell cache `dg-hub-shell-v387`.
 
+**v3.44.0** (2026-12-11): **the result's colour on the number.** On a roll
+against a target the big number in the middle of the tray takes the
+result's colour, the same as the word under it and the box below the tray:
+green for a success, orange for a failure, gold for a critical, red for a
+fumble. A roll with no target keeps the skin's colour. Hosting only;
+shell cache `dg-hub-shell-v388`.
+
