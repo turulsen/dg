@@ -8285,3 +8285,28 @@ Walnut look shipped (2026-12-07), `assets/acell-terminal.css` gives every
 includes `.acm-pad`, `.pd-fx` (not the small `.pd-f` icon buttons) and
 `.cc-pad`. The hold ring and loop glow follow the round shape.
 `sw.js` `CACHE_NAME` v385.
+
+## The result and the rim button were missing from the dice tray on iPhones (v3.43.1)
+
+Reported 2026-12-10 and again 2026-12-11, in Field Notes on an iPhone:
+after a roll the dice slid apart (so `showReadout()` had run) but the
+result never showed in the middle of the tray, and the button on the
+tray's rim (then the Ivory | Black switch, now the skin picker) was
+missing. **This finishes the 2026-12-10 report**, which I put down to
+the phone running pre-v3.41.0 code; the 2026-12-11 screenshot shows the
+v3.43.0 Gunmetal skin, so the code was current and that diagnosis was
+wrong. Chromium (and its iPhone emulation) draws both, so it was never
+reproduced here; WebKit isn't available in this environment.
+
+The likely cause is the WebKit bug class already met twice in this file
+(Notes' block picker, `#dr-panel`'s fixed position): the WebGL canvas
+gets its own compositing layer, and inside `#dr-tray`'s rounded,
+`overflow:hidden` clip iOS Safari can draw that layer over its
+non-composited siblings: the readout, the rim button and the inner
+shadow. The fix is the same layer promotion: `#dr-tray` gets
+`isolation:isolate` and `translateZ(0)`; its `::before`/`::after`, the
+rim button and the swatch strip get `translateZ(0)` and
+`backface-visibility:hidden`; the readout's centring uses `translate3d`.
+Chromium draws the tray the same as before; `test_dice_3d` 22/22. To be
+confirmed on an iPhone after deploying. `sw.js` `CACHE_NAME` v387.
+
