@@ -1411,6 +1411,12 @@
             '#dr-tray[data-style=ivory]::after{content:"";position:absolute;inset:7px;z-index:2;pointer-events:none;border-radius:6px;',
             'border:1.5px dashed rgba(214,176,120,.55);filter:drop-shadow(0 1px 0 rgba(0,0,0,.7));}',
             '#dr-tray canvas{position:relative;z-index:0;}',
+            // 2026-12-11: iOS Safari drew the WebGL canvas's layer over everything
+            // on top of it in this rounded, clipped tray (the result, the skin
+            // button, the inner shadow all missing on iPhones). Each overlay gets
+            // its own layer, as #dr-panel's fixed-position fix does.
+            '#dr-tray{isolation:isolate;-webkit-transform:translateZ(0);transform:translateZ(0);}',
+            '#dr-tray::before,#dr-tray::after,#dr-tray .dr-look,#dr-tray .dr-skins{-webkit-transform:translateZ(0);transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden;}',
             // 2026-12-11: the skin button on the rim, bottom right: a swatch and the skin's name
             '#dr-tray .dr-look{position:absolute;right:12px;bottom:10px;z-index:5;display:flex;align-items:center;gap:6px;padding:3px 4px 3px 8px;margin:0;border:0;border-radius:12px;background:rgba(0,0,0,.45);cursor:pointer;',
             'font:700 8.5px/1 var(--dg-widget-font);letter-spacing:.14em;color:rgba(255,255,255,.78);text-shadow:0 1px 2px #000;width:auto;min-width:0;}',
@@ -1426,9 +1432,9 @@
             '#dr-tray .dr-skin[aria-checked=true]{box-shadow:0 0 0 2px #15110c,0 0 0 4px #f2d98a,0 2px 6px rgba(0,0,0,.8);}',
             '#dr-tray .dr-skins b{flex-basis:100%;text-align:center;font:400 10px/1 var(--dr-type,var(--dg-widget-font));letter-spacing:.16em;color:#f2d98a;min-height:10px;}',
             // the result, in the cleared middle
-            '#dr-tray .dr-readout{position:absolute;left:50%;top:46%;z-index:4;transform:translate(-50%,-50%) scale(.92);opacity:0;transition:opacity .35s,transform .35s;',
+            '#dr-tray .dr-readout{position:absolute;left:50%;top:46%;z-index:4;-webkit-transform:translate3d(-50%,-50%,0) scale(.92);transform:translate3d(-50%,-50%,0) scale(.92);-webkit-backface-visibility:hidden;backface-visibility:hidden;opacity:0;transition:opacity .35s,transform .35s;',
             'text-align:center;pointer-events:none;font-family:var(--dg-widget-font);max-width:62%;}',
-            '#dr-tray .dr-readout.dr-ro-in{opacity:1;transform:translate(-50%,-50%) scale(1);}',
+            '#dr-tray .dr-readout.dr-ro-in{opacity:1;-webkit-transform:translate3d(-50%,-50%,0) scale(1);transform:translate3d(-50%,-50%,0) scale(1);}',
             '#dr-tray .dr-ro-big{font-size:52px;font-weight:700;line-height:1;color:var(--dr-ro,#9dffb8);text-shadow:0 0 18px var(--dr-ro-glow,rgba(120,255,160,.9)),0 2px 0 rgba(0,0,0,.8);}',
             '#dr-tray .dr-ro-sub{font-size:9.5px;letter-spacing:.12em;color:rgba(255,255,255,.8);margin-top:6px;text-shadow:0 1px 3px rgba(0,0,0,.95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
             '#dr-tray .dr-ro-tier{font-size:12.5px;font-weight:700;letter-spacing:.2em;margin-top:4px;text-shadow:0 1px 3px rgba(0,0,0,.95);}',

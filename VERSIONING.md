@@ -537,3 +537,9 @@ switch on the tray's rim becomes a skin picker (a swatch strip), and
 Settings → Dice lists them all. Each skin has its own surface, its own
 glow on the rolled numbers and its own colour for the result. Hosting
 only; shell cache `dg-hub-shell-v386`.
+
+**v3.43.1** (2026-12-11): **dice tray on iPhones.** The result in the
+middle of the tray and the skin button on its rim were drawn under the
+3D canvas on iOS Safari; each now has its own layer (see `BUGFIXES.md`).
+Hosting only; shell cache `dg-hub-shell-v387`.
+
