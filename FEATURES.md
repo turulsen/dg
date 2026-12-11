@@ -141,6 +141,10 @@ has `lit` (the rolled number's ink and halo, `solid` to paint it on a
 light body, and the small lamp's colour), so `highlight()` no longer
 special-cases ivory. Numbers in Special Elite (Redacted, Void) aren't
 cached until the font has loaded. Settings → Dice lists all nine and Flat.
+v3.44.0: on a roll against a target, `showReadout()` sets `--dr-ro` and
+`--dr-ro-glow` on the number itself from the tier's colour (the same one
+the tier word and the result box use), so the number reads green, orange,
+gold or red; with no target the skin's values on the tray apply.
 
 ---
 

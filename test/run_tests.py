@@ -15162,6 +15162,9 @@ def test_dice_3d(p):
     wait_for_condition(lambda: page.evaluate("() => !!document.querySelector('#dr-tray .dr-readout.dr-ro-in')"), timeout_ms=5000)
     ro = page.evaluate("() => [...document.querySelectorAll('#dr-tray .dr-readout > div')].map(e => e.textContent)")
     record("dice-3d", "the result shows in the middle of the tray: 23, SEARCH · 23 ≤ 55, SUCCESS", ro == ["23", "SEARCH · 23 ≤ 55", "SUCCESS"], str(ro))
+    # 2026-12-11: with a target, the number takes the result's colour.
+    c = page.evaluate("() => [getComputedStyle(document.querySelector('#dr-tray .dr-ro-big')).color, getComputedStyle(document.querySelector('#dr-tray .dr-ro-tier')).color]")
+    record("dice-3d", "a success turns the number green, the same as the word under it", c == ["rgb(105, 240, 174)", "rgb(105, 240, 174)"], str(c))
     # 2026-12-11: the skin picker on the rim (nine skins), replacing the Ivory | Black toggle.
     TS = "() => [document.getElementById('dr-tray').getAttribute('data-style'), localStorage.getItem('dg_dice_style')]"
     record("dice-3d", "the rim button names the skin in use (Green glass); its swatches are put away",
@@ -15177,8 +15180,8 @@ def test_dice_3d(p):
         page.click("#dr-tray .dr-look"); page.click(f"#dr-tray .dr-skin[data-skin={sid}]")
     page.wait_for_timeout(300)
     r = page.evaluate("() => [document.getElementById('dr-tray').getAttribute('data-style'), localStorage.getItem('dg_dice_style'), document.querySelector('#dr-tray .dr-look span').textContent, getComputedStyle(document.querySelector('#dr-tray .dr-ro-big')).color]")
-    record("dice-3d", "every other skin in turn, ending on Void obsidian: the button says so, the result turns violet",
-           r == ["void", "void", "VOID OBSIDIAN", "rgb(207, 168, 255)"], str(r))
+    record("dice-3d", "every other skin in turn, ending on Void obsidian: the button says so, the success number stays green",
+           r == ["void", "void", "VOID OBSIDIAN", "rgb(105, 240, 174)"], str(r))
     page.click("#dr-tray .dr-look"); page.keyboard.press("Escape")
     record("dice-3d", "Escape puts the swatches away", page.evaluate("() => document.querySelector('#dr-tray .dr-skins').hidden"), "")
     page.click("#dr-tray .dr-look"); page.click("#dr-tray .dr-skin[data-skin=glass]")
@@ -15198,6 +15201,8 @@ def test_dice_3d(p):
     wait_for_condition(lambda: page.evaluate("() => !!document.querySelector('#dr-tray .dr-readout.dr-ro-in')"), timeout_ms=5000)
     ro = page.evaluate("() => [...document.querySelectorAll('#dr-tray .dr-readout > div')].map(e => e.textContent)")
     record("dice-3d", "2d6+3's result in the tray: the total, then the dice added up", len(ro) == 2 and ro[0] == r[0] and ro[1] == "UNARMED · " + " + ".join(x["value"] for x in r[2]) + " + 3", str(ro))
+    c = page.evaluate("() => getComputedStyle(document.querySelector('#dr-tray .dr-ro-big')).color")
+    record("dice-3d", "with no target the number keeps the skin's colour (Aged ivory's amber)", c == "rgb(255, 210, 122)", c)
     page.evaluate("() => window.dgDice.rollExpr('1d3', 'Odd')")
     wait_for_condition(lambda: page.evaluate("() => !window.dgDice._rolling && /^[123]$/.test(document.getElementById('dr-result-label').textContent)"), timeout_ms=15000)
     r = page.evaluate("() => [document.getElementById('dr-tray').hidden, getComputedStyle(document.getElementById('dr-face-single')).display]")
