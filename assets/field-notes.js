@@ -1959,8 +1959,9 @@
     }
     // 2026-12-09: the Dice Roller's 3D dice (assets/dice3d.js), on this device.
     var curDice = lsGet('dg_dice_style') || 'glass';
-    html += '<div class="fn-set-row"><div><div class="fn-set-t">Dice</div><div class="fn-set-s">How the Dice Roller\'s dice look, on this device; the toggle on the tray switches Ivory and Black too. Flat is the old, lighter roller.</div></div>' +
-      '<select class="fn-select" data-s="dice-style">' + [['glass', 'Black glass'], ['ivory', 'Ivory'], ['flat', 'Flat']].map(function (l) {
+    html += '<div class="fn-set-row"><div><div class="fn-set-t">Dice</div><div class="fn-set-s">How the Dice Roller\'s dice look, on this device; the button on the tray\'s rim picks a skin too. Flat is the old, lighter roller.</div></div>' +
+      '<select class="fn-select" data-s="dice-style">' + [['glass', 'Green glass'], ['ivory', 'Aged ivory'], ['gunmetal', 'Gunmetal'], ['bakelite', 'Bakelite'], ['redacted', 'Redacted'],
+        ['brass', 'Brass'], ['bloodstone', 'Bloodstone'], ['amber', 'Amber resin'], ['void', 'Void obsidian (Eldritch Horror)'], ['flat', 'Flat']].map(function (l) {
         return '<option value="' + l[0] + '"' + (l[0] === curDice ? ' selected' : '') + '>' + esc(l[1]) + '</option>';
       }).join('') + '</select></div>';
     html += '<div class="fn-set-row"><div><div class="fn-set-t">Tours</div><div class="fn-set-s">Short tours of the new features. Leave any of them whenever you like.</div></div>' +

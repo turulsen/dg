@@ -15129,7 +15129,7 @@ def test_dice_3d(p):
     """2026-12-09: the Dice Roller's 3D dice (assets/dice3d.js). The tray
     loads only once it's on screen; a roll throws the dice the roller
     already chose (d% as a tens and a units d10, 2d6+3 as two d6s); the
-    notebook's Settings → Dice switches Glass / Ivory / Flat; a d3 (no
+    notebook's Settings → Dice and the rim's skin picker switch the skins (or Flat); a d3 (no
     such die) and reduced motion fall back to the flat faces."""
     def open_page(reduced=False):
         ctx = p.new_context(viewport={"width": 1280, "height": 860}, reduced_motion="reduce" if reduced else "no-preference")
@@ -15162,11 +15162,27 @@ def test_dice_3d(p):
     wait_for_condition(lambda: page.evaluate("() => !!document.querySelector('#dr-tray .dr-readout.dr-ro-in')"), timeout_ms=5000)
     ro = page.evaluate("() => [...document.querySelectorAll('#dr-tray .dr-readout > div')].map(e => e.textContent)")
     record("dice-3d", "the result shows in the middle of the tray: 23, SEARCH · 23 ≤ 55, SUCCESS", ro == ["23", "SEARCH · 23 ≤ 55", "SUCCESS"], str(ro))
+    # 2026-12-11: the skin picker on the rim (nine skins), replacing the Ivory | Black toggle.
+    TS = "() => [document.getElementById('dr-tray').getAttribute('data-style'), localStorage.getItem('dg_dice_style')]"
+    record("dice-3d", "the rim button names the skin in use (Green glass); its swatches are put away",
+           page.evaluate("() => [document.querySelector('#dr-tray .dr-look span').textContent, document.querySelector('#dr-tray .dr-skins').hidden]") == ["GREEN GLASS", True], "")
     page.click("#dr-tray .dr-look")
-    r = page.evaluate("() => [document.getElementById('dr-tray').getAttribute('data-style'), localStorage.getItem('dg_dice_style'), !!document.querySelector('#dr-tray .dr-readout')]")
-    record("dice-3d", "the toggle on the tray's rim turns the dice to Ivory (kept on this device), the result staying", r == ["ivory", "ivory", True], str(r))
-    page.click("#dr-tray .dr-look")
-    record("dice-3d", "…and back to Black", page.evaluate("() => [document.getElementById('dr-tray').getAttribute('data-style'), localStorage.getItem('dg_dice_style')]") == ["glass", "glass"], "")
+    sk = page.evaluate("() => [!document.querySelector('#dr-tray .dr-skins').hidden, [...document.querySelectorAll('#dr-tray .dr-skin')].map(b => b.dataset.skin), document.querySelector('#dr-tray .dr-skin[aria-checked=true]').dataset.skin]")
+    record("dice-3d", "the rim button opens nine skins, Green glass ticked",
+           sk == [True, ["glass", "ivory", "gunmetal", "bakelite", "redacted", "brass", "bloodstone", "amber", "void"], "glass"], str(sk))
+    page.click("#dr-tray .dr-skin[data-skin=ivory]")
+    r = page.evaluate("() => [document.getElementById('dr-tray').getAttribute('data-style'), localStorage.getItem('dg_dice_style'), !!document.querySelector('#dr-tray .dr-readout'), document.querySelector('#dr-tray .dr-skins').hidden]")
+    record("dice-3d", "picking Aged ivory turns the dice (kept on this device), the result staying, the swatches put away", r == ["ivory", "ivory", True, True], str(r))
+    for sid in ["gunmetal", "bakelite", "redacted", "brass", "bloodstone", "amber", "void"]:
+        page.click("#dr-tray .dr-look"); page.click(f"#dr-tray .dr-skin[data-skin={sid}]")
+    page.wait_for_timeout(300)
+    r = page.evaluate("() => [document.getElementById('dr-tray').getAttribute('data-style'), localStorage.getItem('dg_dice_style'), document.querySelector('#dr-tray .dr-look span').textContent, getComputedStyle(document.querySelector('#dr-tray .dr-ro-big')).color]")
+    record("dice-3d", "every other skin in turn, ending on Void obsidian: the button says so, the result turns violet",
+           r == ["void", "void", "VOID OBSIDIAN", "rgb(207, 168, 255)"], str(r))
+    page.click("#dr-tray .dr-look"); page.keyboard.press("Escape")
+    record("dice-3d", "Escape puts the swatches away", page.evaluate("() => document.querySelector('#dr-tray .dr-skins').hidden"), "")
+    page.click("#dr-tray .dr-look"); page.click("#dr-tray .dr-skin[data-skin=glass]")
+    record("dice-3d", "…and back to Green glass", page.evaluate(TS) == ["glass", "glass"], "")
     page.evaluate("() => window.dgFieldNotes.open('settings')")
     page.wait_for_selector('[data-s="dice-style"]', timeout=5000)
     page.select_option('[data-s="dice-style"]', "ivory")
