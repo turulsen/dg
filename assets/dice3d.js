@@ -12,7 +12,7 @@
        shape: 'd4' | 'd6' | 'd8' | 'd10' | 'd12' | 'd20' (a geometry
        below); labels: the numbers in face order (vertex order for a d4);
        read 'vertex': the number at the top corner counts (a d4).
-     STYLES[id] = { body(), ink, glow, font, tray, ... }
+     STYLES[id] = { body(), ink, glow, font, floor(), lit, ... }
    registerDie() / registerStyle() add more (custom dice).
 
    createTray(host, { style }) -> {
@@ -89,6 +89,38 @@ const matMap = once(() => canvasTex(T, (g) => { const a = noise(T, 7, 11); pixel
   g.strokeStyle = 'rgba(92,255,149,.07)'; g.lineWidth = 1;
   for (let i = 0; i <= T; i += 24) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, T); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(T, i); g.stroke(); } }, true));
 const matBump = once(() => canvasTex(T, (g) => { const a = noise(T, 8, 41); pixels(g, T, i => { const v = 128 + 120 * (a[i] - .5); return [v, v, v]; }); }));
+// 2026-12-11: the looks added with the skin picker.
+function strokes(g, r, n, col, len, step) { for (let i = 0; i < n; i++) { g.strokeStyle = col; g.globalAlpha = .2 + r() * .5; g.lineWidth = .5 + r() * 2.2; g.beginPath(); let x = r() * T, y = r() * T; g.moveTo(x, y);
+  for (let k = 0; k < len; k++) { x += (r() - .5) * step; y += (r() - .5) * step; g.quadraticCurveTo(x + (r() - .5) * 40, y + (r() - .5) * 40, x, y); } g.stroke(); } g.globalAlpha = 1; }
+const veined = (base, vein, seed) => canvasTex(T, (g) => { g.fillStyle = base; g.fillRect(0, 0, T, T); strokes(g, rng(seed), 90, vein, 6, 90); }, true);
+// Flecks of colour in a stone (bloodstone).
+const speckled = (base, dots, n, seed) => canvasTex(T, (g) => { g.fillStyle = base; g.fillRect(0, 0, T, T); const r = rng(seed);
+  for (let i = 0; i < n; i++) { g.fillStyle = dots[(r() * dots.length) | 0]; g.globalAlpha = .25 + r() * .6; g.beginPath(); g.arc(r() * T, r() * T, 1 + r() * 4, 0, 7); g.fill(); } g.globalAlpha = 1; }, true);
+// Swirled phenolic (bakelite).
+const swirled = (cols, seed) => canvasTex(T, (g) => { const r = rng(seed); g.fillStyle = cols[0]; g.fillRect(0, 0, T, T);
+  for (let i = 0; i < 260; i++) { g.strokeStyle = cols[1 + ((r() * (cols.length - 1)) | 0)]; g.globalAlpha = .08 + r() * .18; g.lineWidth = 2 + r() * 14; g.beginPath(); let x = r() * T, y = r() * T; g.moveTo(x, y);
+    for (let k = 0; k < 5; k++) { x += (r() - .5) * 160; y += (r() - .5) * 160; g.quadraticCurveTo(x + (r() - .5) * 90, y + (r() - .5) * 90, x, y); } g.stroke(); } g.globalAlpha = 1; }, true);
+// Brushed metal, as a roughness map.
+const brushed = (seed) => canvasTex(T, (g) => { g.fillStyle = '#888'; g.fillRect(0, 0, T, T); const r = rng(seed);
+  for (let i = 0; i < 2200; i++) { const y = r() * T; g.strokeStyle = r() > .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; g.lineWidth = .5 + r(); g.beginPath(); g.moveTo(0, y); g.lineTo(T, y + (r() - .5) * 6); g.stroke(); } });
+// Cloth: felt or baize.
+const felt = (col, seed) => canvasTex(T, (g) => { g.fillStyle = col; g.fillRect(0, 0, T, T); const r = rng(seed);
+  for (let i = 0; i < 26000; i++) { g.fillStyle = r() > .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.09)'; g.fillRect(r() * T, r() * T, 1.4, 1.4); } }, true);
+const walnut = once(() => canvasTex(T, (g) => { const r = rng(5);
+  for (let y = 0; y < T; y++) { const k = .75 + .2 * Math.sin(y * .07 + Math.sin(y * .013) * 4) + .06 * (r() - .5); g.fillStyle = `rgb(${74 * k | 0},${44 * k | 0},${24 * k | 0})`; g.fillRect(0, y, T, 1); } }, true));
+const steelTable = once(() => canvasTex(T, (g) => { g.fillStyle = '#2a2d2f'; g.fillRect(0, 0, T, T); const r = rng(6);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = r() > .5 ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.06)'; g.fillRect(r() * T, r() * T, 2, 2); }
+  g.strokeStyle = 'rgba(200,40,30,.05)'; for (let i = 0; i <= T; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, T); g.stroke(); } }, true));
+// A ritual circle on a dark floor: rings, a seven-pointed star, made-up marks.
+const ritual = once(() => canvasTex(1024, (g) => { const N = 1024, r = rng(24), c = N / 2; g.fillStyle = '#08070c'; g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 14000; i++) { g.fillStyle = r() > .5 ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.1)'; g.fillRect(r() * N, r() * N, 2, 2); }
+  g.strokeStyle = 'rgba(160,110,255,.16)'; g.lineWidth = 2; [420, 380, 240].forEach(R => { g.beginPath(); g.arc(c, c, R, 0, 7); g.stroke(); });
+  for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; g.save(); g.translate(c + Math.cos(a) * 400, c + Math.sin(a) * 400); g.rotate(a); g.beginPath(); const t = (r() * 4) | 0;
+    if (t === 0) { g.moveTo(-8, -10); g.lineTo(8, 10); g.moveTo(8, -10); g.lineTo(-8, 10); } else if (t === 1) g.arc(0, 0, 8, 0, 5);
+    else if (t === 2) { g.moveTo(0, -12); g.lineTo(0, 12); g.moveTo(-8, 0); g.lineTo(8, -8); } else { g.moveTo(-10, 8); g.lineTo(0, -10); g.lineTo(10, 8); }
+    g.stroke(); g.restore(); }
+  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 - Math.PI / 2, b = ((k + 3) % 7) / 7 * Math.PI * 2 - Math.PI / 2; g.beginPath(); g.moveTo(c + Math.cos(a) * 380, c + Math.sin(a) * 380); g.lineTo(c + Math.cos(b) * 380, c + Math.sin(b) * 380); g.stroke(); }
+}, true));
 const contactTex = once(() => canvasTex(128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.75)'); r.addColorStop(.45, 'rgba(0,0,0,.35)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }));
 
 /* ── looks ── */
@@ -99,7 +131,8 @@ export const STYLES = {
       clearcoat: .55, clearcoatRoughness: .28, sheen: .6, sheenColor: new THREE.Color(0xfff1d6), sheenRoughness: .6, envMapIntensity: .9 }),
     ink: '#14100b', glow: false, font: '700 {S}px "DejaVu Serif", Georgia, "Times New Roman", serif',
     floor: () => ({ map: leatherMap(), bumpMap: leatherBump(), bumpScale: 2.2, roughness: .72 }),
-    exposure: .78, env: .35, lamp: { color: 0xffd2a0, power: 230, pos: [-5.5, 8, 4] }, fill: [0x9fb4d0, .25]
+    exposure: .78, env: .35, lamp: { color: 0xffd2a0, power: 230, pos: [-5.5, 8, 4] }, fill: [0x9fb4d0, .25],
+    lit: { ink: '#c26a00', halo: 'rgba(255,160,30,.85)', solid: true, lamp: 0xffc46a }
   },
   // Green glass, glowing numbers, on a dark mat, a cool lamp and a green back light.
   glass: {
@@ -108,7 +141,71 @@ export const STYLES = {
     ink: '#9dffb8', glow: true, font: '700 {S}px "DejaVu Sans Mono", "JetBrains Mono", Menlo, monospace',
     floor: () => ({ map: matMap(), bumpMap: matBump(), bumpScale: 1.2, roughness: .9 }),
     exposure: 1.15, env: .18, lamp: { color: 0xe8fff0, power: 170, pos: [-7, 5.5, 1] }, fill: [0x2f6a46, .6],
-    back: { color: 0x8dffb0, power: 120, pos: [3, 1.1, -7] }
+    back: { color: 0x8dffb0, power: 120, pos: [3, 1.1, -7] },
+    lit: { ink: '#c8ffd8', halo: 'rgba(150,255,190,1)', lamp: 0x7dffa8 }
+  },
+  // 2026-12-11. lit: the rolled number's glow (ink, halo, painted rather than
+  // added on a light body, the small lamp over it).
+  // Blued steel, silver-filled numbers, on armoury felt.
+  gunmetal: {
+    body: () => new THREE.MeshPhysicalMaterial({ color: 0x3a3f45, metalness: .9, roughness: .32, roughnessMap: brushed(3), clearcoat: .3, envMapIntensity: 1.3 }),
+    ink: '#e8ecef', glow: false, font: '700 {S}px "DejaVu Sans Mono", "JetBrains Mono", Menlo, monospace',
+    floor: () => ({ map: felt('#1d2a22', 4), roughness: .95 }),
+    exposure: 1, env: .75, lamp: { color: 0xfff2e0, power: 240, pos: [-5.5, 8, 4] }, fill: [0x9fb4d0, .4],
+    lit: { ink: '#fff3c8', halo: 'rgba(255,200,90,.95)', lamp: 0xffd27a }
+  },
+  // Oxblood phenolic, cream-filled numbers, on a walnut desk.
+  bakelite: {
+    body: () => new THREE.MeshPhysicalMaterial({ map: swirled(['#5a1410', '#3a0a08', '#7a2a1a', '#2a0705'], 7), roughness: .28, clearcoat: .9, clearcoatRoughness: .12, envMapIntensity: .9 }),
+    ink: '#f0e2c0', glow: false, font: '700 {S}px "DejaVu Serif", Georgia, "Times New Roman", serif',
+    floor: () => ({ map: walnut(), roughness: .55 }),
+    exposure: .9, env: .45, lamp: { color: 0xffd8a8, power: 230, pos: [-5.5, 8, 4] }, fill: [0x9fb4d0, .25],
+    lit: { ink: '#ffe9b0', halo: 'rgba(255,180,70,.95)', lamp: 0xffc46a }
+  },
+  // Matte black, red numbers that glow, on a steel table.
+  redacted: {
+    body: () => new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: .62, clearcoat: .15, envMapIntensity: .6 }),
+    ink: '#ff4a3a', halo: 'rgba(255,40,20,.95)', glow: true, font: '400 {S}px "Special Elite", "Courier Prime", "Courier New", monospace',
+    floor: () => ({ map: steelTable(), roughness: .6, metalness: .4 }),
+    exposure: 1.05, env: .3, lamp: { color: 0xfff0e8, power: 180, pos: [-7, 5.5, 1] }, fill: [0x6a2020, .5],
+    back: { color: 0xff5040, power: 110, pos: [3, 1.1, -7] },
+    lit: { ink: '#ffd0c4', halo: 'rgba(255,50,30,1)', lamp: 0xff4030 }
+  },
+  // Tarnished brass, black-filled numbers, on green baize.
+  brass: {
+    body: () => new THREE.MeshPhysicalMaterial({ color: 0xb08a3c, metalness: 1, roughness: .38, roughnessMap: brushed(8), envMapIntensity: 1.2 }),
+    ink: '#0d0802', glow: false, flat: true, font: '700 {S}px "DejaVu Serif", Georgia, "Times New Roman", serif',
+    floor: () => ({ map: felt('#173a26', 9), roughness: .95 }),
+    exposure: .95, env: .8, lamp: { color: 0xffe0b0, power: 220, pos: [-5.5, 8, 4] }, fill: [0x9fb4d0, .35],
+    lit: { ink: '#8a1400', halo: 'rgba(255,110,30,.85)', solid: true, lamp: 0xffa040 }
+  },
+  // Dark green stone with red flecks, gold numbers, on slate.
+  bloodstone: {
+    body: () => new THREE.MeshPhysicalMaterial({ map: speckled('#12301f', ['#8a1a12', '#b02818', '#2a5a3a', '#0a1a10'], 2600, 11), roughness: .25, clearcoat: .8, clearcoatRoughness: .15, envMapIntensity: .9 }),
+    ink: '#e6c46a', glow: false, font: '700 {S}px "DejaVu Serif", Georgia, "Times New Roman", serif',
+    floor: () => ({ map: felt('#24282c', 12), roughness: .85 }),
+    exposure: 1, env: .5, lamp: { color: 0xfff0d8, power: 230, pos: [-5.5, 8, 4] }, fill: [0x9fb4d0, .3],
+    lit: { ink: '#fff0b0', halo: 'rgba(255,200,80,.95)', lamp: 0xffd27a }
+  },
+  // Smoky amber glass, numbers that glow gold, on leather.
+  amber: {
+    body: () => new THREE.MeshPhysicalMaterial({ color: 0xffd9a0, transmission: 1, thickness: .9, ior: 1.5, roughness: .18, attenuationColor: new THREE.Color(0xb05a10), attenuationDistance: 1.6, clearcoat: .6, envMapIntensity: 1.1 }),
+    ink: '#ffe2a0', halo: 'rgba(255,170,40,.95)', glow: true, font: '700 {S}px "DejaVu Sans Mono", "JetBrains Mono", Menlo, monospace',
+    floor: () => ({ map: felt('#2a1a10', 13), roughness: .8 }),
+    exposure: 1.1, env: .2, lamp: { color: 0xfff0d8, power: 170, pos: [-7, 5.5, 1] }, fill: [0x6a4a20, .5],
+    back: { color: 0xffb050, power: 120, pos: [3, 1.1, -7] },
+    lit: { ink: '#fff6dc', halo: 'rgba(255,170,40,1)', lamp: 0xffb040 }
+  },
+  // Eldritch Horror: black glass with violet veins that glow, violet
+  // numbers, on a ritual circle.
+  void: {
+    body: () => new THREE.MeshPhysicalMaterial({ map: veined('#07050b', '#9a5cff', 23), emissiveMap: veined('#000', '#7a3cff', 23), emissive: 0xffffff, emissiveIntensity: .5,
+      roughness: .1, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.3 }),
+    ink: '#d8b8ff', halo: 'rgba(150,80,255,1)', glow: true, font: '400 {S}px "Special Elite", "Courier Prime", "Courier New", monospace',
+    floor: () => ({ map: ritual(), roughness: .9 }),
+    exposure: 1.1, env: .35, lamp: { color: 0xe8e0ff, power: 160, pos: [-7, 5.5, 1] }, fill: [0x3a1a6a, .6],
+    back: { color: 0xa060ff, power: 120, pos: [3, 1.1, -7] },
+    lit: { ink: '#f4ecff', halo: 'rgba(170,90,255,1)', lamp: 0xa060ff }
   }
 };
 export function registerStyle(id, def) { STYLES[id] = def; }
@@ -220,17 +317,20 @@ function numTex(text, st, styleId) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = st.font.replace('{S}', text.length > 1 ? 104 : 138);
   const y = 134;
-  if (!st.glow) {
+  if (!st.glow && !st.flat) {
     g.fillStyle = 'rgba(255,248,230,.55)'; g.fillText(text, 129.5, y + 2.5);
     g.fillStyle = 'rgba(60,40,20,.55)'; g.fillText(text, 126.5, y - 2);
     g.fillStyle = st.ink; g.fillText(text, 128, y);
+  } else if (!st.glow) { g.fillStyle = st.ink; g.fillText(text, 128, y); g.lineWidth = 3; g.strokeStyle = st.ink; g.strokeText(text, 128, y);
   } else {
     g.shadowColor = st.halo || 'rgba(120,255,160,.95)'; g.shadowBlur = 22; g.fillStyle = st.ink; g.fillText(text, 128, y);
     g.shadowBlur = 6; g.fillText(text, 128, y);
   }
   if (text === '6' || text === '9') { g.shadowBlur = 0; g.fillStyle = st.ink; g.fillRect(100, 208, 56, 9); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return (NUMS[key] = st.glow ? new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, blending: st.solid ? THREE.NormalBlending : THREE.AdditiveBlending })
+  // a web font not loaded yet (Special Elite): draw with the fallback now, but not for keeps
+  let ready = true; try { ready = !document.fonts || document.fonts.check(g.font); } catch (e) { /* old browser */ }
+  return ((ready ? NUMS : {})[key] = st.glow ? new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, blending: st.solid ? THREE.NormalBlending : THREE.AdditiveBlending })
     : new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: .75, polygonOffset: true, polygonOffsetFactor: -2 }));
 }
 const PLANE = new THREE.PlaneGeometry(1, 1);
@@ -560,8 +660,8 @@ export function createTray(host, opts) {
     // light over it.
     highlight(on) {
       if (!scene) return;
-      // on ivory a deep amber that reads on cream (painted, not added); on glass a bright green
-      const glowCol = styleId === 'ivory' ? '#c26a00' : '#c8ffd8';
+      // each look's own glow: painted on a light body (ivory, brass), added on a dark one
+      const st = STYLES[styleId], lit = st.lit || { ink: '#c8ffd8', halo: 'rgba(150,255,190,1)', lamp: 0x7dffa8 };
       dice.forEach(d => {
         if (d.lamp) { d.group.remove(d.lamp); d.lamp = null; }
         d.core.children.forEach(m => {
@@ -569,9 +669,9 @@ export function createTray(host, opts) {
           if (m.userData.mat0) { m.material = m.userData.mat0; m.userData.mat0 = null; }
           if (!on || m.userData.lab !== d.value) return;
           m.userData.mat0 = m.material;
-          m.material = numTex(m.userData.lab, { glow: true, solid: styleId === 'ivory', ink: glowCol, halo: styleId === 'ivory' ? 'rgba(255,160,30,.85)' : 'rgba(150,255,190,1)', font: STYLES[styleId].font }, styleId + '-lit');
+          m.material = numTex(m.userData.lab, { glow: true, solid: !!lit.solid, ink: lit.ink, halo: lit.halo, font: st.font }, styleId + '-lit');
         });
-        if (on && dice.length <= 4) { d.lamp = new THREE.PointLight(styleId === 'ivory' ? 0xffc46a : 0x7dffa8, 6, 3.2, 2); d.lamp.position.set(0, d.radius * 1.6, 0); d.group.add(d.lamp); }
+        if (on && dice.length <= 4) { d.lamp = new THREE.PointLight(lit.lamp, 6, 3.2, 2); d.lamp.position.set(0, d.radius * 1.6, 0); d.group.add(d.lamp); }
       });
       draw();
     },

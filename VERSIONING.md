@@ -529,3 +529,11 @@ from the new `main`), in the same PR as the next change or on its own:
   new one (`CLAUDE.md`).
 - **`VERSIONING.md`** — the release paragraph in §2 (what shipped, PR
   numbers, backend state, shell cache), and whether its tag exists yet.
+
+**v3.43.0** (2026-12-11): **dice skins.** Seven new skins for the 3D
+dice (Gunmetal, Bakelite, Redacted, Brass, Bloodstone, Amber resin, and
+Void obsidian, the Eldritch Horror skin), nine in all; the Ivory | Black
+switch on the tray's rim becomes a skin picker (a swatch strip), and
+Settings → Dice lists them all. Each skin has its own surface, its own
+glow on the rolled numbers and its own colour for the result. Hosting
+only; shell cache `dg-hub-shell-v386`.

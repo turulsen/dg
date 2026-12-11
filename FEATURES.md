@@ -103,16 +103,18 @@ numbers every time, hidden behind the tray (`#dr-face-area.dr-3d`).
 Rolls, so it has no tray.
 v3.41.0: **the result in the tray.** When a 3D throw lands, the roller's
 `showReadout()` calls the tray's `highlight(true)` (the value's numeral on
-each die gets a lit material -- painted amber on ivory, additive green on
-glass -- and, up to four dice, a small point light over it) and
+each die gets a lit material -- each look's own `lit` colour, see v3.43.0 below -- and, up to four dice, a small point light over it) and
 `clearMiddle(.45)` (the settled dice slide apart, half to each side,
 kept inside the tray), then puts `.dr-readout` in the middle: the big
 number, a line (the skill or die, then `23 ≤ 55` / `> 55` on a d%
 against a target, or the dice added up with the modifier), and the
 tier in its colour. `clearReadout()` takes it away at the next roll, a
-die pick or a flat roll; a look change keeps it. **The look toggle**
-(`.dr-look`, a metal switch on the tray's rim, bottom right) flips
-`dg_dice_style` between `ivory` and `glass` and fires `dg-dice-style`;
+die pick or a flat roll; a look change keeps it. **The skin picker**
+(v3.43.0, replacing v3.41.0's Ivory | Black switch): `.dr-look` on the
+tray's rim, bottom right, shows the skin's swatch and name; it opens
+`.dr-skins`, a strip of nine round swatches (a radiogroup; arrows move,
+Escape closes without closing the notebook, a tap outside closes). A
+swatch sets `dg_dice_style` and fires `dg-dice-style`;
 the physics floor's front edge is inset (`floorBounds` z1) so dice don't
 settle under it. A throw now waits for the tray to load (up to 4 s) --
 see `BUGFIXES.md`, "The first roll was always flat". `dgDice._tray3d()`
@@ -124,6 +126,21 @@ Table Radio's widget keeps its own) and `--dr-type` to Special Elite for
 the tray's number, line and tier, the rim toggle, the die buttons, the
 result label, Recent Rolls and ROLL. Every page with the roller already
 loads both fonts.
+v3.43.0: **nine skins.** `SKINS` in `dice-roller.js` lists them in the
+picker's order, each with its swatch, the readout's colour and glow
+(`--dr-ro`, `--dr-ro-glow` on the tray) and the rim (`--dr-rim`,
+`--dr-rim2`); `paintTray()` applies them. `STYLES` in `dice3d.js` has a
+look for each: `glass`, `ivory`, `gunmetal` (blued steel on felt),
+`bakelite` (oxblood phenolic on walnut), `redacted` (matte black, red
+glowing numbers, steel table), `brass` (on baize; `flat: true` numbers
+without the engraved highlight, which read pale on metal), `bloodstone`
+(on slate), `amber` (smoky glass, gold glow) and `void`, the Eldritch
+Horror skin (black glass with glowing violet veins, on an original
+ritual circle: rings, a seven-pointed star, made-up marks). Every look
+has `lit` (the rolled number's ink and halo, `solid` to paint it on a
+light body, and the small lamp's colour), so `highlight()` no longer
+special-cases ivory. Numbers in Special Elite (Redacted, Void) aren't
+cached until the font has loaded. Settings → Dice lists all nine and Flat.
 
 ---
 

@@ -113,7 +113,21 @@
        too, so everything that reads them still does. */
     const DICE3D_URL = (() => { try { return new URL('dice3d.js', document.currentScript.src).href; } catch (e) { return ''; } })();
     let _tray = null, _trayP = null, _trayDead = false, _last3d = null;
-    function diceStyle() { try { const v = localStorage.getItem('dg_dice_style'); return v === 'ivory' || v === 'flat' ? v : 'glass'; } catch (e) { return 'glass'; } }
+    // 2026-12-11: the skins, in the picker's order. sw: the swatch; ro / glow:
+    // the result in the middle of the tray; rim: the tray's edge.
+    const SKINS = [
+        { id: 'glass', name: 'Green glass', sw: 'radial-gradient(circle at 35% 30%,#7dffa8 0,#2f8a52 22%,#08180e 70%)', ro: '#9dffb8', glow: 'rgba(120,255,160,.9)', rim: '#0d1a12,rgba(92,255,149,.18)' },
+        { id: 'ivory', name: 'Aged ivory', sw: 'radial-gradient(circle at 35% 30%,#fff8e6 0,#e2d0ac 35%,#9a845a 90%)', ro: '#ffd27a', glow: 'rgba(255,190,80,.8)', rim: '#3a2618,rgba(0,0,0,.6)' },
+        { id: 'gunmetal', name: 'Gunmetal', sw: 'radial-gradient(circle at 35% 30%,#c8ced6 0,#5a6068 30%,#15181b 85%)', ro: '#eef2f5', glow: 'rgba(190,215,240,.7)', rim: '#1d2a22,rgba(200,215,230,.18)' },
+        { id: 'bakelite', name: 'Bakelite', sw: 'radial-gradient(circle at 35% 30%,#d07050 0,#7a2a1a 30%,#2a0705 85%)', ro: '#f0e2c0', glow: 'rgba(255,190,120,.7)', rim: '#2e1a0e,rgba(240,200,150,.2)' },
+        { id: 'redacted', name: 'Redacted', sw: 'radial-gradient(circle at 50% 50%,#ff4a3a 0,#ff4a3a 14%,#1a1a1a 18%,#050505 90%)', ro: '#ff5a48', glow: 'rgba(255,40,20,.9)', rim: '#1a1a1a,rgba(255,74,58,.22)' },
+        { id: 'brass', name: 'Brass', sw: 'radial-gradient(circle at 35% 30%,#fff0b0 0,#c89a40 30%,#5a3c10 90%)', ro: '#f2c35a', glow: 'rgba(255,190,70,.8)', rim: '#173a26,rgba(242,195,90,.22)' },
+        { id: 'bloodstone', name: 'Bloodstone', sw: 'radial-gradient(circle at 30% 40%,#c0301c 0 2px,transparent 3px),radial-gradient(circle at 65% 60%,#a02010 0 2px,transparent 3px),radial-gradient(circle at 55% 25%,#c0301c 0 1.5px,transparent 2.5px),radial-gradient(circle at 35% 30%,#3a7050 0,#12301f 45%,#06140c 90%)', ro: '#e6c46a', glow: 'rgba(255,200,80,.75)', rim: '#24282c,rgba(230,196,106,.2)' },
+        { id: 'amber', name: 'Amber resin', sw: 'radial-gradient(circle at 35% 30%,#ffe6a0 0,#d07a20 30%,#4a1a02 90%)', ro: '#ffcf70', glow: 'rgba(255,170,40,.9)', rim: '#2a1a10,rgba(255,180,80,.22)' },
+        { id: 'void', name: 'Void obsidian', sw: 'radial-gradient(circle at 40% 35%,#c9a0ff 0,#7a3cff 12%,#1a0a2e 45%,#000 90%)', ro: '#cfa8ff', glow: 'rgba(150,80,255,1)', rim: '#100a1a,rgba(160,110,255,.25)' }
+    ];
+    const skin = (id) => SKINS.find(k => k.id === id) || SKINS[0];
+    function diceStyle() { try { const v = localStorage.getItem('dg_dice_style'); return v === 'flat' || SKINS.some(k => k.id === v) ? v : 'glass'; } catch (e) { return 'glass'; } }
     function want3d() {
         if (!DICE3D_URL || _trayDead || diceStyle() === 'flat') return false;
         try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) { /* old browser */ }
@@ -124,7 +138,18 @@
         if (!_e || !_e.faceArea) return;
         _e.faceArea.classList.toggle('dr-3d', !!on);
         _e.tray.hidden = !on;
-        if (on) _e.tray.setAttribute('data-style', diceStyle());
+        if (on) paintTray();
+    }
+    // The tray's rim, the result's colour and the picker button, for the skin in use.
+    function paintTray() {
+        if (!_e || !_e.tray) return;
+        const id = diceStyle(), k = skin(id), rim = k.rim.split(',rgba');
+        _e.tray.setAttribute('data-style', id);
+        _e.tray.style.setProperty('--dr-ro', k.ro); _e.tray.style.setProperty('--dr-ro-glow', k.glow);
+        _e.tray.style.setProperty('--dr-rim', rim[0]); _e.tray.style.setProperty('--dr-rim2', 'rgba' + rim[1]);
+        const b = _e.tray.querySelector('.dr-look');
+        if (b) { b.querySelector('i').style.background = k.sw; b.querySelector('span').textContent = k.name.toUpperCase(); b.title = 'Dice: ' + k.name + ' (change)'; }
+        _e.tray.querySelectorAll('.dr-skin').forEach(x => x.setAttribute('aria-checked', String(x.dataset.skin === id)));
     }
     function loadTray() {
         if (_tray || _trayP || !_e || !_e.tray || !want3d()) return _trayP;
@@ -168,7 +193,7 @@
             return new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))).then(() => {
                 if (!trayShown()) { t.show(list, diceStyle()); return false; }   // off screen: the tray keeps the roll for when it's opened
                 _last3d = list;
-                _e.tray.setAttribute('data-style', diceStyle());
+                paintTray();
                 return _tray.roll(list, diceStyle()).then(() => true, () => false);   // a lost context: the flat faces have it
             });
         });
@@ -197,11 +222,17 @@
             (r.tier ? '<div class="dr-ro-tier" style="color:' + r.tier.color + '">' + escapeHtml(r.tier.label) + '</div>' : '');
         requestAnimationFrame(() => el.classList.add('dr-ro-in'));
     }
-    // Ivory | Black: the toggle on the tray's rim.
-    function toggleLook() {
-        const next = diceStyle() === 'ivory' ? 'glass' : 'ivory';
-        try { localStorage.setItem('dg_dice_style', next); } catch (e) { /* this page only */ }
-        try { window.dispatchEvent(new CustomEvent('dg-dice-style', { detail: { style: next } })); } catch (e) { onDiceStyle(); }
+    // 2026-12-11: the skin picker. The button on the rim opens a row of
+    // swatches across the tray; a tap on one turns the dice (kept on this
+    // device), as Settings → Dice does.
+    function openSkins(open) {
+        const box = _e.tray.querySelector('.dr-skins'); if (!box) return;
+        box.hidden = !open; _e.tray.querySelector('.dr-look').setAttribute('aria-expanded', String(!!open));
+        if (open) { const cur = box.querySelector('[aria-checked=true]'); if (cur) cur.focus(); }
+    }
+    function setSkin(id) {
+        try { localStorage.setItem('dg_dice_style', id); } catch (e) { /* this page only */ }
+        try { window.dispatchEvent(new CustomEvent('dg-dice-style', { detail: { style: id } })); } catch (e) { onDiceStyle(); }
     }
     function onDiceStyle() {
         if (!_e || !_e.tray) return;
@@ -1375,29 +1406,32 @@
             '#fn-root #dr-tray{height:180px;}',
             '#dr-tray::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:10px;',
             'box-shadow:inset 0 10px 18px rgba(0,0,0,.75),inset 0 -4px 10px rgba(0,0,0,.5),inset 8px 0 14px rgba(0,0,0,.5),inset -8px 0 14px rgba(0,0,0,.5);}',
+            '#dr-tray{box-shadow:0 0 0 2px var(--dr-rim,#0d1a12),0 0 0 3px var(--dr-rim2,rgba(92,255,149,.18));}',
             '#dr-tray[data-style=ivory]{box-shadow:0 0 0 3px #3a2618,0 0 0 4px rgba(0,0,0,.6);}',
             '#dr-tray[data-style=ivory]::after{content:"";position:absolute;inset:7px;z-index:2;pointer-events:none;border-radius:6px;',
             'border:1.5px dashed rgba(214,176,120,.55);filter:drop-shadow(0 1px 0 rgba(0,0,0,.7));}',
-            '#dr-tray[data-style=glass]{box-shadow:0 0 0 2px #0d1a12,0 0 0 3px rgba(92,255,149,.18);}',
             '#dr-tray canvas{position:relative;z-index:0;}',
-            // the look toggle on the rim, bottom right
-            '#dr-tray .dr-look{position:absolute;right:14px;bottom:11px;z-index:5;display:flex;align-items:center;gap:6px;padding:2px 0;margin:0;border:0;background:none;cursor:pointer;',
-            'font:700 8.5px/1 var(--dg-widget-font);letter-spacing:.14em;color:rgba(170,255,195,.55);text-shadow:0 1px 2px #000;width:auto;min-width:0;}',
-            '#dr-tray .dr-look i{position:relative;width:32px;height:17px;border-radius:9px;background:linear-gradient(#4a4a4a,#1b1b1b);box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.15);}',
-            '#dr-tray .dr-look i::after{content:"";position:absolute;top:2px;left:17px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fafafa,#9a9a9a 60%,#555);box-shadow:0 1px 3px rgba(0,0,0,.8);transition:left .18s;}',
-            '#dr-tray[data-style=ivory] .dr-look{color:rgba(240,215,175,.6);}',
-            '#dr-tray[data-style=ivory] .dr-look i::after{left:2px;}',
-            '#dr-tray[data-style=ivory] .dr-look-iv,#dr-tray[data-style=glass] .dr-look-bk{color:#fff;opacity:.95;}',
-            '#dr-tray .dr-look:focus-visible{outline:1px solid currentColor;outline-offset:3px;}',
+            // 2026-12-11: the skin button on the rim, bottom right: a swatch and the skin's name
+            '#dr-tray .dr-look{position:absolute;right:12px;bottom:10px;z-index:5;display:flex;align-items:center;gap:6px;padding:3px 4px 3px 8px;margin:0;border:0;border-radius:12px;background:rgba(0,0,0,.45);cursor:pointer;',
+            'font:700 8.5px/1 var(--dg-widget-font);letter-spacing:.14em;color:rgba(255,255,255,.78);text-shadow:0 1px 2px #000;width:auto;min-width:0;}',
+            '#dr-tray .dr-look i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 1px 3px rgba(0,0,0,.8);}',
+            '#dr-tray .dr-look:hover{background:rgba(0,0,0,.65);color:#fff;}',
+            '#dr-tray .dr-look:focus-visible,#dr-tray .dr-skin:focus-visible{outline:1px solid #fff;outline-offset:3px;}',
+            // the swatches, a strip across the bottom of the tray
+            '#dr-tray .dr-skins{position:absolute;left:8px;right:8px;bottom:8px;z-index:6;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 9px;padding:9px 10px 8px;',
+            'border-radius:10px;background:rgba(8,6,4,.86);box-shadow:0 4px 18px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.12);backdrop-filter:blur(3px);}',
+            '#dr-tray .dr-skins[hidden]{display:none;}',
+            '#dr-tray .dr-skin{width:28px;height:28px;min-width:0;padding:0;margin:0;border:0;border-radius:50%;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.3),0 2px 4px rgba(0,0,0,.8);transition:transform .12s;}',
+            '#dr-tray .dr-skin:hover{transform:scale(1.12);}',
+            '#dr-tray .dr-skin[aria-checked=true]{box-shadow:0 0 0 2px #15110c,0 0 0 4px #f2d98a,0 2px 6px rgba(0,0,0,.8);}',
+            '#dr-tray .dr-skins b{flex-basis:100%;text-align:center;font:400 10px/1 var(--dr-type,var(--dg-widget-font));letter-spacing:.16em;color:#f2d98a;min-height:10px;}',
             // the result, in the cleared middle
             '#dr-tray .dr-readout{position:absolute;left:50%;top:46%;z-index:4;transform:translate(-50%,-50%) scale(.92);opacity:0;transition:opacity .35s,transform .35s;',
             'text-align:center;pointer-events:none;font-family:var(--dg-widget-font);max-width:62%;}',
             '#dr-tray .dr-readout.dr-ro-in{opacity:1;transform:translate(-50%,-50%) scale(1);}',
-            '#dr-tray .dr-ro-big{font-size:52px;font-weight:700;line-height:1;color:#9dffb8;text-shadow:0 0 18px rgba(120,255,160,.9),0 2px 0 rgba(0,0,0,.8);}',
-            '#dr-tray .dr-ro-sub{font-size:9.5px;letter-spacing:.12em;color:rgba(200,255,215,.75);margin-top:6px;text-shadow:0 1px 3px rgba(0,0,0,.95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+            '#dr-tray .dr-ro-big{font-size:52px;font-weight:700;line-height:1;color:var(--dr-ro,#9dffb8);text-shadow:0 0 18px var(--dr-ro-glow,rgba(120,255,160,.9)),0 2px 0 rgba(0,0,0,.8);}',
+            '#dr-tray .dr-ro-sub{font-size:9.5px;letter-spacing:.12em;color:rgba(255,255,255,.8);margin-top:6px;text-shadow:0 1px 3px rgba(0,0,0,.95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
             '#dr-tray .dr-ro-tier{font-size:12.5px;font-weight:700;letter-spacing:.2em;margin-top:4px;text-shadow:0 1px 3px rgba(0,0,0,.95);}',
-            '#dr-tray[data-style=ivory] .dr-ro-big{color:#ffd27a;text-shadow:0 0 18px rgba(255,190,80,.8),0 2px 0 rgba(0,0,0,.8);}',
-            '#dr-tray[data-style=ivory] .dr-ro-sub{color:rgba(255,230,190,.8);}',
             '#fn-root #dr-tray .dr-ro-big{font-size:58px;}',
             // 2026-12-10: the notebook's typewriter type. JetBrains Mono
             // was never loaded on these pages, so the roller fell back to
@@ -1531,7 +1565,7 @@
   ${handlerMode ? '' : `
   <div id="dr-die-pills">${diePills}</div>
   <div id="dr-face-area">
-    <div id="dr-tray" hidden><button type="button" class="dr-look" title="Dice: Ivory or Black" aria-label="Dice look: Ivory or Black"><span class="dr-look-iv">IVORY</span><i aria-hidden="true"></i><span class="dr-look-bk">BLACK</span></button></div>
+    <div id="dr-tray" hidden><button type="button" class="dr-look" aria-haspopup="true" aria-expanded="false" aria-label="Dice skin"><i aria-hidden="true"></i><span>GREEN GLASS</span></button><div class="dr-skins" role="radiogroup" aria-label="Dice skin" hidden>${SKINS.map(k => `<button type="button" class="dr-skin" role="radio" aria-checked="false" data-skin="${k.id}" title="${k.name}" aria-label="${k.name}" style="background:${k.sw}"></button>`).join('')}<b></b></div></div>
     <div id="dr-face-single" style="display:none;" class="dr-face-wrap">
       <div class="dr-die-face dr-shape-d10" id="dr-single-face"><span class="dr-face-num">--</span></div>
       <div class="dr-face-type" id="dr-face-label">D6</div>
@@ -1618,7 +1652,24 @@
             }
             _e.dieBtns.forEach(b => b.addEventListener('click', () => selectDie(b.dataset.die)));
             const look = _e.tray && _e.tray.querySelector('.dr-look');
-            if (look) look.addEventListener('click', e => { e.stopPropagation(); toggleLook(); });
+            if (look) look.addEventListener('click', e => { e.stopPropagation(); openSkins(_e.tray.querySelector('.dr-skins').hidden); });
+            const skins = _e.tray && _e.tray.querySelector('.dr-skins');
+            if (skins) {
+                const label = skins.querySelector('b'), say = (b) => { label.textContent = b ? b.title.toUpperCase() : ''; };
+                skins.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('.dr-skin'); if (b) { setSkin(b.dataset.skin); openSkins(false); look.focus(); } });
+                skins.addEventListener('pointerover', e => say(e.target.closest('.dr-skin')));
+                skins.addEventListener('focusin', e => say(e.target.closest('.dr-skin')));
+                skins.addEventListener('pointerleave', () => say(skins.querySelector('[aria-checked=true]')));
+                skins.addEventListener('keydown', e => {
+                    if (e.key === 'Escape') { e.stopPropagation(); openSkins(false); look.focus(); return; }   // only the swatches close, not the notebook
+                    const all = [...skins.querySelectorAll('.dr-skin')], i = all.indexOf(document.activeElement);
+                    if (i < 0) return;
+                    const j = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? i - 1 : null;
+                    if (j != null) { e.preventDefault(); all[(j + all.length) % all.length].focus(); }
+                });
+                document.addEventListener('pointerdown', e => { if (!skins.hidden && !e.target.closest('#dr-tray .dr-skins,#dr-tray .dr-look')) openSkins(false); }, true);
+            }
+            paintTray();
             $('dr-roll-btn').addEventListener('click', rollManual);
             _e.manualEl.addEventListener('keydown', e => { if (e.key === 'Enter') rollManual(); });
         }
