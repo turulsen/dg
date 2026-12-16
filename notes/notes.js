@@ -2160,9 +2160,11 @@
     return new Promise((resolve, reject) => {
       ensureFirebaseApi(() => {
         const db = window.firebase.firestore();
-        Promise.all([db.collection('cells').get(), db.collection('characters').get()]).then(([cellsSnap, charsSnap]) => {
+        // The names are a nicety: a failed read of every Agent's file
+        // mustn't fail the Cells lookup with it (2026-12-16, #149).
+        Promise.all([db.collection('cells').get(), db.collection('characters').get().catch(() => null)]).then(([cellsSnap, charsSnap]) => {
           const nameByCode = {};
-          charsSnap.forEach(doc => {
+          if (charsSnap) charsSnap.forEach(doc => {
             let name = doc.id;
             try {
               const parsed = JSON.parse(doc.data().character_json || '{}');

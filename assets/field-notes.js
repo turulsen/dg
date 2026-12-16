@@ -287,13 +287,15 @@
     var a = currentAgent();
     var code = a && !a.friendly ? a.code : '';
     if (!force && data.code === code && data.loading) return data.loading;
-    data = { code: code, loading: null, ready: false, char: null, state: null, brief: null, cells: [], ops: [], cell: null, members: [], error: '' };
+    data = { code: code, loading: null, ready: false, char: null, state: null, brief: null, cells: [], cellsOk: false, ops: [], cell: null, members: [], error: '' };
     if (!code) { data.ready = true; data.loading = Promise.resolve(data); return data.loading; }
     var d = data;
     d.loading = ensureStore().then(function () { return Promise.all([
       window.dgStore.getCharacter(code).catch(function () { return null; }),
       window.dgStore.getBrief(code).catch(function () { return null; }),
-      fb().then(function (f) { return f.firestore().collection('cells').get(); }).catch(function () { return null; }),
+      // 2026-12-16 (#149, #150): retried while the connection comes up;
+      // null if it still can't be read (cellsOk stays false).
+      window.dgStore.getCells().catch(function () { return null; }),
       fb().then(function (f) { return f.firestore().collection('operations').get(); }).catch(function () { return null; })
     ]).then(function (res) {
       if (d !== data) return d;
@@ -308,7 +310,7 @@
         window.dgStore.updateBrief(code, { standing_orders_ack_at: new Date(acked).toISOString() })
           .then(function () { d.brief.standing_orders_ack_at = new Date(acked).toISOString(); }, function () { /* next load tries again */ });
       }
-      if (res[2]) res[2].forEach(function (doc) { d.cells.push(Object.assign({ cell_id: doc.id }, doc.data())); });
+      if (res[2]) { d.cells = res[2]; d.cellsOk = true; }
       if (res[3]) res[3].forEach(function (doc) { var o = doc.data() || {}; d.ops.push(Object.assign({}, o, { operation_id: o.operation_id || doc.id })); });
       d.cell = d.cells.filter(function (c) { return (c.member_codes || []).indexOf(code) !== -1; })[0] || null;
       var others = d.cell ? (d.cell.member_codes || []).filter(function (c) { return c !== code; }) : [];
@@ -337,7 +339,20 @@
   function cellIdFor(a) {
     if (!a) return '';
     if (a.friendly) return a.cellId || '';
+    // The Cells couldn't be read: '' (not known), never 'solo:' -- a
+    // guess there put notes and the mat somewhere the Agent's Cell can't
+    // see (#149, #150). cellUnknown() below says so on the page.
+    if (data.code === a.code && data.ready && !data.cellsOk) return '';
     return data.code === a.code && data.cell ? data.cell.cell_id : 'solo:' + a.code;
+  }
+  // The page needs the Agent's Cell and the Cells couldn't be read: say
+  // so, with Try again, rather than open it in the wrong place.
+  function cellUnknown(body, a) {
+    if (!a || a.friendly || cellIdFor(a)) return false;
+    body.innerHTML = '<p class="fn-p">Couldn\'t look up your Cell just now — check the connection.</p>' +
+      '<div class="fn-actions"><button type="button" class="fn-btn fn-red" data-go="retry">Try again</button></div>';
+    body.querySelector('[data-go="retry"]').addEventListener('click', function () { loadData(true).then(function () { render(); }); render(); });
+    return true;
   }
   function agentName(a) {
     a = a || currentAgent();
@@ -1003,7 +1018,14 @@
     var a = needAgent(body, 'The mat');
     if (!a) return;
     loadingThen(body, function () {
+      if (cellUnknown(body, a)) return;
       var cellId = cellIdFor(a);
+      // Not in a Cell: there's no mat to watch (the Handler draws a Cell's).
+      if (/^solo:/.test(cellId)) {
+        body.innerHTML = '<p class="fn-p">' + esc(agentName(a)) + ' isn\'t in a Cell yet, so there\'s no mat to show. Ask the Handler to add ' + esc(agentName(a)) + ' to the Cell you\'re playing with.</p>';
+        return;
+      }
+      var cellName = (data.cell && data.cell.name) || '';
       body.innerHTML = '<p class="fn-muted">Unrolling the mat…</p>';
       if (!document.querySelector('link[data-dg-mat]')) {
         var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = url('assets/acell-mat.css'); l.setAttribute('data-dg-mat', '1'); document.head.appendChild(l);
@@ -1014,7 +1036,7 @@
         if (!state.open || state.view !== 'mat') return;
         if (matView) matView.destroy();
         body.innerHTML = '<div class="fn-mat"></div>';
-        matView = window.dgMat.view(body.firstChild, { cellId: cellId, code: a.code });
+        matView = window.dgMat.view(body.firstChild, { cellId: cellId, code: a.code, cellName: cellName });
       }).catch(function (e) {
         body.innerHTML = '<p class="fn-p">The mat could not be opened: ' + esc((e && e.message) || e) + '</p>';
       });
@@ -1275,6 +1297,7 @@
     if (!a) return;
     renderHead('notes', 'Quick capture');
     loadingThen(body, function () {
+      if (cellUnknown(body, a)) return;
       var cellId = cellIdFor(a);
       body.innerHTML =
         '<textarea class="fn-input" rows="3" data-q="text" placeholder="New note — what did the table just find out?"></textarea>' +
@@ -1311,6 +1334,9 @@
   function notesCol(cellId) { return window.firebase.firestore().collection('cells').doc(cellId).collection('notes'); }
   function loadQuickNotes(a, cellId, body) {
     window.dgStore.signInAgent(a.code).then(function () {
+      // Notes left under "no Cell" (#149) come back into the Cell first.
+      return window.dgStore.adoptSoloNotes(a.code, cellId).catch(function () { return 0; });
+    }).then(function () {
       return notesCol(cellId).where('agent_code', '==', a.code).get();
     }).then(function (snap) {
       var list = [];
@@ -1471,6 +1497,7 @@
           if (boardView) { boardView.destroy(); boardView = null; }
           // Board (v3.36.0): one operation's -- the chosen one, or the newest's.
           if (evView() === 'board') {
+            if (cellUnknown(list, a)) return;
             var op = state.evOp || (items[0] && items[0].operation_id) || 'UNFILED';
             if (!state.evOp) { state.evOp = op; var sel = body.querySelector('[data-ev-filter]'); if (sel) sel.value = op; }
             var forOp = items.filter(function (h) { return op === 'UNFILED' ? !h.operation_id : h.operation_id === op; });

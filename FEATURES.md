@@ -320,6 +320,15 @@ with a wall of "ask your Handler." The Shared tab is hidden (nothing
 to share with yet). The first time a Handler assigns that Agent to a
 real Cell, `updateCellMembers()`'s `migrateSoloNotesToCell_()` carries
 the solo notes forward onto the real cell_id automatically.
+Since v3.44.1 solo mode is only for an Agent who really is in no Cell:
+if the Cells can't be read (`dgStore.getCells()`, retried while the
+connection comes up), the Notes page, Quick notes, the Mat tab and the
+murder board say "Couldn't look up your Cell" with Try again instead of
+falling back to `solo:`. And whenever the Notes page or Quick notes open
+in the Agent's Cell, `dgStore.adoptSoloNotes()` moves any of the
+Agent's own notes still under `solo:` into it. The Mat tab names the
+Cell when there's no map, and tells an Agent in no Cell to ask the
+Handler.
 
 **Split View / Agent File buttons:** on the standalone Notes page,
 **Split View** opens the Field Notes notebook's Split mode (the Agent

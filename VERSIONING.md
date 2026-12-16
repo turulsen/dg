@@ -550,3 +550,10 @@ green for a success, orange for a failure, gold for a critical, red for a
 fumble. A roll with no target keeps the skin's colour. Hosting only;
 shell cache `dg-hub-shell-v388`.
 
+**v3.44.1** (2026-12-16): **players' notes and the mat, when the Cells
+can't be read.** A failed read of the Cells no longer sends a player's
+notes and Mat tab to "no Cell": the page says it couldn't look up the
+Cell, with Try again, and notes already left under "no Cell" move back
+into the Agent's Cell. The empty mat names its Cell. Issues #149 and
+#150; see `BUGFIXES.md`. Hosting only; shell cache `dg-hub-shell-v390`.
+

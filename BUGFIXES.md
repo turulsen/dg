@@ -8307,6 +8307,69 @@ shadow. The fix is the same layer promotion: `#dr-tray` gets
 `isolation:isolate` and `translateZ(0)`; its `::before`/`::after`, the
 rim button and the swatch strip get `translateZ(0)` and
 `backface-visibility:hidden`; the readout's centring uses `translate3d`.
-Chromium draws the tray the same as before; `test_dice_3d` 22/22. To be
-confirmed on an iPhone after deploying. `sw.js` `CACHE_NAME` v387.
+Chromium draws the tray the same as before; `test_dice_3d` 22/22.
+Confirmed on the Handler's iPhone 2026-12-11 ("Works in field notes").
+`sw.js` `CACHE_NAME` v387.
+
+## Players' notes not saving, and the mat not loading for some players (v3.44.1, issues #149 and #150)
+
+Reported from live sessions, 2026-12-13 and 2026-12-14: one player's
+notes didn't save (#149); two players' Mat tabs stayed empty while the
+rest of the Cell saw the map (#150), one on Chrome on an iPad, one on
+Edge on a computer, both on the current version.
+
+What I checked first: the live mats of the Cells concerned exist, are
+shown and load (read-only), and a copy of each drew correctly in the
+test notebook at computer and iPad sizes, with Split on and off. So the
+mats were fine; the question was which mat (and which Cell's notes) a
+player's page was pointed at.
+
+**The cause found: a failed read of the Cells was taken to mean "this
+Agent is in no Cell".** Both the notebook (`loadData()` in
+`field-notes.js`) and the full Notes page (`notes/index.html`) read the
+whole `cells` collection once to find the Agent's Cell. If that read
+failed (a connection still coming up after the app wakes, a timeout;
+the Notes page also failed it when its read of every Agent's file
+failed), both silently fell back to the pseudo-Cell `solo:<code>`:
+
+- the Mat tab then watched `mats/solo:<code>`, which nobody draws on,
+  so the player saw an empty mat while everyone else saw the map;
+- notes written then went to `cells/solo:<code>/notes`. The next time
+  the page opened normally it read the real Cell's notes, so what the
+  player had written seemed not to have saved. Nothing moved them back:
+  A-Cell only moves `solo:` notes when the Handler adds the Agent to a
+  Cell.
+
+The fix:
+
+- `dgStore.getCells()` reads the Cells the way `getDoc()` reads a
+  document: a read that fails for want of a connection is tried again
+  through a listener. If it still fails, the notebook no longer guesses:
+  `cellIdFor()` gives no Cell, and the Mat tab, Quick notes and the
+  murder board say "Couldn't look up your Cell just now" with Try again.
+- The Notes page tries the Cells three times, then says the same with
+  Try again; it never opens as "no Cell" because of a failed read. Its
+  read of every Agent's file (for names only) can fail without failing
+  the Cells.
+- `dgStore.adoptSoloNotes()`: when the Notes page or Quick notes open
+  in the Agent's Cell, the Agent's own notes still under `solo:` move
+  into it. Notes already stranded this way come back the next time that
+  player opens their notes.
+- The Mat tab names the Cell when there's no map ("No map on the table
+  for D-Cell."), says so when the Agent isn't in a Cell at all ("…isn't
+  in a Cell yet… ask the Handler"), and shows the error if the mat
+  can't be read instead of "No map".
+
+Not confirmed: that this is what happened on those two devices. The
+live data showed nothing else wrong; if a player still sees an empty
+mat, the message now tells which Cell their page is looking at.
+
+Test: `test_cell_lookup_fails_notes_and_mat` (fails on the old code).
+
+Also in this release: the full suite's colour check
+(`test_acell_colour_tokens`) had been red since v3.42.0, whose looping
+effect pad added hard-coded colours to `acell-shell.css`. Its
+`var(--gold, #f2d98a)` fallbacks are now plain `var(--gold)` (A-Cell
+loads the token), and the file's ceiling takes the pad's glow, as a
+console prop. `sw.js` `CACHE_NAME` v390.
 
