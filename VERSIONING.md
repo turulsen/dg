@@ -555,5 +555,5 @@ can't be read.** A failed read of the Cells no longer sends a player's
 notes and Mat tab to "no Cell": the page says it couldn't look up the
 Cell, with Try again, and notes already left under "no Cell" move back
 into the Agent's Cell. The empty mat names its Cell. Issues #149 and
-#150; see `BUGFIXES.md`. Hosting only; shell cache `dg-hub-shell-v389`.
+#150; see `BUGFIXES.md`. Hosting only; shell cache `dg-hub-shell-v390`.
 

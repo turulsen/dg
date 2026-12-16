@@ -8365,5 +8365,11 @@ live data showed nothing else wrong; if a player still sees an empty
 mat, the message now tells which Cell their page is looking at.
 
 Test: `test_cell_lookup_fails_notes_and_mat` (fails on the old code).
-`sw.js` `CACHE_NAME` v389.
+
+Also in this release: the full suite's colour check
+(`test_acell_colour_tokens`) had been red since v3.42.0, whose looping
+effect pad added hard-coded colours to `acell-shell.css`. Its
+`var(--gold, #f2d98a)` fallbacks are now plain `var(--gold)` (A-Cell
+loads the token), and the file's ceiling takes the pad's glow, as a
+console prop. `sw.js` `CACHE_NAME` v390.
 
