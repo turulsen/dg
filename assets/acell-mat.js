@@ -325,8 +325,12 @@
       '<button type="button" class="mt-pb" data-mv="out" aria-label="Zoom out">−</button><button type="button" class="mt-pb" data-mv="in" aria-label="Zoom in">+</button>' +
       '<button type="button" class="mt-pb" data-mv="fit">Fit</button><button type="button" class="mt-pb" data-mv="ruler">Ruler</button><button type="button" class="mt-pb mt-exit" data-mv="exit">Exit</button></div>' +
       '<div class="mt-hint" hidden>Drag your token (ringed) to move it.</div>' +
-      '<div class="mt-host"></div><div class="mt-none" hidden>No map on the table.</div></div>';
+      '<div class="mt-host"></div><div class="mt-none" hidden></div></div>';
     var root = host.firstChild, bh = root.querySelector('.mt-host');
+    // 2026-12-16 (#150): which Cell's table this is, so a player looking
+    // at the wrong one can tell; and a mat that can't be read says why.
+    var noneText = 'No map on the table' + (opts.cellName ? ' for ' + opts.cellName : '') + '.';
+    root.querySelector('.mt-none').textContent = noneText;
     var b = new Board(bh, { readOnly: true, code: opts.code, uid: 'p' });
     var ruler = false, drag = null, fitted = false, unsub = null, unsubM = null, sendT = null, lastSent = 0;
     // Their own token: on the mat, and the Handler lets them move it.
@@ -399,6 +403,7 @@
     function apply(d) {
       var none = !d || !d.shown;
       root.querySelector('.mt-none').hidden = !none;
+      root.querySelector('.mt-none').textContent = noneText;
       bh.hidden = none;
       if (none) { b.doc = d || b.doc; hint(); return; }
       b.doc = d;
@@ -408,7 +413,10 @@
       if (!fitted) { fitted = true; setTimeout(function () { b.fit(); }, 0); } else b.draw();
     }
     try {
-      unsub = matRef(opts.cellId).onSnapshot(function (snap) { apply(snap.exists ? snap.data() : null); }, function () { apply(null); });
+      unsub = matRef(opts.cellId).onSnapshot(function (snap) { apply(snap.exists ? snap.data() : null); }, function (e) {
+        apply(null);
+        root.querySelector('.mt-none').textContent = 'Could not load the mat: ' + ((e && (e.code || e.message)) || e) + '. Close the notebook and open it again.';
+      });
       unsubM = movesRef(opts.cellId).onSnapshot(function (snap) {
         var m = readMoves(snap);
         // Mid-drag, this screen's own token stays under the finger.

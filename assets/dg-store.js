@@ -154,10 +154,54 @@
       const t = setTimeout(() => { finish(); reject(firstErr); }, ms);
       unsub = ref.onSnapshot(snap => {
         if (done) return;
-        if (snap && snap.metadata && snap.metadata.fromCache && !snap.exists) return; // wait for the server
+        // Wait for the server: a cached document that isn't there, or a
+        // cached query that came back empty.
+        if (snap && snap.metadata && snap.metadata.fromCache && (snap.exists === false || snap.empty === true)) return;
         finish(); resolve(snap);
       }, err => { if (done) return; finish(); reject(err || firstErr); });
       if (done && unsub) unsub();
+    });
+  }
+
+  // ── Cells ───────────────────────────────────────────────────
+  // 2026-12-16 (#149, #150): every Cell, read the way getDoc() reads a
+  // document -- a read that fails because the connection isn't up yet is
+  // tried again through a listener. Rejects if it still can't be read:
+  // the callers then say so, instead of taking the Agent to be in no
+  // Cell (which put their notes and their mat in the wrong place).
+  function getCells() {
+    return ready().then(() => {
+      const ref = db().collection('cells');
+      return withTimeout(ref.get(), 15000, 'reading the Cells').catch(err => {
+        const offline = err && (err.code === 'unavailable' || /offline|timed out/i.test(String(err.message || '')));
+        if (!offline) throw err;
+        return viaListener(ref, 15000, err);
+      });
+    }).then(snap => {
+      const out = [];
+      snap.forEach(d => out.push(Object.assign({ cell_id: d.id }, d.data())));
+      return out;
+    });
+  }
+  // Notes written while an Agent's Cell couldn't be found (or before
+  // they were put in one) are under cells/solo:<code>/notes. Once their
+  // Cell is known, their own notes move there (resolves with how many).
+  function adoptSoloNotes(code, cellId) {
+    code = norm(code);
+    if (!code || !cellId || /^solo:/.test(cellId)) return Promise.resolve(0);
+    return signInAgent(code).then(() => {
+      const solo = db().collection('cells').doc('solo:' + code).collection('notes');
+      return withTimeout(solo.where('agent_code', '==', code).get(), 15000, 'reading notes');
+    }).then(snap => {
+      if (!snap || snap.empty) return 0;
+      const batch = db().batch();
+      let n = 0;
+      snap.forEach(d => {
+        batch.set(db().collection('cells').doc(cellId).collection('notes').doc(d.id), d.data());
+        batch.delete(d.ref);
+        n++;
+      });
+      return withTimeout(batch.commit(), 20000, 'moving notes').then(() => n);
     });
   }
 
@@ -538,7 +582,7 @@
   }
   function forgetIdTemplates() { idTplPromise = null; }
   window.dgStore = {
-    ready, loadScript, signInAgent,
+    ready, loadScript, signInAgent, getCells, adoptSoloNotes,
     getCharacter, saveCharacter, saveCharacterMerged, saveIncursion,
     getBrief, updateBrief, submitBrief, findByPlayerName,
     listHandoutNotes, saveHandoutNote, saveHandoutTags,

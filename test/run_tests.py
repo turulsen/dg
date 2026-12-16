@@ -310,6 +310,8 @@ NOTES_FIRESTORE_STUB = """
         (window.__dgFsQueries = window.__dgFsQueries || []).push({ path: path, wheres: wheres });
         if (window.__dgFsHang) return new Promise(function () {});
         if (window.__dgFsFail) return Promise.reject(new Error('stub: Firestore unavailable'));
+        // __dgFsDenyQuery(path): this collection read is refused (a dropped sign-in, a server error).
+        if (window.__dgFsDenyQuery && window.__dgFsDenyQuery(path)) return Promise.reject(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }));
         var prefix = path + '/';
         var docs = Object.keys(window.__dgFirestoreDocs || {})
           .filter(function (p) { return p.indexOf(prefix) === 0 && p.slice(prefix.length).indexOf('/') === -1; })
@@ -12949,6 +12951,99 @@ def test_notes_reload_shows_own_previous_blocks(p):
     return errs
 
 
+def test_cell_lookup_fails_notes_and_mat(p):
+    """2026-12-16 (#149, #150): when the Cells couldn't be read, the
+    notebook and the Notes page took the Agent to be in no Cell
+    ('solo:<code>'): the Mat tab watched a mat nobody draws on, and notes
+    were written where the Agent's Cell never looks, so they seemed not
+    to save. Now: the page says the Cell couldn't be looked up, with Try
+    again; the empty mat names its Cell; an Agent in no Cell is told so;
+    and notes left under 'solo:' move into the Agent's Cell."""
+    # The notebook's Mat tab.
+    fd = _field_notes_docs()
+    mat = {"title": "Landmarks", "scale": 1, "shown": True, "updated_at": 1,
+           "items": [{"id": "m1", "t": "path", "pts": [[0, 2], [10, 3]], "c": "#2a2418", "sw": 0.3}]}
+    fd[f"mats/{FN_CELL}"] = mat
+    page, errs = _field_notes_page(p, docs=fd, extra_init="window.__dgFsDenyQuery = function (p) { return p === 'cells'; };")
+    page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    page.click("#fn-closed .fn-cover")
+    page.click("#fn-veil .fn-tab[data-view=mat]")
+    wait_for_condition(lambda: "look up your Cell" in page.inner_text("#fn-veil"), timeout_ms=10000)
+    paths = [l.get("path") for l in page.evaluate("() => window.__dgFirestoreListeners || []")]
+    record("cell-lookup", "Cells can't be read: the Mat tab says so, with Try again, and watches no mat",
+           page.locator("#fn-veil [data-go=retry]").count() == 1 and not any(str(x).startswith("mats/") for x in paths), str(paths))
+    page.evaluate("() => { window.__dgFsDenyQuery = null; }")
+    page.click("#fn-veil [data-go=retry]")
+    wait_for_condition(lambda: any(l.get("path") == f"mats/{FN_CELL}" for l in page.evaluate("() => window.__dgFirestoreListeners || []")) or None, timeout_ms=10000)
+    push_firestore_doc_snapshot(page, f"mats/{FN_CELL}", True, mat)
+    page.wait_for_selector("#fn-veil .mt-svg [data-id=m1]", state="attached", timeout=10000)
+    record("cell-lookup", "Try again finds the Cell and the mat shows", "Landmarks" in page.inner_text("#fn-veil .mt-title"), "")
+    push_firestore_doc_snapshot(page, f"mats/{FN_CELL}", True, dict(mat, shown=False))
+    wait_for_condition(lambda: page.is_visible("#fn-veil .mt-none"), timeout_ms=4000)
+    record("cell-lookup", "no map on the table: it names the Cell",
+           page.inner_text("#fn-veil .mt-none").strip() == "No map on the table for Night Shift.", page.inner_text("#fn-veil .mt-none"))
+    page.close()
+
+    # An Agent in no Cell: told so, no mat watched.
+    fd2 = _field_notes_docs()
+    fd2[f"cells/{FN_CELL}"] = {"name": "Night Shift", "member_codes": [FN_MATE]}
+    page, errs2 = _field_notes_page(p, docs=fd2)
+    page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    page.click("#fn-closed .fn-cover")
+    page.click("#fn-veil .fn-tab[data-view=mat]")
+    wait_for_condition(lambda: "isn't in a Cell yet" in page.inner_text("#fn-veil"), timeout_ms=10000)
+    paths = [l.get("path") for l in page.evaluate("() => window.__dgFirestoreListeners || []")]
+    record("cell-lookup", "an Agent in no Cell: the Mat tab says to ask the Handler, and watches no mat",
+           "Mara Voss isn't in a Cell yet" in page.inner_text("#fn-veil") and not any(str(x).startswith("mats/") for x in paths), page.inner_text("#fn-veil")[:200])
+    page.close()
+
+    # The Notes page: notes left under solo: come into the Cell.
+    page = p.new_page()
+    page.set_default_timeout(15000)
+    errs3 = collect_errors(page)
+    install_notes_firestore_stub(page)
+    page.route("**/fonts.googleapis.com/**", lambda r: r.abort())
+    page.route("**/fonts.gstatic.com/**", lambda r: r.abort())
+    page.route("**/script.google.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body='{"status":"OK"}'))
+    seed_cells_docs(page, [{"cell_id": "cell_1", "name": "Cell Alpha", "handler": "Sam", "member_codes": ["OWEN-CS12"]}])
+    lost = {"agent_code": "OWEN-CS12", "block_type": "paragraph", "text": json.dumps({"text": "Written while the Cell was lost"}),
+            "shared": False, "sort_order": 500, "created_at": 1, "updated_at": 1}
+    page.add_init_script("window.__dgFirestoreDocs = Object.assign(window.__dgFirestoreDocs || {}, %s);" % json.dumps({"cells/solo:OWEN-CS12/notes/b_lost": lost}))
+    page.add_init_script("""try { localStorage.setItem('dg_agent_roster', JSON.stringify({ 'OWEN-CS12': { code: 'OWEN-CS12', char_name: 'Owen Castillo', saved_at: Date.now() } })); } catch (e) {}""")
+    page.goto(f"{BASE}/notes/index.html", wait_until="domcontentloaded", timeout=15000)
+    wait_for_condition(lambda: fs_doc(page, "cells/cell_1/notes/b_lost") is not None, timeout_ms=10000)
+    moved = fs_doc(page, "cells/cell_1/notes/b_lost") or {}
+    record("cell-lookup", "Notes page: a note left under 'no Cell' moves into the Agent's Cell (and leaves 'no Cell')",
+           moved.get("agent_code") == "OWEN-CS12" and "lost" in moved.get("text", "") and fs_doc(page, "cells/solo:OWEN-CS12/notes/b_lost") is None, str(moved))
+    page.close()
+
+    # The Notes page: the Cells can't be read -- said so, never opened as 'no Cell'.
+    page = p.new_page()
+    page.set_default_timeout(15000)
+    errs4 = collect_errors(page)
+    install_notes_firestore_stub(page)
+    page.route("**/fonts.googleapis.com/**", lambda r: r.abort())
+    page.route("**/fonts.gstatic.com/**", lambda r: r.abort())
+    page.route("**/script.google.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body='{"status":"OK"}'))
+    seed_cells_docs(page, [{"cell_id": "cell_1", "name": "Cell Alpha", "handler": "Sam", "member_codes": ["OWEN-CS12"]}])
+    page.add_init_script("window.__dgFsDenyQuery = function (p) { return p === 'cells'; };")
+    page.add_init_script("""try { localStorage.setItem('dg_agent_roster', JSON.stringify({ 'OWEN-CS12': { code: 'OWEN-CS12', char_name: 'Owen Castillo', saved_at: Date.now() } })); } catch (e) {}""")
+    page.goto(f"{BASE}/notes/index.html", wait_until="domcontentloaded", timeout=15000)
+    wait_for_condition(lambda: "look up your Cell" in page.inner_text("#picker-status"), timeout_ms=12000)
+    paths = [l.get("path") for l in page.evaluate("() => window.__dgFirestoreListeners || []")]
+    record("cell-lookup", "Notes page: Cells can't be read -- it says so with Try again, and nothing opens under 'no Cell'",
+           page.locator("#picker-status button").count() == 1 and not any(str(x).startswith("cells/solo:") for x in paths), str(paths))
+    page.evaluate("() => { window.__dgFsDenyQuery = null; }")
+    page.click("#picker-status button")
+    wait_for_condition(lambda: any("cells/cell_1/notes" in str(l.get("path")) for l in page.evaluate("() => window.__dgFirestoreListeners || []")) or None, timeout_ms=10000)
+    record("cell-lookup", "…Try again opens the notes in the Agent's Cell",
+           any("cells/cell_1/notes" in str(l.get("path")) for l in page.evaluate("() => window.__dgFirestoreListeners || []")), "")
+    page.close()
+    return errs + errs2 + errs3 + errs4
+
+
 def test_notes_code_url_param(p):
     """agent-hub.html's per-Agent Notes button links to
     notes/index.html?code=AGENT-CODE (same convention dg-agent-portal.html
@@ -17881,6 +17976,7 @@ def main():
 
         safe(test_notes_reload_shows_own_previous_blocks, browser, area="notes")
         safe(test_notes_code_url_param, browser, area="notes")
+        safe(test_cell_lookup_fails_notes_and_mat, browser, area="notes")
         safe(test_notes_solo_mode_for_unassigned_agent, browser, area="notes")
 
         safe(test_split_view_retired, browser, area="notebook")
