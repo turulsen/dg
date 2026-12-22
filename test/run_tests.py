@@ -13358,6 +13358,79 @@ def test_agent_file_san_roll_and_member_cards(p):
     page.close()
     return errs_all
 
+def test_agent_file_weapons_from_catalog(p):
+    """2026-12-22: a weapon picked from the equipment catalog went into
+    Gear & Armor, not onto the weapons table; Edit's + Weapon only added
+    a blank row; and its fields had no labels. Now: Weapons has its own
+    + From catalog (in play and in Edit), the row carries the Agent's %
+    in the weapon's skill and its damage, a weapon picked under Gear goes
+    to Weapons too, Edit has headings and placeholders."""
+    stats = {"STR": 10, "CON": 12, "DEX": 11, "INT": 14, "POW": 11, "CHA": 13}
+    state = {"v": 1, "stats": stats, "csStats": dict(stats), "derived": {"hp": 11, "wp": 11, "san": 55, "bp": 44},
+             "bio": {"name": "Mara Voss", "player_name": "fn tester", "profession": "federal_agent", "employer": "FBI"},
+             "skills": {"firearms": 45, "melee_weapons": 35}, "lpWeapons": [], "equipment": []}
+    docs = _field_notes_docs()
+    docs[f"characters/{FN_CODE}"] = character_doc(FN_CODE, state, "fn tester")
+    extra = "localStorage.setItem('dg_fn_orders_ack', JSON.stringify({'%s': 1790000000000}));" % FN_CODE
+    page, errs = _field_notes_page(p, docs=docs, extra_init=extra)
+    page.on("dialog", lambda d: d.accept())
+    page.goto(f"{BASE}/agent-hub.html?code={FN_CODE}", wait_until="domcontentloaded", timeout=15000)
+    root = f"#ah-sheet-{FN_CODE}"
+    page.wait_for_selector(root + " .ap-vitals", timeout=15000)
+    def saved():
+        return json.loads((fs_doc(page, f"characters/{FN_CODE}") or {}).get("character_json") or "{}")
+    def until(fn, ms=8000):
+        return wait_for_condition(lambda: (lambda v: v if v else None)(fn(saved())), timeout_ms=ms)
+
+    # In play: Weapons → + From catalog → Firearms / Medium pistol.
+    page.click(root + " [data-a=pop][data-pop=wep]")
+    page.wait_for_selector(root + " [data-u=wep-item]", timeout=8000)
+    page.select_option(root + " [data-u=wep-cat]", "Firearms")
+    page.select_option(root + " [data-u=wep-item]", "Medium pistol")
+    prev = page.inner_text(root + " .ap-wprev")
+    record("weapons-catalog", "the catalog under Weapons previews the Agent's % and the damage", "Firearms 45%" in prev and "1D10" in prev and "15M" in prev, prev)
+    page.click(root + " [data-a=wep-cat-add]")
+    ok = until(lambda st: any(w.get("name") == "Medium pistol" and w.get("skillPct") == "45" and w.get("damage") == "1D10" and w.get("range") == "15M" for w in st.get("lpWeapons", [])))
+    record("weapons-catalog", "Add puts it on the weapons table with the Agent's Firearms % and 1D10, not in Gear",
+           bool(ok) and not saved().get("equipment"), str(saved().get("lpWeapons")) + " / " + str(saved().get("equipment")))
+    page.wait_for_selector(root + " .as-weapons [data-a=dmg][data-x='1D10']", timeout=5000)
+    record("weapons-catalog", "its % and damage are ready to roll", page.locator(root + " .as-weapons [data-a=pct][data-t='45']").count() == 1, "")
+
+    # Under Gear & Armor: a weapon goes to Weapons; a flashlight to Gear.
+    page.click(root + " [data-a=pop][data-pop=gear]")
+    page.wait_for_selector(root + " [data-u=gear-item]", timeout=8000)
+    page.select_option(root + " [data-u=gear-cat]", "Melee Weapons")
+    page.select_option(root + " [data-u=gear-item]", "Knife")
+    first_melee = "Knife"
+    page.click(root + " [data-a=gear-add]")
+    ok = until(lambda st: any(w.get("name") == first_melee and w.get("skillPct") == "35" for w in st.get("lpWeapons", [])))
+    record("weapons-catalog", "a weapon picked under Gear & Armor goes to Weapons (with Melee Weapons %), not Gear",
+           bool(ok) and first_melee not in json.dumps(saved().get("equipment") or []), first_melee + " " + str(saved().get("lpWeapons")))
+    page.click(root + " [data-a=pop][data-pop=gear]")
+    page.wait_for_selector(root + " [data-u=gear-item]", timeout=8000)
+    page.fill(root + " [data-u=gear-own]", "Flashlight")
+    page.click(root + " [data-a=gear-add]")
+    record("weapons-catalog", "…and other gear still goes to Gear", bool(until(lambda st: any((g.get("name") if isinstance(g, dict) else g) == "Flashlight" for g in st.get("equipment", [])))), str(saved().get("equipment")))
+
+    # Edit: headings, placeholders, the catalog, a blank row.
+    page.click(root + " [data-a=edit]")
+    page.wait_for_selector(root + " .ap-editbar", timeout=5000)
+    heads = page.eval_on_selector_all(root + " .as-weapons .ap-wh th", "els => els.map(e => e.textContent.trim())")
+    record("weapons-catalog", "Edit: the weapons have headings Weapon / Skill % / Damage", heads[:3] == ["Weapon", "Skill %", "Damage"], str(heads))
+    page.click(root + " [data-a=wep-add]")
+    ph = page.eval_on_selector_all(root + " .as-weapons tbody tr:last-child input", "els => els.map(e => e.placeholder)")
+    record("weapons-catalog", "Edit: + Blank row has placeholders that say what goes where", ph == ["Weapon", "Skill %", "Damage"], str(ph))
+    page.click(root + " [data-a=pop][data-pop=wep]")
+    page.wait_for_selector(root + " [data-u=wep-item]", timeout=8000)
+    page.select_option(root + " [data-u=wep-cat]", "Firearms")
+    page.select_option(root + " [data-u=wep-item]", "Light rifle or carbine")
+    page.click(root + " [data-a=wep-cat-add]")
+    vals = page.eval_on_selector_all(root + " .as-weapons tbody tr:last-child input", "els => els.map(e => e.value)")
+    record("weapons-catalog", "Edit: + From catalog adds a filled-in row (name, Firearms %, damage)", vals == ["Light rifle or carbine", "45", "1D12"], str(vals))
+    page.close()
+    return errs
+
+
 def test_agent_file_v2_play_and_edit(p):
     """v2: the Agent File is the character sheet (assets/agent-paper.js,
     agent-rules.js, agent-live.js). Played at the table with every change
@@ -17984,6 +18057,7 @@ def main():
         safe(test_add_bond_in_play, browser, area="bonds")
         safe(test_agent_file_san_roll_and_member_cards, browser, area="agent-file")
         safe(test_agent_file_v2_play_and_edit, browser, area="agent-file-v2")
+        safe(test_agent_file_weapons_from_catalog, browser, area="agent-file-v2")
         safe(test_field_notes_split, browser, area="notebook")
         safe(test_agent_file_brief_read_recovers, browser, area="agent-file")
         safe(test_agent_file_parts_and_looks, browser, area="agent-file-parts")

@@ -637,12 +637,40 @@
           '<button type="button" class="ap-btn ap-ink" data-a="inc" data-k="helplessness">Helplessness</button><button type="button" class="ap-btn ap-ghost" data-a="pop" data-pop="">Cancel</button></div></div>' : '') +
         '<div class="ap-adapts">' + row('violence', 'Violence', '−1D6 CHA and each Bond') + row('helplessness', 'Helplessness', '−1D6 POW') + '</div>';
     }
+    // 2026-12-22: a catalog weapon as a row on the weapons table -- the
+    // Agent's own % in the weapon's skill, its damage (or lethality),
+    // range and ammo -- the way the New Recruit wizard files one.
+    function catWeaponRow(x, item) {
+      var sys = item.system || {}, fs = sys.skill ? R().findSkill(x, 'key:' + sys.skill) : null, pct = fs ? fs.value : 0;
+      return { name: item.name, skillPct: pct ? String(pct) : '', range: sys.range || '', damage: sys.damage || '',
+        lethality: sys.lethality ? String(sys.lethality) : '', ammo: sys.ammo !== undefined ? String(sys.ammo) : '', fromEquip: true };
+    }
+    function catWeapons() { return (window.DG_EQUIPMENT_CATALOG || []).filter(function (c) { return c.type === 'weapon'; }); }
+    function wepPopHtml(x) {
+      var ws = catWeapons(), cats = [];
+      ws.forEach(function (c) { if (cats.indexOf(c.category) === -1) cats.push(c.category); });
+      var g = cats.indexOf(ui.wepCat) !== -1 ? ui.wepCat : cats[0] || '';
+      var inCat = ws.filter(function (c) { return c.category === g; });
+      var item = inCat.filter(function (c) { return c.name === ui.wepItem; })[0] || inCat[0];
+      var prev = '';
+      if (item) {
+        var r = catWeaponRow(x, item), sk = (item.system || {}).skill;
+        prev = [(sk ? ((R().SKILLS || []).filter(function (q) { return q[0] === sk; })[0] || [sk, sk.replace(/_/g, ' ')])[1] : '') + (r.skillPct ? ' ' + r.skillPct + '%' : ''),
+          r.damage || (r.lethality ? 'Lethality ' + r.lethality + '%' : ''), r.range && r.range !== 'N/A' ? r.range : '', r.ammo && r.ammo !== 'N/A' ? 'ammo ' + r.ammo : ''].filter(Boolean).join(' · ');
+      }
+      return '<div class="ap-pop"><div class="ap-pop-h">From the catalog</div>' + (ws.length ? '<div class="ap-row"><select class="ap-in" data-u="wep-cat" aria-label="Kind of weapon">' +
+        cats.map(function (c) { return '<option' + (c === g ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
+        '<select class="ap-in" data-u="wep-item" aria-label="Weapon">' + inCat.map(function (c) { return '<option' + (item && c.name === item.name ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
+        (prev ? '<p class="as-k ap-wprev">' + esc(prev) + '</p>' : '') : '<p class="as-k">Loading the catalog…</p>') +
+        '<div class="ap-row"><input class="ap-in" data-u="wep-own" placeholder="…or write in your own weapon"></div>' +
+        '<div class="ap-btns"><button type="button" class="ap-btn ap-ink" data-a="wep-cat-add">Add</button><button type="button" class="ap-btn ap-ghost" data-a="pop" data-pop="">Cancel</button></div></div>';
+    }
     function weaponsHtml(x, edit) {
       var ws = (x.lpWeapons || []);
       var rows = ws.map(function (w, i) {
         if (!w) return '';
-        if (edit) return '<tr><td><input class="ap-in" data-e="wep:' + i + ':name" value="' + esc(w.name) + '" aria-label="Weapon"></td><td><input class="ap-in ap-num" data-e="wep:' + i + ':skillPct" value="' + esc(w.skillPct) + '" aria-label="Skill %"></td>' +
-          '<td><input class="ap-in ap-dmg" data-e="wep:' + i + ':damage" value="' + esc(w.damage || w.lethality || '') + '" aria-label="Damage"></td><td><button type="button" class="ap-del" data-a="rm" data-what="wep" data-i="' + i + '" aria-label="Remove">×</button></td></tr>';
+        if (edit) return '<tr><td><input class="ap-in" data-e="wep:' + i + ':name" value="' + esc(w.name) + '" placeholder="Weapon" aria-label="Weapon"></td><td><input class="ap-in ap-num" data-e="wep:' + i + ':skillPct" value="' + esc(w.skillPct) + '" placeholder="Skill %" aria-label="Skill %"></td>' +
+          '<td><input class="ap-in ap-dmg" data-e="wep:' + i + ':damage" value="' + esc(w.damage || (w.lethality ? (/%$/.test(String(w.lethality)) ? w.lethality : w.lethality + '%') : '')) + '" placeholder="Damage" aria-label="Damage, or lethality as 10%"></td><td><button type="button" class="ap-del" data-a="rm" data-what="wep" data-i="' + i + '" aria-label="Remove">×</button></td></tr>';
         if (!w.name) return '';
         var dmg = w.damage || (w.lethality ? (/%$/.test(String(w.lethality)) ? w.lethality : w.lethality + '%') : '');
         var rollable = /^\s*\d*d\d+\s*([+-]\s*\d+)?\s*$/i.test(dmg);
@@ -651,8 +679,10 @@
           '<td>' + (dmg ? (rollable ? '<button type="button" class="as-roll as-chip" data-a="dmg" data-x="' + esc(dmg) + '" data-l="' + esc(w.name) + ' damage"><span class="as-sv">' + esc(dmg) + '</span></button>'
             : (/%$/.test(dmg) ? '<button type="button" class="as-roll as-chip" data-a="pct" data-t="' + num(dmg) + '" data-l="' + esc(w.name) + ' lethality"><span class="as-sv">' + esc(dmg) + '</span></button>' : esc(dmg))) : '') + '</td></tr>';
       }).join('');
-      return '<div class="as-sec-hd ap-hd">Weapons ' + (edit ? '<button type="button" class="ap-mini" data-a="wep-add">+ Weapon</button>' : '') + '</div>' +
-        (rows ? '<table class="as-weapons"><tbody>' + rows + '</tbody></table>' : '<p class="as-text as-k">None.</p>');
+      return '<div class="as-sec-hd ap-hd">Weapons <span class="ap-hbtns"><button type="button" class="ap-mini" data-a="pop" data-pop="wep">+ From catalog</button>' +
+        (edit ? '<button type="button" class="ap-mini" data-a="wep-add">+ Blank row</button>' : '') + '</span></div>' +
+        (ui.pop === 'wep' ? wepPopHtml(x) : '') +
+        (rows ? '<table class="as-weapons">' + (edit ? '<thead><tr class="ap-wh"><th>Weapon</th><th>Skill %</th><th>Damage</th><th></th></tr></thead>' : '') + '<tbody>' + rows + '</tbody></table>' : '<p class="as-text as-k">None.</p>');
     }
     function gearItems(x) {
       var cat = window.DG_EQUIPMENT_CATALOG || [];
@@ -887,7 +917,7 @@
       switch (a) {
         case 'pop':
           ui.pop = ui.pop === b.getAttribute('data-pop') ? '' : b.getAttribute('data-pop'); ui.disOther = false;
-          if (ui.pop === 'gear') catalog().then(render);
+          if (ui.pop === 'gear' || ui.pop === 'wep') catalog().then(render);
           if (ui.pop === 'mot') motivationData();
           render();
           var f = el.querySelector('.ap-pop input, .ap-pop select');
@@ -963,7 +993,20 @@
           var own = el.querySelector('[data-u="gear-own"]').value.trim(), it = el.querySelector('[data-u="gear-item"]');
           var add = own ? { isCustom: true, name: own } : (it ? it.value : '');
           if (!add) return;
-          ui.pop = ''; s.update(function (y) { y.equipment = y.equipment || []; y.equipment.push(add); }); return;
+          // A weapon picked here goes on the weapons table, not into Gear.
+          var gw = typeof add === 'string' ? catWeapons().filter(function (c) { return c.name === add; })[0] : null;
+          ui.pop = '';
+          if (gw) { s.update(function (y) { y.lpWeapons = (y.lpWeapons || []).concat([catWeaponRow(y, gw)]); }); return; }
+          s.update(function (y) { y.equipment = y.equipment || []; y.equipment.push(add); }); return;
+        }
+        case 'wep-cat-add': {
+          var wOwn = el.querySelector('[data-u="wep-own"]'), wIt = el.querySelector('[data-u="wep-item"]');
+          var wName = wOwn ? wOwn.value.trim() : '', wItem = !wName && wIt ? catWeapons().filter(function (c) { return c.name === wIt.value; })[0] : null;
+          if (!wName && !wItem) return;
+          var mk = function (y) { return wItem ? catWeaponRow(y, wItem) : { name: wName, skillPct: '', range: '', damage: '', lethality: '', ammo: '', fromEquip: false }; };
+          ui.pop = ''; ui.wepItem = '';
+          if (edit) { s.edit.lpWeapons = (s.edit.lpWeapons || []).concat([mk(s.edit)]); render(); return; }
+          s.update(function (y) { y.lpWeapons = (y.lpWeapons || []).concat([mk(y)]); }); return;
         }
         case 'card': ui.card = ui.card === i ? -1 : i; render(); return;
         case 'edit': ui.pop = ''; s.beginEdit(); seedFromBrief(); return;
@@ -1034,6 +1077,8 @@
       }
       var u = t.getAttribute('data-u');
       if (u === 'gear-cat') { ui.gearCat = t.value; render(); return; }
+      if (u === 'wep-cat') { ui.wepCat = t.value; ui.wepItem = ''; render(); return; }
+      if (u === 'wep-item') { ui.wepItem = t.value; render(); return; }
       if (u === 'bond-cell') {
         var bn = el.querySelector('[data-u="bond-name"]'), br = el.querySelector('[data-u="bond-rel"]');
         if (bn) bn.value = t.value || '';

@@ -557,3 +557,9 @@ Cell, with Try again, and notes already left under "no Cell" move back
 into the Agent's Cell. The empty mat names its Cell. Issues #149 and
 #150; see `BUGFIXES.md`. Hosting only; shell cache `dg-hub-shell-v390`.
 
+**v3.44.2** (2026-12-22): **weapons from the catalog.** On the Agent
+File a weapon picked from the catalog goes onto the weapons table with
+the Agent's skill % and its damage, not into Gear & Armor; Weapons has
+its own + From catalog, in play and in Edit; Edit's weapon fields have
+headings and placeholders. Hosting only; shell cache `dg-hub-shell-v391`.
+
