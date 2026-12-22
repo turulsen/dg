@@ -641,7 +641,12 @@ wizard, imports and PDF export, with the old sheet only behind Settings
   play and Edit modes with delegated `data-a` actions; post-its go in a
   full-page `#ap-posts`. Rolls go through the Dice Roller, which now
   dispatches `dg-dice-result` (and posts it into child frames); the paper
-  falls back to a local roll after 6 s.
+  falls back to a local roll after 6 s. Since v3.44.2 a catalog weapon
+  (`DG_EQUIPMENT_CATALOG`, `type: 'weapon'`) becomes an `lpWeapons` row
+  via `catWeaponRow()` (the Agent's % in `system.skill`, damage or
+  lethality, range, ammo, `fromEquip: true`), from Weapons' own
+  + From catalog (play and Edit) or from Gear & Armor's; Edit's rows have
+  headings and placeholders.
 - **New fields** in `character_json`: `sanLog` (incidents and episodes),
   `adapted{violence,helplessness}`. Everything else uses the old sheet's
   fields (`derived`, `sanity`, `lpCheckedSkills`, `lpWeapons`, `lpNotes`,

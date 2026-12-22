@@ -26,6 +26,8 @@
 .ap-note{ margin:-2px 0 6px; }
 /* Pop-down forms (SAN loss, + Bond, …) */
 .ap-pop{ margin:8px 0 10px; padding:12px 14px; background:#fbf7ea; border:1px solid var(--as-rule); box-shadow:0 6px 18px rgba(0,0,0,.18); max-width:380px; }
+.ap-wprev{ margin:0 0 8px; font-size:12.5px; }
+.as-weapons .ap-wh th{ text-align:left; font-weight:400; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--as-ink-3); padding:0 3px 2px; }
 .ap-pop-h{ margin:0 0 8px; font-family:'Special Elite',monospace; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--as-red); }
 .ap-chips{ display:flex; flex-wrap:wrap; gap:5px; margin:3px 0 8px; }
 .as-paper .ap-chip{ font-family:'Special Elite',monospace; font-size:12px; padding:4px 9px; border:1px solid var(--as-rule); background:transparent; color:var(--as-ink); cursor:pointer; border-radius:0; width:auto; }

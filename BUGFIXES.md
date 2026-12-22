@@ -8373,3 +8373,24 @@ effect pad added hard-coded colours to `acell-shell.css`. Its
 loads the token), and the file's ceiling takes the pad's glow, as a
 console prop. `sw.js` `CACHE_NAME` v390.
 
+## Weapons from the catalog went into Gear; Edit's weapons had no catalog or labels (v3.44.2)
+
+Reported 2026-12-22: "When adding a weapon from the catalogue it just
+saves to the armor and gear and doesn't add it as a weapon. In edit mode
+adding a weapon the catalogue doesn't come up, plus the fields don't
+have placeholder names."
+
+- The Agent File's only catalog button was on Gear & Armor, and its
+  `gear-add` pushed whatever was picked into `equipment`, weapons too.
+  A catalog weapon picked there now goes onto the weapons table
+  (`lpWeapons`), the way the New Recruit wizard files one: the Agent's
+  own % in the weapon's skill (Firearms, Melee Weapons, Unarmed Combat,
+  Heavy Weapons…), its damage or lethality, range and ammo.
+- Weapons has its own + From catalog, in play and in Edit: weapon
+  categories only, with a preview line ("Firearms 45% · 1D10 · 15M ·
+  ammo 15") and a write-in field. Edit's + Weapon is now + Blank row.
+- Edit's weapon rows have headings (Weapon, Skill %, Damage) and
+  placeholders; a lethality weapon's damage field shows "10%".
+
+Test `test_agent_file_weapons_from_catalog`. `sw.js` `CACHE_NAME` v391.
+
