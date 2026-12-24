@@ -435,6 +435,7 @@
             '<button type="button" class="ap-btn ap-red" data-a="pop" data-pop="san" aria-expanded="' + (ui.pop === 'san') + '">SAN loss ' + (ui.pop === 'san' ? '▴' : '▾') + '</button>' +
             '<button type="button" class="ap-btn ap-ink" data-a="edit">✎ Edit</button>' + (ctx.actionsHtml || '') + '</div>') +
           (!edit && ui.pop === 'san' ? sanPopHtml() : '') +
+          sanCardsHtml(x, edit) +
           '<div class="ap-status" data-ap-status="' + esc(s.code) + '">' + esc(s.status || '') + '</div>' +
           (edit ? '' : handlerNoteHtml()) +
         '</div></div>';
@@ -672,7 +673,7 @@
       var sc = x.sanCards;
       if (edit || !sc || !(sc.cards || []).length) return '';
       var turned = sc.turned || {};
-      return '<div class="as-sec-hd ap-hd">Sanity cards' + (sc.operation ? ' <span class="as-k ap-inl">· Op. ' + esc(sc.operation) + '</span>' : '') + '</div>' +
+      return '<div class="ap-scards-wrap"><div class="ap-scards-hd">Sanity cards' + (sc.operation ? ' · Op. ' + esc(sc.operation) : '') + '</div>' +
         '<div class="ap-scards">' + sc.cards.map(function (c) {
           var up = !!turned[c.kind];
           return '<button type="button" class="ap-scard' + (up ? ' ap-up' : '') + '" data-a="scard" data-k="' + esc(c.kind) + '" aria-pressed="' + up + '"' +
@@ -681,7 +682,7 @@
               '<span class="ap-sc-l">' + c.lines.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('') + '</span>'
               : '<span class="ap-sc-t">' + esc(c.title) + '</span><span class="ap-sc-k">face down</span><span class="ap-sc-k2">turn over when the Handler says</span>') +
             '</button>';
-        }).join('') + '</div>';
+        }).join('') + '</div></div>';
     }
     function weaponsHtml(x, edit) {
       var ws = (x.lpWeapons || []);
@@ -839,7 +840,7 @@
           part('stats', ++n, 'Statistics', '<span class="ap-part-note">' + (edit ? 'value · distinguishing feature' : 'tap to roll ×5 · distinguishing features') + '</span>', statsHtml(x, edit)) +
           part('skills', ++n, 'Skills', skillsTools(x, edit), skillsHtml(x, edit)) +
           part('psyche', ++n, 'Psyche — Bonds, Motivations, Sanity', '',
-            '<div class="as-cols"><div>' + bondsHtml(x, edit) + motHtml(x, edit) + '</div><div>' + disHtml(x, edit) + adaptHtml(x, edit) + '</div></div>' + sanCardsHtml(x, edit)) +
+            '<div class="as-cols"><div>' + bondsHtml(x, edit) + motHtml(x, edit) + '</div><div>' + disHtml(x, edit) + adaptHtml(x, edit) + '</div></div>') +
           part('kit', ++n, 'Combat & gear', '',
             '<div class="as-cols"><div>' + weaponsHtml(x, edit) + (edit ? '' : woundsHtml(x)) + '</div><div>' + gearHtml(x, edit) + '</div></div>') +
         '</div>' +

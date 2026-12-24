@@ -13388,7 +13388,7 @@ def test_friendly_operations_and_san_cards(p):
     record("friendly-ops", "the dossier opens with the Airman's blurb (in our own words) and the operation",
            "ROTC" in q and "PX POKER NIGHT" in q.upper(), q[:120])
     record("friendly-ops", "the sanity cards are not on the Friendly dossier (they come with the Agent)",
-           page.locator("#fr-view .ap-scard").count() == 0 and "Every touch" not in page.inner_text("#fr-view"), "")
+           page.locator("#fr-view .ap-scard").count() == 0 and "Any physical contact" not in page.inner_text("#fr-view"), "")
     st = page.evaluate("""() => new Promise(res => { const s = document.createElement('script'); s.src = 'assets/agent-sheet.js';
         s.onload = () => fetch('friendly/pregens.json').then(r => r.json()).then(j => res(window.dgAgentSheet.pregenToState(j.pregens.find(x => x.id === 'FR-PX-SIMS'), 'fn tester')));
         document.head.appendChild(s); })""")
@@ -13408,13 +13408,14 @@ def test_friendly_operations_and_san_cards(p):
     def saved():
         return json.loads((fs_doc(page, f"characters/{FN_CODE}") or {}).get("character_json") or "{}")
     faces = page.eval_on_selector_all(root + " .ap-scard", "els => els.map(e => [e.classList.contains('ap-up'), e.textContent])")
-    record("friendly-ops", "Agent File: three sanity cards, all face down, their text hidden",
-           len(faces) == 3 and not any(f[0] for f in faces) and "Every touch" not in "".join(f[1] for f in faces), str(faces))
+    record("friendly-ops", "Agent File: three sanity cards, all face down, their text hidden, right under the SAN buttons",
+           len(faces) == 3 and not any(f[0] for f in faces) and "Any physical contact" not in "".join(f[1] for f in faces)
+           and page.evaluate("(r) => { const b = document.querySelector(r + ' [data-a=rollsan]').closest('.ap-btns'); const w = document.querySelector(r + ' .ap-scards-wrap'); return !!(b && w && b.parentNode === w.parentNode && b.compareDocumentPosition(w) & 4); }", root), str(faces))
     page.click(root + " .ap-scard[data-k=temporary]")
     ok = wait_for_condition(lambda: ((saved().get("sanCards") or {}).get("turned") or {}).get("temporary") or None, timeout_ms=8000)
     page.wait_for_selector(root + " .ap-scard.ap-up[data-k=temporary]", timeout=5000)
     t = page.inner_text(root + " .ap-scard[data-k=temporary]")
-    record("friendly-ops", "a tap turns a card over and saves it to the Agent's record", bool(ok) and "Run in panic" in t and "A1C Sims" in t, t)
+    record("friendly-ops", "a tap turns a card over and saves it to the Agent's record", bool(ok) and "Flee in panic" in t and "Find a place to hide" in t and "A1C Sims" in t, t)
     page.click(root + " .ap-scard[data-k=temporary]")
     ok = wait_for_condition(lambda: (not ((saved().get("sanCards") or {}).get("turned") or {}).get("temporary")) or None, timeout_ms=8000)
     record("friendly-ops", "a second tap turns it back face down", bool(ok) and page.locator(root + " .ap-scard.ap-up").count() == 0, "")

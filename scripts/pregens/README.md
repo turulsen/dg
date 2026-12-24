@@ -61,9 +61,11 @@ A published scenario's own pregens aren't DD Form 315 fill-ins, so
 `operations/<scenario>.json` (one file per operation: `operation`, the
 scenario's `year`, and each pregen's id, name, rank, job, stats, derived,
 skills, weapons). Everything with words in it -- the dossier `quote`, the
-physical description, education, the flap's `remark` and the
-`san_cards` (Your symptoms, Temporary insanity, Permanent insanity) -- is
-written in our own words from the scenario's text, never copied; Bond
+physical description, education and the flap's `remark` -- is
+written in our own words from the scenario's text, never copied. The one
+exception, at the Handler's request (2026-12-24): the `san_cards` (Your
+symptoms, Temporary insanity, Permanent insanity) keep the handouts' own
+short lines, as printed. Bond
 names and Motivations are made up. `operations.js` expands each into the
 shape `build.js` writes, in the group **Operations** with its
 `operation`, replacing any earlier copy by id. The Friendly picker lists

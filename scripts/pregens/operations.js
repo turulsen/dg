@@ -7,7 +7,8 @@
    can't read them): their numbers are typed into
    scripts/pregens/operations/<scenario>.json by hand, with the sheet's
    blurb, physical description and education in our own words (this repo
-   is public -- no verbatim scenario text), Bond names and Motivations
+   is public -- no verbatim scenario text, except the sanity cards' short
+   lines, kept as printed at the Handler's request), Bond names and Motivations
    generated. This expands each into the shape build.js writes (every
    base skill, ×5, stat features), in the group "Operations" with its
    `operation` name, and puts them into friendly/pregens.json in place of
@@ -55,7 +56,7 @@ function expand(op, s) {
     motivations: s.motivations.slice(),
     weapons: s.weapons.map(w => Object.assign({}, w)),
     gear: [], special_training: [],
-    // The scenario's Sanity Loss handouts, in our words: they go with the
+    // The scenario's Sanity Loss handouts, as printed: they go with the
     // Agent made from this Friendly (agent-sheet.js pregenToState).
     san_cards: s.san_cards ? { operation: op.operation, tag: s.san_cards.tag, symptoms: s.san_cards.symptoms, temporary: s.san_cards.temporary, permanent: s.san_cards.permanent } : undefined,
     generated: ['bond_names', 'motivations', 'features'],

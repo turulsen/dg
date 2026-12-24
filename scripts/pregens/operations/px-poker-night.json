@@ -1,7 +1,7 @@
 {
   "operation": "PX Poker Night",
   "year": 1998,
-  "note": "The six Airmen pregens of the scenario PX Poker Night (Arc Dream): numbers as printed on their sheets; blurb, physical description and education are written in our own words, not copied; sanity cards rewritten in our own words from the scenario's Sanity Loss handouts; Bond names and Motivations are generated (the sheets leave them blank).",
+  "note": "The six Airmen pregens of the scenario PX Poker Night (Arc Dream): numbers as printed on their sheets; blurb, physical description and education are written in our own words, not copied; sanity cards as printed on the scenario's Sanity Loss handouts (the Handler's call); Bond names and Motivations are generated (the sheets leave them blank).",
   "pregens": [
     {
       "id": "FR-PX-CANTU",
@@ -99,18 +99,18 @@
       "san_cards": {
         "tag": "A1C Cantu",
         "symptoms": [
-          "Sure someone is tracing what you took",
-          "The men in the van must be OSI",
-          "They came here for you"
+          "Paranoia about items you stole",
+          "The men in the van must be AFOSI",
+          "They're here to investigate you!"
         ],
         "temporary": [
-          "Everyone around you is in on it",
-          "Fight anyone who blocks your way out",
-          "Burn the PX and the evidence with it"
+          "Everyone is part of the threat",
+          "Attack if they don't let you get away",
+          "Burn the PX to destroy evidence"
         ],
         "permanent": [
-          "They were sent here to get rid of you",
-          "Get them before they get you"
+          "The others are here to rub you out",
+          "You have to kill them first"
         ]
       }
     },
@@ -203,18 +203,18 @@
       "san_cards": {
         "tag": "SrA Geiger",
         "symptoms": [
-          "Growing arrogance",
-          "Talking down to everyone",
-          "Defying your superiors openly"
+          "Increasing arrogance",
+          "Condescension to peers",
+          "Open insubordination"
         ],
         "temporary": [
-          "This mess is everyone else's fault",
-          "Rage at their incompetence"
+          "Everyone else got you into this mess",
+          "Rage against their incompetence"
         ],
         "permanent": [
-          "Withdraw into catatonia",
-          "Curled up tight",
-          "No response to anyone"
+          "Sink into catatonia",
+          "Curl up like a fetus",
+          "Totally unresponsive"
         ]
       }
     },
@@ -314,16 +314,16 @@
       "san_cards": {
         "tag": "AB Herrera",
         "symptoms": [
-          "Spoiling for a fight",
-          "No patience left",
-          "Anyone wants trouble? You're ready"
+          "Aggression",
+          "Short temper",
+          "Someone need a fight? You're ready"
         ],
         "temporary": [
-          "Scream, then pass out cold"
+          "Shriek and faint dead away"
         ],
         "permanent": [
-          "Shed your clothes",
-          "Hunt down and kill whoever you find"
+          "Strip naked",
+          "Stalk and kill anyone you encounter"
         ]
       }
     },
@@ -420,17 +420,17 @@
       "san_cards": {
         "tag": "A1C Sims",
         "symptoms": [
-          "Someone has to take charge: you",
-          "Whatever it takes to make them follow"
+          "You must provide leadership",
+          "Do whatever it takes to assert it"
         ],
         "temporary": [
-          "Run in panic",
-          "Find somewhere to hide"
+          "Flee in panic",
+          "Find a place to hide"
         ],
         "permanent": [
-          "Every touch is unbearable",
-          "People, cloth, floors, water",
-          "Even your own skin"
+          "Any physical contact is a horror",
+          "People, clothes, the floor, water",
+          "Your own skin"
         ]
       }
     },
@@ -524,18 +524,18 @@
       "san_cards": {
         "tag": "SrA Utecht",
         "symptoms": [
-          "On edge and irritable",
-          "Quick to start shouting",
-          "Quicker to throw a punch"
+          "Uncomfortable and irritated",
+          "Prone to starting shouting matches",
+          "Prone to fighting"
         ],
         "temporary": [
-          "Curl up into a ball",
-          "Shut everything out",
-          "Deny it ever happened"
+          "Collapse into a ball",
+          "Tune everything out",
+          "Never admit it happened"
         ],
         "permanent": [
-          "Sink into a near-catatonic stupor",
-          "Hurt yourself unless stopped"
+          "Retreat into a near-catatonic stupor",
+          "Engage in acts of self-mutilation"
         ]
       }
     },
@@ -629,16 +629,18 @@
       "san_cards": {
         "tag": "SrA Young",
         "symptoms": [
-          "Furious at the smallest thing",
-          "Swearing at officers too",
-          "Worse if you're written up"
+          "Anger over the slightest thing",
+          "Snap and curse even at officers",
+          "Even angrier if put on report"
         ],
         "temporary": [
-          "Go after whatever set this off",
-          "Others' safety doesn't matter"
+          "What caused your temporary insanity?",
+          "Attack it!",
+          "Ignore the safety of others"
         ],
         "permanent": [
-          "Feral and silent",
+          "You are like a rabid dog",
+          "Uncommunicative",
           "Homicidal"
         ]
       }
