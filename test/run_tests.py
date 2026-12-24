@@ -5198,7 +5198,7 @@ def test_acell_colour_tokens(p):
 
 PLAYER_LITERAL_COLOUR_CEILING = {   # 2026-12-08, v3.37.1: palette part 2 -- what's left are props and local looks (post-its, the Clearance terminal's greens, tab tints, photo frames)
     'agent-hub.html': 44, 'index.html': 14, 'hub.html': 15, 'friendly.html': 27,  # +2 2026-12-24: the Operations group's tab and ink
-    'assets/agent-file.css': 56, 'assets/agent-paper.css': 31,  # +6 2026-12-24: the sanity cards (white handout card, USAF blue, the face-down back) 'assets/agent-sheet.css': 10, 'assets/theme-folder.css': 6,
+    'assets/agent-file.css': 56, 'assets/agent-paper.css': 25, 'assets/agent-sheet.css': 10, 'assets/theme-folder.css': 6,
     # v3.37.2, palette part 3: the notebook, the Notes page and the New Recruit wizard
     'assets/field-notes.css': 137, 'notes/notes.css': 152, 'notes/index.html': 19, 'assets/recruit-wizard.css': 30,
 }

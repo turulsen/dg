@@ -572,5 +572,5 @@ an "Op." stamp on each card and the blurb on the dossier. Made into an
 Agent, such a Friendly brings its three sanity cards to the Agent File,
 under Roll SAN and SAN loss, face down until the player turns one. A pencilled note on every Friendly
 file, not one in three. A-Cell's add list names the operation. Hosting
-only; shell cache `dg-hub-shell-v394`.
+only; shell cache `dg-hub-shell-v395`.
 

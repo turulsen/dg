@@ -195,20 +195,24 @@
 .ap-hnote{ margin:10px 0 2px; padding:10px 12px; background:var(--highlight); border:1px dashed #b8862a; max-width:440px; }
 .ap-hnote p{ margin:0 0 6px; color:var(--as-ink); }
 
-/* 2026-12-24: an operation's sanity cards -- white handout cards in USAF blue, face down until turned. */
+/* 2026-12-24: an operation's sanity cards, in the Agent File's own paper and inks: face up a
+   typed index card (red heading), face down a manila card stamped in red. */
 .ap-scards-wrap{ margin:12px 0 4px; }
 .ap-scards-hd{ font-family:'Courier Prime', monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--as-ink-3); margin-bottom:6px; }
 .ap-scards{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:4px 0 6px; }
 .ap-scard{ appearance:none; position:relative; display:flex; flex-direction:column; align-items:flex-start; text-align:left; min-height:150px; padding:10px 12px 12px;
-  border:0; border-radius:6px; background:#fff; color:#1d5aa8; box-shadow:0 2px 6px rgba(0,0,0,.25); cursor:pointer; font:700 12px/1.4 Arial, Helvetica, sans-serif; }
-.ap-scard:not(.ap-up){ align-items:center; justify-content:center; text-align:center; color:#e9e1c8; font-family:'Courier Prime', monospace; letter-spacing:.1em;
-  background:repeating-linear-gradient(45deg, #2a3a5a 0 6px, #24324f 6px 12px); }
+  border:1px solid var(--as-rule); border-radius:3px; background:var(--surface-card); color:var(--as-ink); box-shadow:0 2px 5px rgba(0,0,0,.18);
+  cursor:pointer; font:400 12.5px/1.45 'Courier Prime', monospace; }
+.ap-scard:not(.ap-up){ align-items:center; justify-content:center; text-align:center; color:var(--as-ink-2);
+  background:repeating-linear-gradient(135deg, var(--manila-1) 0 7px, var(--manila-2) 7px 8px); }
+.ap-scard:not(.ap-up)::after{ content:''; position:absolute; inset:6px; border:1.5px dashed var(--as-red); border-radius:2px; opacity:.55; pointer-events:none; }
 .ap-scard:focus-visible{ outline:2px solid var(--as-red); outline-offset:3px; }
-.ap-sc-tag{ align-self:flex-end; font-style:italic; font-size:11px; }
-.ap-sc-wing{ width:30px; height:18px; margin:-12px 0 6px; background:#1d5aa8; clip-path:polygon(0 0, 50% 70%, 100% 0, 78% 100%, 50% 85%, 22% 100%); }
-.ap-sc-t{ font-size:13px; text-transform:uppercase; letter-spacing:.02em; margin-bottom:6px; }
-.ap-scard:not(.ap-up) .ap-sc-t{ font-size:12px; letter-spacing:.14em; margin:0 0 6px; }
+.ap-sc-tag{ align-self:flex-end; font-style:italic; font-size:11px; color:var(--as-ink-2); }
+.ap-sc-wing{ width:12px; height:10px; margin:-14px 0 8px; background:var(--as-red); clip-path:polygon(50% 0, 100% 100%, 0 100%); }
+.ap-sc-t{ font-family:'Special Elite', 'Courier Prime', monospace; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--as-red);
+  border-bottom:1px solid var(--as-rule); padding-bottom:3px; margin-bottom:6px; align-self:stretch; }
+.ap-scard:not(.ap-up) .ap-sc-t{ border:0; align-self:auto; font-size:13px; letter-spacing:.12em; margin:0 0 6px; }
 .ap-sc-l span{ display:block; padding-left:12px; position:relative; }
-.ap-sc-l span::before{ content:'\2022'; position:absolute; left:0; }
-.ap-sc-k{ font-weight:400; font-size:11px; }
-.ap-sc-k2{ font-weight:400; font-size:10px; opacity:.75; margin-top:6px; letter-spacing:.06em; }
+.ap-sc-l span::before{ content:'\2022'; position:absolute; left:0; color:var(--as-red); }
+.ap-sc-k{ font-size:11px; }
+.ap-sc-k2{ font-size:10px; opacity:.8; margin-top:6px; letter-spacing:.06em; }
