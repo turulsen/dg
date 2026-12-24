@@ -1,0 +1,649 @@
+{
+  "operation": "PX Poker Night",
+  "year": 1998,
+  "note": "The six Airmen pregens of the scenario PX Poker Night (Arc Dream): numbers as printed on their sheets; blurb, physical description and education are written in our own words, not copied; sanity cards as printed on the scenario's Sanity Loss handouts (the Handler's call); Bond names and Motivations are generated (the sheets leave them blank).",
+  "pregens": [
+    {
+      "id": "FR-PX-CANTU",
+      "name": "Robert S. Cantu",
+      "rank": "Airman First Class",
+      "job": "Vehicle Management",
+      "sex": "Male",
+      "age": 24,
+      "physical": "White, short and wiry. Thick black hair, heavy brows, a pockmarked face.",
+      "education": "High school; USAF technical school (vehicle maintenance). Six years in.",
+      "quote": "If it isn't nailed down, it walks: aircraft parts, officers' club liquor, cigarettes. You learned the trade with a crew back in New Jersey, and the Air Force sent you somewhere with nothing worth taking. The OSI has your name.",
+      "stats": {
+        "STR": 12,
+        "CON": 11,
+        "DEX": 15,
+        "INT": 12,
+        "POW": 10,
+        "CHA": 9
+      },
+      "derived": {
+        "hp": 12,
+        "wp": 10,
+        "san": 50,
+        "bp": 40
+      },
+      "skills": {
+        "Accounting": 10,
+        "Alertness": 35,
+        "Athletics": 50,
+        "Bureaucracy": 10,
+        "Craft (Electrician)": 40,
+        "Criminology": 45,
+        "Disguise": 10,
+        "Dodge": 30,
+        "Drive": 20,
+        "Firearms": 30,
+        "First Aid": 10,
+        "Heavy Machinery": 10,
+        "History": 10,
+        "HUMINT": 25,
+        "Melee Weapons": 30,
+        "Navigate": 10,
+        "Occult": 10,
+        "Persuade": 45,
+        "Psychotherapy": 10,
+        "Ride": 10,
+        "Search": 45,
+        "Stealth": 55,
+        "Survival": 10,
+        "Swim": 20,
+        "Unarmed Combat": 60,
+        "Craft (Locksmithing)": 50,
+        "Craft (Mechanic)": 50
+      },
+      "weapons": [
+        {
+          "name": "Brass knuckles",
+          "skill": 60,
+          "damage": "1d4"
+        },
+        {
+          "name": "Unarmed",
+          "skill": 60,
+          "damage": "1d4-1"
+        }
+      ],
+      "bonds": [
+        [
+          "Tony Russo",
+          "Cousin, still with the crew in Newark",
+          9
+        ],
+        [
+          "Rosa Cantu",
+          "Mother",
+          9
+        ],
+        [
+          "SSgt. Dale Pruitt",
+          "Motor pool sergeant who looks the other way",
+          9
+        ],
+        [
+          "Lisa Kowalski",
+          "Girlfriend back home",
+          9
+        ]
+      ],
+      "motivations": [
+        "Never get caught",
+        "Look after my own",
+        "A score big enough to get out"
+      ],
+      "remark": "sticky fingers",
+      "san_cards": {
+        "tag": "A1C Cantu",
+        "symptoms": [
+          "Paranoia about items you stole",
+          "The men in the van must be AFOSI",
+          "They're here to investigate you!"
+        ],
+        "temporary": [
+          "Everyone is part of the threat",
+          "Attack if they don't let you get away",
+          "Burn the PX to destroy evidence"
+        ],
+        "permanent": [
+          "The others are here to rub you out",
+          "You have to kill them first"
+        ]
+      }
+    },
+    {
+      "id": "FR-PX-GEIGER",
+      "name": "Alicia J. Geiger",
+      "rank": "Senior Airman",
+      "job": "Administration",
+      "sex": "Female",
+      "age": 23,
+      "physical": "Black, in great shape. Brown hair and eyes, and a scowl that rarely leaves.",
+      "education": "Two years of community college; USAF administration school. Five years in.",
+      "quote": "You do the work nobody else here bothers to do, and you let them see it. Promotion boards and good reviews somehow never come your way. You believed the military rewarded effort. Platte cured you of that.",
+      "stats": {
+        "STR": 9,
+        "CON": 14,
+        "DEX": 9,
+        "INT": 15,
+        "POW": 18,
+        "CHA": 7
+      },
+      "derived": {
+        "hp": 12,
+        "wp": 18,
+        "san": 90,
+        "bp": 72
+      },
+      "skills": {
+        "Accounting": 60,
+        "Alertness": 45,
+        "Athletics": 55,
+        "Bureaucracy": 55,
+        "Criminology": 10,
+        "Disguise": 10,
+        "Dodge": 50,
+        "Drive": 20,
+        "Firearms": 30,
+        "First Aid": 10,
+        "Heavy Machinery": 10,
+        "History": 10,
+        "HUMINT": 50,
+        "Law": 30,
+        "Melee Weapons": 30,
+        "Navigate": 10,
+        "Occult": 10,
+        "Persuade": 45,
+        "Psychotherapy": 10,
+        "Ride": 10,
+        "Search": 50,
+        "Stealth": 10,
+        "Survival": 10,
+        "Swim": 40,
+        "Unarmed Combat": 70
+      },
+      "weapons": [
+        {
+          "name": "Unarmed",
+          "skill": 70,
+          "damage": "1d4-1"
+        }
+      ],
+      "bonds": [
+        [
+          "Denise Geiger",
+          "Mother",
+          7
+        ],
+        [
+          "Marcus Geiger",
+          "Younger brother",
+          7
+        ],
+        [
+          "TSgt. Ruth Alvarez",
+          "Mentor from her first posting",
+          7
+        ],
+        [
+          "Keisha Moore",
+          "Best friend from high school",
+          7
+        ]
+      ],
+      "motivations": [
+        "Doing the job right",
+        "Proving them all wrong",
+        "A transfer out of Platte"
+      ],
+      "remark": "does it all herself",
+      "san_cards": {
+        "tag": "SrA Geiger",
+        "symptoms": [
+          "Increasing arrogance",
+          "Condescension to peers",
+          "Open insubordination"
+        ],
+        "temporary": [
+          "Everyone else got you into this mess",
+          "Rage against their incompetence"
+        ],
+        "permanent": [
+          "Sink into catatonia",
+          "Curl up like a fetus",
+          "Totally unresponsive"
+        ]
+      }
+    },
+    {
+      "id": "FR-PX-HERRERA",
+      "name": "Carlos Herrera",
+      "rank": "Airman Basic",
+      "job": "Fuels",
+      "sex": "Male",
+      "age": 19,
+      "physical": "Hispanic. Good-looking and knows it, with a sneer to match. Loud gang tattoos.",
+      "education": "Finished high school, barely; USAF technical school (fuels). One year in.",
+      "quote": "Enlisting got you out of Houston and out from under a juvenile record the recruiters never saw. Trouble followed you through basic and tech school anyway, so they parked you at Platte. We'll see.",
+      "stats": {
+        "STR": 14,
+        "CON": 15,
+        "DEX": 10,
+        "INT": 8,
+        "POW": 5,
+        "CHA": 10
+      },
+      "derived": {
+        "hp": 15,
+        "wp": 5,
+        "san": 25,
+        "bp": 20
+      },
+      "skills": {
+        "Accounting": 10,
+        "Alertness": 45,
+        "Athletics": 55,
+        "Bureaucracy": 10,
+        "Craft (Mechanic)": 35,
+        "Criminology": 30,
+        "Disguise": 10,
+        "Dodge": 60,
+        "Drive": 50,
+        "Firearms": 30,
+        "First Aid": 10,
+        "Heavy Machinery": 10,
+        "History": 10,
+        "HUMINT": 10,
+        "Melee Weapons": 60,
+        "Navigate": 10,
+        "Occult": 10,
+        "Persuade": 35,
+        "Psychotherapy": 10,
+        "Ride": 10,
+        "Search": 40,
+        "Stealth": 60,
+        "Survival": 10,
+        "Swim": 20,
+        "Unarmed Combat": 60,
+        "Foreign Language (Spanish)": 50
+      },
+      "weapons": [
+        {
+          "name": "Unarmed",
+          "skill": 60,
+          "damage": "1d4"
+        },
+        {
+          "name": "Lock-blade knife",
+          "skill": 60,
+          "damage": "1d4+1",
+          "ap": "3"
+        }
+      ],
+      "bonds": [
+        [
+          "Elena Herrera",
+          "Grandmother who raised him",
+          10
+        ],
+        [
+          "Javier \"Javi\" Soto",
+          "Best friend from the old block",
+          10
+        ],
+        [
+          "Gabriela Herrera",
+          "Little sister",
+          10
+        ],
+        [
+          "Father Tomas Vega",
+          "Parish priest who wrote him a reference",
+          10
+        ]
+      ],
+      "motivations": [
+        "Respect",
+        "Never going back to Houston",
+        "Loyalty to the people who stood by me"
+      ],
+      "remark": "juvie file, sealed",
+      "san_cards": {
+        "tag": "AB Herrera",
+        "symptoms": [
+          "Aggression",
+          "Short temper",
+          "Someone need a fight? You're ready"
+        ],
+        "temporary": [
+          "Shriek and faint dead away"
+        ],
+        "permanent": [
+          "Strip naked",
+          "Stalk and kill anyone you encounter"
+        ]
+      }
+    },
+    {
+      "id": "FR-PX-SIMS",
+      "name": "Sheri J. Sims",
+      "rank": "Airman First Class",
+      "job": "Air Traffic Control",
+      "sex": "Female",
+      "age": 23,
+      "physical": "Black, tall and attractive. Straightened hair, pinned up on duty. Glasses for reading.",
+      "education": "Three years of college in an ROTC program; USAF air traffic control school. Three years in.",
+      "quote": "You told an ROTC instructor no, and he made sure you never got your commission. When you fought it, they called you a troublemaker. Platte is the punishment. You'll serve it out quietly and leave.",
+      "stats": {
+        "STR": 10,
+        "CON": 11,
+        "DEX": 13,
+        "INT": 12,
+        "POW": 12,
+        "CHA": 14
+      },
+      "derived": {
+        "hp": 11,
+        "wp": 12,
+        "san": 60,
+        "bp": 48
+      },
+      "skills": {
+        "Accounting": 10,
+        "Alertness": 60,
+        "Athletics": 30,
+        "Bureaucracy": 40,
+        "Computer Science": 60,
+        "Craft (Electronics)": 50,
+        "Criminology": 10,
+        "Disguise": 10,
+        "Dodge": 30,
+        "Drive": 40,
+        "Firearms": 30,
+        "First Aid": 10,
+        "Heavy Machinery": 10,
+        "History": 25,
+        "HUMINT": 35,
+        "Law": 10,
+        "Melee Weapons": 30,
+        "Military Science (Air)": 40,
+        "Navigate": 30,
+        "Occult": 10,
+        "Persuade": 35,
+        "Psychotherapy": 10,
+        "Ride": 10,
+        "Search": 40,
+        "SIGINT": 40,
+        "Stealth": 10,
+        "Survival": 10,
+        "Swim": 35,
+        "Unarmed Combat": 40
+      },
+      "weapons": [
+        {
+          "name": "Unarmed",
+          "skill": 40,
+          "damage": "1d4-1"
+        },
+        {
+          "name": "Pepper spray",
+          "skill": 65,
+          "damage": "stun"
+        }
+      ],
+      "bonds": [
+        [
+          "Dorothy Sims",
+          "Mother",
+          14
+        ],
+        [
+          "Prof. Alan Whitfield",
+          "Professor who backed her complaint",
+          14
+        ],
+        [
+          "Monique Carter",
+          "College roommate",
+          14
+        ]
+      ],
+      "motivations": [
+        "Getting out with my record clean",
+        "Never letting it happen to anyone else",
+        "Doing my job so well they can't touch me"
+      ],
+      "remark": "said no to the wrong man",
+      "san_cards": {
+        "tag": "A1C Sims",
+        "symptoms": [
+          "You must provide leadership",
+          "Do whatever it takes to assert it"
+        ],
+        "temporary": [
+          "Flee in panic",
+          "Find a place to hide"
+        ],
+        "permanent": [
+          "Any physical contact is a horror",
+          "People, clothes, the floor, water",
+          "Your own skin"
+        ]
+      }
+    },
+    {
+      "id": "FR-PX-UTECHT",
+      "name": "Joshua N. Utecht",
+      "rank": "Senior Airman",
+      "job": "Fire Protection",
+      "sex": "Male",
+      "age": 25,
+      "physical": "White, tall and fit. Brown hair and eyes, a wall eye he's touchy about.",
+      "education": "High school; USAF fire protection school. Seven years in.",
+      "quote": "A good firefighter with a short fuse: you had the stripes until you told a staff sergeant what you thought of him. One year left at Platte, then a city fire department, if you can stay out of fights until then.",
+      "stats": {
+        "STR": 15,
+        "CON": 13,
+        "DEX": 11,
+        "INT": 8,
+        "POW": 8,
+        "CHA": 7
+      },
+      "derived": {
+        "hp": 14,
+        "wp": 8,
+        "san": 40,
+        "bp": 32
+      },
+      "skills": {
+        "Accounting": 10,
+        "Alertness": 50,
+        "Athletics": 60,
+        "Bureaucracy": 10,
+        "Craft (Mechanic)": 35,
+        "Criminology": 10,
+        "Demolitions": 35,
+        "Disguise": 10,
+        "Dodge": 50,
+        "Drive": 40,
+        "Firearms": 40,
+        "First Aid": 60,
+        "Heavy Machinery": 50,
+        "History": 10,
+        "HUMINT": 10,
+        "Melee Weapons": 40,
+        "Navigate": 10,
+        "Occult": 10,
+        "Persuade": 20,
+        "Psychotherapy": 10,
+        "Ride": 10,
+        "Search": 50,
+        "Stealth": 10,
+        "Survival": 10,
+        "Swim": 20,
+        "Unarmed Combat": 60
+      },
+      "weapons": [
+        {
+          "name": "Unarmed",
+          "skill": 60,
+          "damage": "1d4"
+        }
+      ],
+      "bonds": [
+        [
+          "Karen Utecht",
+          "Older sister",
+          7
+        ],
+        [
+          "Mike Dorsey",
+          "Firefighter buddy from his first base",
+          7
+        ],
+        [
+          "Hank Utecht",
+          "Father",
+          7
+        ],
+        [
+          "Jenny Lund",
+          "Ex-girlfriend he still calls",
+          7
+        ]
+      ],
+      "motivations": [
+        "Getting people out alive",
+        "Not letting anyone push me around",
+        "A real fire department job"
+      ],
+      "remark": "temper, temper",
+      "san_cards": {
+        "tag": "SrA Utecht",
+        "symptoms": [
+          "Uncomfortable and irritated",
+          "Prone to starting shouting matches",
+          "Prone to fighting"
+        ],
+        "temporary": [
+          "Collapse into a ball",
+          "Tune everything out",
+          "Never admit it happened"
+        ],
+        "permanent": [
+          "Retreat into a near-catatonic stupor",
+          "Engage in acts of self-mutilation"
+        ]
+      }
+    },
+    {
+      "id": "FR-PX-YOUNG",
+      "name": "Jerry S. Young",
+      "rank": "Senior Airman",
+      "job": "Security Forces",
+      "sex": "Male",
+      "age": 23,
+      "physical": "White, tall and heavily muscled. Brown hair; hazel eyes usually narrowed.",
+      "education": "High school; USAF Security Forces academy. Five years in.",
+      "quote": "You hit an Air Force colonel far harder than the arrest called for, and some say you knew exactly what he'd done to his wife. The wing commander accepted your version. Platte is where they put you until it blows over.",
+      "stats": {
+        "STR": 17,
+        "CON": 13,
+        "DEX": 10,
+        "INT": 12,
+        "POW": 13,
+        "CHA": 11
+      },
+      "derived": {
+        "hp": 15,
+        "wp": 13,
+        "san": 65,
+        "bp": 52
+      },
+      "skills": {
+        "Accounting": 10,
+        "Alertness": 50,
+        "Athletics": 50,
+        "Bureaucracy": 10,
+        "Criminology": 10,
+        "Demolitions": 30,
+        "Disguise": 10,
+        "Dodge": 30,
+        "Drive": 50,
+        "Firearms": 50,
+        "First Aid": 50,
+        "Heavy Machinery": 10,
+        "History": 10,
+        "HUMINT": 30,
+        "Law": 20,
+        "Melee Weapons": 60,
+        "Navigate": 10,
+        "Occult": 10,
+        "Persuade": 30,
+        "Psychotherapy": 10,
+        "Ride": 10,
+        "Search": 40,
+        "Stealth": 30,
+        "Survival": 40,
+        "Swim": 20,
+        "Unarmed Combat": 60
+      },
+      "weapons": [
+        {
+          "name": "Unarmed",
+          "skill": 60,
+          "damage": "1d4+1"
+        },
+        {
+          "name": "Nightstick",
+          "skill": 60,
+          "damage": "1d6+2"
+        }
+      ],
+      "bonds": [
+        [
+          "Carol Young",
+          "Mother",
+          11
+        ],
+        [
+          "Danny Young",
+          "Younger brother, also enlisted",
+          11
+        ],
+        [
+          "Capt. Ray Holcomb",
+          "Former flight commander",
+          11
+        ]
+      ],
+      "motivations": [
+        "Getting my career back on track",
+        "Protecting people who can't protect themselves",
+        "Getting out of Platte"
+      ],
+      "remark": "heavy hands",
+      "san_cards": {
+        "tag": "SrA Young",
+        "symptoms": [
+          "Anger over the slightest thing",
+          "Snap and curse even at officers",
+          "Even angrier if put on report"
+        ],
+        "temporary": [
+          "What caused your temporary insanity?",
+          "Attack it!",
+          "Ignore the safety of others"
+        ],
+        "permanent": [
+          "You are like a rabid dog",
+          "Uncommunicative",
+          "Homicidal"
+        ]
+      }
+    }
+  ]
+}

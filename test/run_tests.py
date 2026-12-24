@@ -5197,7 +5197,7 @@ def test_acell_colour_tokens(p):
     page.close()
 
 PLAYER_LITERAL_COLOUR_CEILING = {   # 2026-12-08, v3.37.1: palette part 2 -- what's left are props and local looks (post-its, the Clearance terminal's greens, tab tints, photo frames)
-    'agent-hub.html': 44, 'index.html': 14, 'hub.html': 15, 'friendly.html': 25,
+    'agent-hub.html': 44, 'index.html': 14, 'hub.html': 15, 'friendly.html': 27,  # +2 2026-12-24: the Operations group's tab and ink
     'assets/agent-file.css': 56, 'assets/agent-paper.css': 25, 'assets/agent-sheet.css': 10, 'assets/theme-folder.css': 6,
     # v3.37.2, palette part 3: the notebook, the Notes page and the New Recruit wizard
     'assets/field-notes.css': 137, 'notes/notes.css': 152, 'notes/index.html': 19, 'assets/recruit-wizard.css': 30,
@@ -13358,6 +13358,72 @@ def test_agent_file_san_roll_and_member_cards(p):
     page.close()
     return errs_all
 
+def test_friendly_operations_and_san_cards(p):
+    """2026-12-24: an operation's own pregens (PX Poker Night's six Airmen)
+    sit under Operations in the Friendly picker with a chip per operation,
+    an "Op." stamp and the dossier's blurb; made into an Agent, a Friendly
+    brings its sanity cards, face down on the Agent File until the player
+    turns one (saved), a second tap turning it back."""
+    errs = []
+    page = p.new_page(viewport={"width": 1280, "height": 900})
+    errs += collect_errors(page)
+    install_notes_firestore_stub(page)
+    _block_fonts(page)
+    route_apps_script_ok(page)
+    page.goto(f"{BASE}/friendly.html", wait_until="load", timeout=15000)
+    _pump_until(page, lambda: page.locator(".fr-card").count() > 60)
+    page.click(".fr-chip[data-group=Operations]")
+    ops = page.eval_on_selector_all("#fr-ops .fr-chip", "els => els.map(e => e.firstChild.textContent)")
+    ids = page.eval_on_selector_all(".fr-card", "els => els.map(e => e.dataset.id)")
+    record("friendly-ops", "Operations shows its operations (PX Poker Night) and only their pregens",
+           ops == ["All operations", "PX Poker Night"] and len(ids) == 6 and all(i.startswith("FR-PX-") for i in ids), str(ops) + " " + str(ids))
+    record("friendly-ops", "each card is stamped with its operation and has its own pencilled note",
+           page.locator(".fr-card[data-id=FR-PX-CANTU] .fc-op").inner_text().strip().lower() == "op. px poker night"
+           and page.locator(".fr-card[data-id=FR-PX-CANTU] .fc-note").inner_text().strip() == "sticky fingers", "")
+    page.click("#fr-ops .fr-chip[data-op='PX Poker Night']")
+    record("friendly-ops", "the operation's chip keeps its six", page.locator(".fr-card").count() == 6, "")
+    page.click(".fr-card[data-id=FR-PX-SIMS]")
+    page.wait_for_selector("#fr-view .fr-quote", timeout=5000)
+    q = page.inner_text("#fr-view .fr-quote")
+    record("friendly-ops", "the dossier opens with the Airman's blurb (in our own words) and the operation",
+           "ROTC" in q and "PX POKER NIGHT" in q.upper(), q[:120])
+    record("friendly-ops", "the sanity cards are not on the Friendly dossier (they come with the Agent)",
+           page.locator("#fr-view .ap-scard").count() == 0 and "Any physical contact" not in page.inner_text("#fr-view"), "")
+    st = page.evaluate("""() => new Promise(res => { const s = document.createElement('script'); s.src = 'assets/agent-sheet.js';
+        s.onload = () => fetch('friendly/pregens.json').then(r => r.json()).then(j => res(window.dgAgentSheet.pregenToState(j.pregens.find(x => x.id === 'FR-PX-SIMS'), 'fn tester')));
+        document.head.appendChild(s); })""")
+    sc = st.get("sanCards") or {}
+    record("friendly-ops", "made into an Agent, the Friendly brings its three sanity cards, none turned",
+           sc.get("operation") == "PX Poker Night" and [c["kind"] for c in sc.get("cards", [])] == ["symptoms", "temporary", "permanent"] and sc.get("turned") == {}, str(sc)[:200])
+    page.close()
+
+    docs = _field_notes_docs()
+    docs[f"characters/{FN_CODE}"] = character_doc(FN_CODE, st, "fn tester")
+    extra = "localStorage.setItem('dg_fn_orders_ack', JSON.stringify({'%s': 1790000000000}));" % FN_CODE
+    page, e2 = _field_notes_page(p, docs=docs, extra_init=extra)
+    errs += e2
+    page.goto(f"{BASE}/agent-hub.html?code={FN_CODE}", wait_until="domcontentloaded", timeout=15000)
+    root = f"#ah-sheet-{FN_CODE}"
+    page.wait_for_selector(root + " .ap-scard", timeout=15000)
+    def saved():
+        return json.loads((fs_doc(page, f"characters/{FN_CODE}") or {}).get("character_json") or "{}")
+    faces = page.eval_on_selector_all(root + " .ap-scard", "els => els.map(e => [e.classList.contains('ap-up'), e.textContent])")
+    record("friendly-ops", "Agent File: three sanity cards, all face down, their text hidden, right under the SAN buttons",
+           len(faces) == 3 and not any(f[0] for f in faces) and "Any physical contact" not in "".join(f[1] for f in faces)
+           and page.evaluate("(r) => { const b = document.querySelector(r + ' [data-a=rollsan]').closest('.ap-btns'); const w = document.querySelector(r + ' .ap-scards-wrap'); return !!(b && w && b.parentNode === w.parentNode && b.compareDocumentPosition(w) & 4); }", root), str(faces))
+    page.click(root + " .ap-scard[data-k=temporary]")
+    ok = wait_for_condition(lambda: ((saved().get("sanCards") or {}).get("turned") or {}).get("temporary") or None, timeout_ms=8000)
+    page.wait_for_selector(root + " .ap-scard.ap-up[data-k=temporary]", timeout=5000)
+    t = page.inner_text(root + " .ap-scard[data-k=temporary]")
+    record("friendly-ops", "a tap turns a card over and saves it to the Agent's record", bool(ok) and "Flee in panic" in t and "Find a place to hide" in t and "A1C Sims" in t, t)
+    page.click(root + " .ap-scard[data-k=temporary]")
+    ok = wait_for_condition(lambda: (not ((saved().get("sanCards") or {}).get("turned") or {}).get("temporary")) or None, timeout_ms=8000)
+    record("friendly-ops", "a second tap turns it back face down", bool(ok) and page.locator(root + " .ap-scard.ap-up").count() == 0, "")
+    record("friendly-ops", "no JS errors", not errs, "; ".join(errs)[:300])
+    page.close()
+    return []
+
+
 def test_agent_file_weapons_from_catalog(p):
     """2026-12-22: a weapon picked from the equipment catalog went into
     Gear & Armor, not onto the weapons table; Edit's + Weapon only added
@@ -17502,7 +17568,7 @@ def test_friendly_clearance(p):
         }""")
         if m["bottom"] > m["bar"] or m["sw"] > 390:
             over.append((q["id"], round(m["bottom"] - m["bar"])))
-    record("friendly", "on a phone, every Agent's rollable sheet fits the first screen (all 62)", not over, str(over[:6]))
+    record("friendly", "on a phone, every Agent's rollable sheet fits the first screen (all of them)", not over, str(over[:6]))
     page.close()
 
     record("friendly", "no JS errors across the Friendly flow", not errs, "; ".join(errs)[:300])
@@ -17535,19 +17601,20 @@ def test_friendly_case_files(p):
         record("friendly", f"{width}px: every pregen is a file with its profession heading the sheet and its name below",
                all(i["name"] == by[i["id"]]["name"] and i["title"] and i["title"] in by[i["id"]]["title"] for i in info), str(info[:1]))
         record("friendly", f"{width}px: the flap carries the MORS ET SCIENTIA seal, stamped in the group's ink",
-               all("mors-scientia-seal.png" in i["mask"] for i in info) and len({i["ink"] for i in info}) == 6, str({i["ink"] for i in info}))
+               all("mors-scientia-seal.png" in i["mask"] for i in info) and len({i["ink"] for i in info}) == 7, str({i["ink"] for i in info}))  # six groups + Operations (2026-12-24)
         record("friendly", f"{width}px: the seals don't all sit at the same angle",
                len({i["sr"] for i in info}) > 5, str({i["sr"] for i in info}))
         record("friendly", f"{width}px: the group tab touches the folder's edge",
                all(i["tab"] != "none" and abs(float(i["tabLeft"].rstrip("px")) - i["rightW"]) < 1 for i in info), str(info[0]["tabLeft"]) + " / " + str(info[0]["rightW"]))
         notes = sum(i["note"] for i in info)
-        record("friendly", f"{width}px: a pencilled remark on only some files (about one in three)",
-               8 <= notes <= len(info) // 2, f"{notes} of {len(info)}")
+        # 2026-12-24: on every file (the players liked them), not one in three.
+        record("friendly", f"{width}px: a pencilled remark on every file",
+               notes == len(info), f"{notes} of {len(info)}")
         record("friendly", f"{width}px: while choosing, no folder tabs above the files, and the page doesn't scroll sideways",
                page.evaluate("() => document.body.classList.contains('fr-picking') && !document.getElementById('fr-tab-strip').getClientRects().length && document.documentElement.scrollWidth <= innerWidth"), "")
         chips = page.eval_on_selector_all(".fr-chip", "els => els.map(e => e.firstChild.textContent)")
         record("friendly", f"{width}px: the group filter uses short names",
-               chips == ["All", "Federal", "Tactical", "Military", "Intelligence", "Medical", "Civilian"], str(chips))
+               chips == ["All", "Federal", "Tactical", "Military", "Intelligence", "Medical", "Civilian", "Operations"], str(chips))
         if width == 390:
             first = page.locator(".fr-card").first
             name = first.locator(".fc-name").inner_text().strip()
@@ -17664,8 +17731,8 @@ def test_friendly_pregen_builder(p=None):
                                                        and re.match(r"^[A-Z0-9-]{3,32}$", q["id"]))]
     record("friendly", "friendly/pregens.json: every pregen is complete and its id is a valid Agent Code",
            shipped["pregens"] and not bad, str(bad))
-    record("friendly", "friendly/pregens.json carries all 62 Agent Dossiers, none pending",
-           len(shipped["pregens"]) == 62 and not shipped["pending"], str(len(shipped["pregens"])))
+    record("friendly", "friendly/pregens.json carries all 62 Agent Dossiers (plus the operations' own pregens), none pending",
+           len([q for q in shipped["pregens"] if q.get("group") != "Operations"]) == 62 and not shipped["pending"], str(len(shipped["pregens"])))
     over = [(q["id"], s["name"], s["value"]) for q in shipped["pregens"] for s in q["skills"]
             if s["value"] > 80 or (s["name"] == "Unnatural" and s["value"])]
     record("friendly", "friendly/pregens.json: no skill above 80% and no Unnatural on any pregen", not over, str(over[:5]))
@@ -18058,6 +18125,7 @@ def main():
         safe(test_agent_file_san_roll_and_member_cards, browser, area="agent-file")
         safe(test_agent_file_v2_play_and_edit, browser, area="agent-file-v2")
         safe(test_agent_file_weapons_from_catalog, browser, area="agent-file-v2")
+        safe(test_friendly_operations_and_san_cards, browser, area="friendly")
         safe(test_field_notes_split, browser, area="notebook")
         safe(test_agent_file_brief_read_recovers, browser, area="agent-file")
         safe(test_agent_file_parts_and_looks, browser, area="agent-file-parts")

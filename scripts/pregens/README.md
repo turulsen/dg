@@ -7,6 +7,7 @@ into `friendly/pregens.json`, which `friendly.html` reads.
 pip install pypdf
 python3 scripts/pregens/extract.py ~/Downloads/dossiers -o pregens-raw.json
 node scripts/pregens/build.js pregens-raw.json --report pregens-report.md
+node scripts/pregens/operations.js     # an operation's own pregens (below), after build.js
 python3 scripts/pregens/fill.py ~/Downloads/dossiers friendly/pregens.json -o printable/   # optional
 # then bump CACHE_NAME in sw.js (friendly/pregens.json is a shell file)
 ```
@@ -52,3 +53,24 @@ python3 scripts/pregens/fill.py ~/Downloads/dossiers friendly/pregens.json -o pr
 The published JSON carries no verbatim sheet text: gear becomes an item
 list and the Personal Details notes are left out. Don't commit the PDFs —
 this repo is a public GitHub Pages site.
+
+## Operations (since v3.45.0)
+
+A published scenario's own pregens aren't DD Form 315 fill-ins, so
+`extract.py` can't read them. Their numbers are typed by hand into
+`operations/<scenario>.json` (one file per operation: `operation`, the
+scenario's `year`, and each pregen's id, name, rank, job, stats, derived,
+skills, weapons). Everything with words in it -- the dossier `quote`, the
+physical description, education and the flap's `remark` -- is
+written in our own words from the scenario's text, never copied. The one
+exception, at the Handler's request (2026-12-24): the `san_cards` (Your
+symptoms, Temporary insanity, Permanent insanity) keep the handouts' own
+short lines, as printed. Bond
+names and Motivations are made up. `operations.js` expands each into the
+shape `build.js` writes, in the group **Operations** with its
+`operation`, replacing any earlier copy by id. The Friendly picker lists
+Operations with one chip per operation; a Friendly made into an Agent
+brings `san_cards` as `sanCards` on the Agent File (face down until
+turned). First one: `px-poker-night.json`, the six Airmen of PX Poker
+Night.
+
