@@ -507,9 +507,8 @@
   // A stable number per pregen: its case number, its seal's tilt, and
   // whether (and which) remark is pencilled on its flap.
   function hashOf(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
-  // A remark on about one file in three, drawn from the pregen itself.
+  // A pencilled remark on every file (2026-12-24: was one in three), drawn from the pregen itself.
   function remark(p, h) {
-    if (h % 3) return '';
     var his = p.sex === 'Female' ? 'her' : 'his';
     var best = p.skills.slice().sort(function (a, b) { return b.value - a.value; })[0];
     var gun = p.weapons.filter(function (w) { return !/unarmed/i.test(w.name); })[0];
@@ -534,7 +533,7 @@
         '<span class="fc-prt">Born<b>' + esc(String(p.dob || p.age).replace(/^\d+ /, '')) + '</b></span>' +
         '<span class="fc-prt">Nationality<b>' + esc(p.nationality) + '</b></span>' +
         (p.operation ? '<span class="fc-op">Op. ' + esc(p.operation) + '</span>' : '') +
-        (note ? '<span class="fc-note" data-ink="' + ['b', 'r', 'k'][h % 3 === 0 ? (h >> 5) % 3 : 0] + '">' + esc(note) + '</span>' : '') +
+        (note ? '<span class="fc-note" data-ink="' + ['b', 'r', 'k'][(h >> 5) % 3] + '">' + esc(note) + '</span>' : '') +
       '</span>' +
       '<span class="fc-right" data-g="' + esc(look[0]) + '"><span class="fc-sheet">' +
         '<span class="fc-top"><span>Clearance: Friendly</span><span>' + esc(p.id) + '</span></span>' +
