@@ -120,6 +120,14 @@
   .fr-chip::before{ content:''; display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; background:var(--c,#a49c84); }
   .fr-chip[aria-pressed="true"]{ color:#efe8d2; text-decoration:underline; text-decoration-color:#c96a6a; text-decoration-thickness:2px; text-underline-offset:6px; }
   .fr-chip .n{ opacity:.6; margin-left:5px; }
+  /* 2026-12-24: Operations -- a scenario's own pregens, one chip per operation. */
+  .fr-ops{ display:flex; flex-wrap:wrap; gap:6px 18px; margin:-16px 0 26px 16px; padding-left:12px; border-left:2px solid #8a76a8; }
+  .fr-ops .fr-chip{ font-size:.92em; }
+  .fc-op{ display:block; margin:10px 2px 0; padding:3px 6px; border:2px solid var(--sc); color:var(--sc); font:700 9px/1.2 'Courier Prime',monospace;
+    letter-spacing:.14em; text-transform:uppercase; transform:rotate(-4deg); align-self:flex-start; opacity:.85; }
+  .fr-quote{ margin:14px 0 4px; padding:12px 16px 12px 18px; border-left:3px solid var(--ink-red); background:rgba(0,0,0,.035);
+    font:400 21px/1.25 var(--hand); color:var(--ink-blue); transform:rotate(-.4deg); }
+  .fr-quote .op{ display:block; margin-top:8px; font:700 9px/1.2 'Courier Prime',monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-2); }
   .fr-chip:focus-visible, .fr-card:focus-visible{ outline:2px solid #8fae5a; outline-offset:4px; }
   .fr-grid{ grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); gap:34px 30px; }
   .fr-card{ --m1:#dcc79b; --m2:#c9ae80; position:relative; display:grid; grid-template-columns:150px 1fr; margin-right:22px; padding:0; border:0;
@@ -359,6 +367,7 @@
           <button type="button" class="fr-back-dossier" id="fr-back-dossier" hidden></button>
         </div>
         <div class="fr-chips" id="fr-chips" role="group" aria-label="Kind of Agent"></div>
+        <div class="fr-ops" id="fr-ops" role="group" aria-label="Operation" hidden></div>
         <div class="fr-grid" id="fr-grid"><div class="fr-empty">Loading dossiers…</div></div>
         <details class="fr-pending" id="fr-pending" hidden><summary></summary><ul></ul></details>
       </div>
@@ -417,23 +426,26 @@
 
   function cellById(id) { return cells.filter(function (c) { return c.id === id; })[0] || null; }
 
-  var GROUP_ORDER = ['Federal Agents & Police', 'Special Ops & Tactical', 'Military', 'Intelligence', 'Medical & Rescue', 'Civilians & Specialists'];
+  var GROUP_ORDER = ['Federal Agents & Police', 'Special Ops & Tactical', 'Military', 'Intelligence', 'Medical & Rescue', 'Civilians & Specialists', 'Operations'];
   // Each group's short label, folder tab colour and stamp ink.
   var GROUP_LOOK = {
     'Federal Agents & Police': ['Federal', '#c9a24a', '#6b4a10'], 'Special Ops & Tactical': ['Tactical', '#9c5a48', '#8b1f17'],
     'Military': ['Military', '#8f9a6e', '#3d5a2b'], 'Intelligence': ['Intelligence', '#7f909e', '#2d4a72'],
-    'Medical & Rescue': ['Medical', '#b9a04a', '#7a5a12'], 'Civilians & Specialists': ['Civilian', '#a98a5f', '#4a3a22']
+    'Medical & Rescue': ['Medical', '#b9a04a', '#7a5a12'], 'Civilians & Specialists': ['Civilian', '#a98a5f', '#4a3a22'],
+    // 2026-12-24: a published scenario's own pregens (p.operation names it).
+    'Operations': ['Operations', '#8a76a8', '#3c2a5a']
   };
   function groupLook(g) { return GROUP_LOOK[g] || ['Civilian', '#a98a5f', '#4a3a22']; }
-  var group = '';
+  var group = '', opName = '';
   var chipsEl = document.getElementById('fr-chips');
+  var opsEl = document.getElementById('fr-ops');
   var dealBtn = document.getElementById('fr-deal');
   function inCell() {
     var cell = cellById(cellFilterEl.value);
     return cell ? pregens.filter(function (p) { return cell.members.indexOf(p.id) !== -1; }) : pregens;
   }
   function visible() {
-    return inCell().filter(function (p) { return !group || p.group === group; })
+    return inCell().filter(function (p) { return (!group || p.group === group) && (group !== 'Operations' || !opName || p.operation === opName); })
       .sort(function (a, b) {
         return (GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group)) || a.title.localeCompare(b.title);
       });
@@ -453,11 +465,27 @@
           (c[0] ? ' style="--c:' + groupLook(c[0])[1] + '" title="' + esc(c[0]) + '"' : '') + '>' +
           esc(c[1]) + '<span class="n">' + c[2] + '</span></button>';
       }).join('');
+    // Under Operations: one chip per operation, All first.
+    var ops = {}, opList = [];
+    if (group === 'Operations') base.forEach(function (p) { if (p.group === 'Operations' && p.operation) { if (!ops[p.operation]) opList.push(p.operation); ops[p.operation] = (ops[p.operation] || 0) + 1; } });
+    if (opName && !ops[opName]) opName = '';
+    opsEl.hidden = chipsEl.hidden || group !== 'Operations' || !opList.length;
+    opsEl.innerHTML = opsEl.hidden ? '' : [['', 'All operations', counts.Operations]].concat(opList.sort().map(function (o) { return [o, o, ops[o]]; }))
+      .map(function (c) {
+        return '<button type="button" class="fr-chip" data-op="' + esc(c[0]) + '" aria-pressed="' + (opName === c[0]) + '" style="--c:' + groupLook('Operations')[1] + '">' +
+          esc(c[1]) + '<span class="n">' + c[2] + '</span></button>';
+      }).join('');
   }
+  opsEl.addEventListener('click', function (e) {
+    var chip = e.target.closest('.fr-chip');
+    if (!chip) return;
+    opName = chip.dataset.op;
+    renderGrid();
+  });
   chipsEl.addEventListener('click', function (e) {
     var chip = e.target.closest('.fr-chip');
     if (!chip) return;
-    group = chip.dataset.group;
+    group = chip.dataset.group; opName = '';
     renderGrid();
   });
   dealBtn.addEventListener('click', function () {
@@ -505,6 +533,7 @@
         '<span class="fc-prt">Case no.<b>' + String(4100 + h % 900).padStart(5, '0') + '</b></span>' +
         '<span class="fc-prt">Born<b>' + esc(String(p.dob || p.age).replace(/^\d+ /, '')) + '</b></span>' +
         '<span class="fc-prt">Nationality<b>' + esc(p.nationality) + '</b></span>' +
+        (p.operation ? '<span class="fc-op">Op. ' + esc(p.operation) + '</span>' : '') +
         (note ? '<span class="fc-note" data-ink="' + ['b', 'r', 'k'][h % 3 === 0 ? (h >> 5) % 3 : 0] + '">' + esc(note) + '</span>' : '') +
       '</span>' +
       '<span class="fc-right" data-g="' + esc(look[0]) + '"><span class="fc-sheet">' +
@@ -608,6 +637,8 @@
         '<div class="pv-vitals-wrap"><div class="pv-vitals">' + vital('HP', d.hp) + vital('WP', d.wp) + vital('SAN', d.san) + vital('BP', d.bp) + '</div>' +
         '<div class="fr-paper-note"><span class="fr-long">start values · </span>keep on paper</div></div>' +
       '</div>' +
+      // 2026-12-24: the dossier's own blurb (an operation's pregens carry one).
+      (p.quote ? '<blockquote class="fr-quote">' + esc(p.quote) + (p.operation ? '<span class="op">Op. ' + esc(p.operation) + '</span>' : '') + '</blockquote>' : '') +
       '<div class="pv-body"><div class="fr-col-main">' +
         '<div class="pv-sec-hd">Statistics <span>×5</span></div><div class="pv-stats">' + stats + '</div>' +
         '<div class="pv-sec-hd">Skills</div>' +
@@ -621,7 +652,7 @@
         '<summary>Background, motivations &amp; gear</summary>' +
         '<div class="pv-sec-hd">Motivations</div><ul class="pv-list">' + p.motivations.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' +
         '<div class="pv-sec-hd">Personal Data</div>' +
-          row('Profession', p.profession) + row('Employer', p.employer) + row('Sex', p.sex) +
+          row('Operation', p.operation) + row('Profession', p.profession) + row('Employer', p.employer) + row('Sex', p.sex) +
           row('Age / DOB', p.age + ' (' + p.dob + ')') + row('Nationality', p.nationality) + row('Education', p.education) +
         '<div class="pv-sec-hd">Physical Description</div><p class="pv-text">' + esc(p.physical) + '</p>' +
         (p.gear.length ? '<div class="pv-sec-hd">Armor and Gear</div><p class="pv-text">' + p.gear.map(esc).join(' · ') + '</p>' : '') +

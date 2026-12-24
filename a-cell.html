@@ -3272,7 +3272,8 @@
   var friendlies = []; // { code, name }
   var friendliesByCode = {};
   fetch('friendly/pregens.json').then(function (r) { return r.ok ? r.json() : { pregens: [] }; }).then(function (data) {
-    friendlies = (data.pregens || []).map(function (p) { return { code: p.id, name: p.name + ' (' + p.title + ')' }; });
+    // An operation's pregens say which (search "poker" finds PX Poker Night's).
+    friendlies = (data.pregens || []).map(function (p) { return { code: p.id, name: p.name + ' (' + p.title + (p.operation ? ' · Op. ' + p.operation : '') + ')' }; });
     friendlies.forEach(function (f) { friendliesByCode[f.code] = f; });
     // Late arrival (slow connection) while the Handler has Agents picked
     // in an Add list: leave the cards alone, the next Cells snapshot
