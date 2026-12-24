@@ -127,6 +127,11 @@
     letter-spacing:.14em; text-transform:uppercase; transform:rotate(-4deg); align-self:flex-start; opacity:.85; }
   .fr-quote{ margin:14px 0 4px; padding:12px 16px 12px 18px; border-left:3px solid var(--ink-red); background:rgba(0,0,0,.035);
     font:400 21px/1.25 var(--hand); color:var(--ink-blue); transform:rotate(-.4deg); }
+  @media (max-width:600px){
+    .fr-quote{ margin:8px 0 2px; padding:8px 10px 8px 12px; font-size:17px; line-height:1.2; cursor:pointer; }
+    .fr-quote:not(.fr-open) .fr-q{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .fr-quote:not(.fr-open) .op{ display:none; }
+  }
   .fr-quote .op{ display:block; margin-top:8px; font:700 9px/1.2 'Courier Prime',monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-2); }
   .fr-chip:focus-visible, .fr-card:focus-visible{ outline:2px solid #8fae5a; outline-offset:4px; }
   .fr-grid{ grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); gap:34px 30px; }
@@ -509,6 +514,7 @@
   function hashOf(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
   // A pencilled remark on every file (2026-12-24: was one in three), drawn from the pregen itself.
   function remark(p, h) {
+    if (p.remark) return p.remark;   // an operation's pregen has its own
     var his = p.sex === 'Female' ? 'her' : 'his';
     var best = p.skills.slice().sort(function (a, b) { return b.value - a.value; })[0];
     var gun = p.weapons.filter(function (w) { return !/unarmed/i.test(w.name); })[0];
@@ -519,7 +525,7 @@
       best ? 'best ' + best.name.replace(/ \(.*\)/, '') + ' we have' : '',
       p.derived.san < 60 ? 'watch this one' : (p.motivations[0] ? '\u201c' + p.motivations[0].toLowerCase() + '\u201d' : '')
     ].filter(Boolean);
-    return opts.length ? opts[(h >> 3) % opts.length] : '';
+    return opts.length ? opts[(h >>> 3) % opts.length] : '';   // >>> : h can be past 2^31
   }
   function fileHtml(p) {
     var look = groupLook(p.group), h = hashOf(p.id);
@@ -533,7 +539,7 @@
         '<span class="fc-prt">Born<b>' + esc(String(p.dob || p.age).replace(/^\d+ /, '')) + '</b></span>' +
         '<span class="fc-prt">Nationality<b>' + esc(p.nationality) + '</b></span>' +
         (p.operation ? '<span class="fc-op">Op. ' + esc(p.operation) + '</span>' : '') +
-        (note ? '<span class="fc-note" data-ink="' + ['b', 'r', 'k'][(h >> 5) % 3] + '">' + esc(note) + '</span>' : '') +
+        (note ? '<span class="fc-note" data-ink="' + ['b', 'r', 'k'][(h >>> 5) % 3] + '">' + esc(note) + '</span>' : '') +
       '</span>' +
       '<span class="fc-right" data-g="' + esc(look[0]) + '"><span class="fc-sheet">' +
         '<span class="fc-top"><span>Clearance: Friendly</span><span>' + esc(p.id) + '</span></span>' +
@@ -637,7 +643,7 @@
         '<div class="fr-paper-note"><span class="fr-long">start values · </span>keep on paper</div></div>' +
       '</div>' +
       // 2026-12-24: the dossier's own blurb (an operation's pregens carry one).
-      (p.quote ? '<blockquote class="fr-quote">' + esc(p.quote) + (p.operation ? '<span class="op">Op. ' + esc(p.operation) + '</span>' : '') + '</blockquote>' : '') +
+      (p.quote ? '<blockquote class="fr-quote" id="fr-quote" title="Tap to read it all"><span class="fr-q">' + esc(p.quote) + '</span>' + (p.operation ? '<span class="op">Op. ' + esc(p.operation) + '</span>' : '') + '</blockquote>' : '') +
       '<div class="pv-body"><div class="fr-col-main">' +
         '<div class="pv-sec-hd">Statistics <span>×5</span></div><div class="pv-stats">' + stats + '</div>' +
         '<div class="pv-sec-hd">Skills</div>' +
@@ -661,6 +667,8 @@
         '<button type="button" class="paper-btn primary" id="fr-keep" title="Opens New Recruit on Agent Hub with this Agent filled in, saved under your Cover Identity">Make this my Agent</button></div>' +
       '</div></div>';
 
+    var qEl = document.getElementById('fr-quote');
+    if (qEl) qEl.addEventListener('click', function () { qEl.classList.toggle('fr-open'); });
     document.getElementById('fr-change').addEventListener('click', function () { showTab('pick'); window.scrollTo(0, 0); });
     // Friendly -> a real Agent: Agent Hub's New Recruit wizard opens with
     // this pregen filled in (assets/recruit-wizard.js, ?recruit=friendly),

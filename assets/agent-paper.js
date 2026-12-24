@@ -665,6 +665,24 @@
         '<div class="ap-row"><input class="ap-in" data-u="wep-own" placeholder="…or write in your own weapon"></div>' +
         '<div class="ap-btns"><button type="button" class="ap-btn ap-ink" data-a="wep-cat-add">Add</button><button type="button" class="ap-btn ap-ghost" data-a="pop" data-pop="">Cancel</button></div></div>';
     }
+    // 2026-12-24: an operation's sanity cards (a Friendly made an Agent
+    // brings them, x.sanCards): face down until the player turns one,
+    // when the Handler says; turned stays turned (saved), a tap turns back.
+    function sanCardsHtml(x, edit) {
+      var sc = x.sanCards;
+      if (edit || !sc || !(sc.cards || []).length) return '';
+      var turned = sc.turned || {};
+      return '<div class="as-sec-hd ap-hd">Sanity cards' + (sc.operation ? ' <span class="as-k ap-inl">· Op. ' + esc(sc.operation) + '</span>' : '') + '</div>' +
+        '<div class="ap-scards">' + sc.cards.map(function (c) {
+          var up = !!turned[c.kind];
+          return '<button type="button" class="ap-scard' + (up ? ' ap-up' : '') + '" data-a="scard" data-k="' + esc(c.kind) + '" aria-pressed="' + up + '"' +
+            ' aria-label="' + esc(c.title) + (up ? '' : ', face down') + '">' +
+            (up ? '<span class="ap-sc-tag">' + esc(sc.tag || '') + '</span><span class="ap-sc-wing" aria-hidden="true"></span><span class="ap-sc-t">' + esc(c.title) + '</span>' +
+              '<span class="ap-sc-l">' + c.lines.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('') + '</span>'
+              : '<span class="ap-sc-t">' + esc(c.title) + '</span><span class="ap-sc-k">face down</span><span class="ap-sc-k2">turn over when the Handler says</span>') +
+            '</button>';
+        }).join('') + '</div>';
+    }
     function weaponsHtml(x, edit) {
       var ws = (x.lpWeapons || []);
       var rows = ws.map(function (w, i) {
@@ -821,7 +839,7 @@
           part('stats', ++n, 'Statistics', '<span class="ap-part-note">' + (edit ? 'value · distinguishing feature' : 'tap to roll ×5 · distinguishing features') + '</span>', statsHtml(x, edit)) +
           part('skills', ++n, 'Skills', skillsTools(x, edit), skillsHtml(x, edit)) +
           part('psyche', ++n, 'Psyche — Bonds, Motivations, Sanity', '',
-            '<div class="as-cols"><div>' + bondsHtml(x, edit) + motHtml(x, edit) + '</div><div>' + disHtml(x, edit) + adaptHtml(x, edit) + '</div></div>') +
+            '<div class="as-cols"><div>' + bondsHtml(x, edit) + motHtml(x, edit) + '</div><div>' + disHtml(x, edit) + adaptHtml(x, edit) + '</div></div>' + sanCardsHtml(x, edit)) +
           part('kit', ++n, 'Combat & gear', '',
             '<div class="as-cols"><div>' + weaponsHtml(x, edit) + (edit ? '' : woundsHtml(x)) + '</div><div>' + gearHtml(x, edit) + '</div></div>') +
         '</div>' +
@@ -980,6 +998,11 @@
           var dn = sel.value === '__other' ? (oth ? oth.value.trim() : '') : sel.value;
           if (!dn) { (oth || sel).focus(); return; }
           ui.pop = ''; ui.disOther = false; s.update(function (y) { R().addDisorder(y, dn); }); return;
+        }
+        case 'scard': {
+          var sk = b.getAttribute('data-k');
+          s.update(function (y) { if (!y.sanCards) return; y.sanCards.turned = Object.assign({}, y.sanCards.turned || {}); y.sanCards.turned[sk] = !y.sanCards.turned[sk]; });
+          return;
         }
         case 'inc': {
           var k = b.getAttribute('data-k'), res;

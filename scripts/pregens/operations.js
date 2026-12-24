@@ -48,13 +48,16 @@ function expand(op, s) {
     id: s.id, title: where + ' - ' + s.job, group: 'Operations', operation: op.operation,
     profession: s.rank + ' (USAF), ' + s.job, employer: where, name: s.name, sex: s.sex, age: s.age,
     dob: String(op.year - s.age), nationality: s.nationality || 'American', education: s.education, physical: s.physical,
-    quote: s.quote, stats,
+    quote: s.quote, remark: s.remark || '', stats,
     derived: { hp: s.derived.hp, wp: s.derived.wp, san: s.derived.san, san_max: 99, bp: s.derived.bp },
     skills,
     bonds: s.bonds.map(b => ({ name: b[0], relationship: b[1], score: b[2] })),
     motivations: s.motivations.slice(),
     weapons: s.weapons.map(w => Object.assign({}, w)),
     gear: [], special_training: [],
+    // The scenario's Sanity Loss handouts, in our words: they go with the
+    // Agent made from this Friendly (agent-sheet.js pregenToState).
+    san_cards: s.san_cards ? { operation: op.operation, tag: s.san_cards.tag, symptoms: s.san_cards.symptoms, temporary: s.san_cards.temporary, permanent: s.san_cards.permanent } : undefined,
     generated: ['bond_names', 'motivations', 'features'],
     filled: [], chose: [], fixes: [], hp_rule: Math.ceil((s.stats.STR + s.stats.CON) / 2)
   };

@@ -8394,3 +8394,15 @@ have placeholder names."
 
 Test `test_agent_file_weapons_from_catalog`. `sw.js` `CACHE_NAME` v391.
 
+## Half the Friendly files couldn't get a pencilled note (v3.45.0)
+
+Found 2026-12-24 while putting a note on every Friendly file (the
+players liked them; they were on about one file in three). `remark()`
+picked its line with `opts[(h >> 3) % opts.length]`, where `h` is an
+unsigned 32-bit hash: for a hash of 2^31 or more, `h >> 3` is negative,
+the index is negative, and the note came out blank. Under the old
+one-in-three rule this hid a few notes without anyone noticing; with a
+note on every file, 16 of 68 were blank. It's `>>>` now, for the ink
+choice too. Test: `test_friendly_case_files` ("a pencilled remark on
+every file").
+

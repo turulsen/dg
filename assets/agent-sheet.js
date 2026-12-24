@@ -129,7 +129,13 @@
         return { name: w.name, skillPct: w.skill != null ? String(w.skill) : '', range: w.range || '', damage: w.damage || '',
           lethality: w.kill_damage || '', ammo: w.ammo || '' };
       }),
-      equipment: [], professionSkillsApplied: true, creationCommitted: true
+      equipment: [], professionSkillsApplied: true, creationCommitted: true,
+      // 2026-12-24: an operation's Friendly brings its sanity cards (face
+      // down, turned on the Agent File when the Handler says).
+      sanCards: p.san_cards ? { operation: p.san_cards.operation || p.operation || '', tag: p.san_cards.tag || '',
+        cards: [['symptoms', 'Your symptoms'], ['temporary', 'Temporary insanity'], ['permanent', 'Permanent insanity']]
+          .filter(function (k) { return (p.san_cards[k[0]] || []).length; })
+          .map(function (k) { return { kind: k[0], title: k[1], lines: p.san_cards[k[0]].slice() }; }), turned: {} } : undefined
     };
   }
 

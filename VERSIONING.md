@@ -563,3 +563,13 @@ the Agent's skill % and its damage, not into Gear & Armor; Weapons has
 its own + From catalog, in play and in Edit; Edit's weapon fields have
 headings and placeholders. Hosting only; shell cache `dg-hub-shell-v391`.
 
+**v3.45.0** (2026-12-24): **PX Poker Night's Friendlies and sanity
+cards.** The scenario's six Airmen as Friendlies (numbers from their
+sheets; the blurbs, descriptions and cards in our own words), under a new
+**Operations** category in the Friendly picker with a chip per operation,
+an "Op." stamp on each card and the blurb on the dossier. Made into an
+Agent, such a Friendly brings its three sanity cards to the Agent File,
+face down until the player turns one. A pencilled note on every Friendly
+file, not one in three. A-Cell's add list names the operation. Hosting
+only; shell cache `dg-hub-shell-v393`.
+
