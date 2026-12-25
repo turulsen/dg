@@ -13405,7 +13405,7 @@ def test_arrival_countdown(p):
             if (a.draw) { x.strokeStyle = '#6a3a1a'; x.lineWidth = 18; x.beginPath(); x.moveTo(200, 40); x.lineTo(130, 250); x.lineTo(270, 250); x.closePath(); x.stroke(); }
             c.toBlob(b => { const f = new File([b], 'sign.png', { type: 'image/png' }), dt = new DataTransfer(); dt.items.add(f);
               const i = document.querySelector('.arv [data-arv-file=' + a.kind + ']'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); res(); }, 'image/png'); })""", {"kind": kind, "draw": draw})
-    stat = lambda: page.inner_text(".arv").lower()
+    stat = lambda: page.inner_text(".arv .arv-k").lower()   # the status line (the as-is switch's label says "as it is" too)
     give("sign", True)
     wait_for_condition(lambda: ("uploaded the yellow sign" in stat()) or None, timeout_ms=8000)
     record("arrival", "a Yellow Sign on paper uploads, lifted off its paper", "uploaded the yellow sign." in stat() and "as it is" not in stat() and arr().get("sign"), stat()[-160:])

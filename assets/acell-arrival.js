@@ -13,7 +13,7 @@
   'use strict';
   if (window.dgAcellArrival) return;
   var A = function () { return window.dgAcellApi; };
-  var panel = null, cells = [], pick = '', unsub = null, tick = 0, previewing = false, busy = '';
+  var panel = null, cells = [], pick = '', unsub = null, tick = 0, previewing = false, busy = '', asIs = false;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fbP() { return A().handler(); }
@@ -87,25 +87,31 @@
         }
         lums.sort(function (a, b) { return a - b; });
         var paper = lums[(lums.length * .7) | 0] || 220, orig = new Uint8ClampedArray(p);
-        // Strict first (the paper's edge and shadow left out), then looser.
-        var passes = [[.07, 45], [.02, 25]], pass = 0, mx, my, gap, bx0, by0, bx1, by1;
+        // Darker than the paper: strict (its edge and shadow left out), then looser.
+        var passes = [[.07, 45], [.02, 25]], pass = 0, mx, my, gap, bx0, by0, bx1, by1, inked;
         function run() {
           p.set(orig);
           mx = (x1 - x0) * passes[pass][0]; my = (y1 - y0) * passes[pass][0]; gap = passes[pass][1];
-          bx0 = w; by0 = h; bx1 = 0; by1 = 0;
+          bx0 = w; by0 = h; bx1 = 0; by1 = 0; inked = 0;
         for (var j = 0; j < p.length; j += 4) {
           var r = p[j], g = p[j + 1], b = p[j + 2], a = p[j + 3], lum = .3 * r + .59 * g + .11 * b;
           var qx = (j / 4) % w, qy = (j / 4 / w) | 0;
           var inside = qx > x0 + mx && qx < x1 - mx && qy > y0 + my && qy < y1 - my;
-          var ink = a > 240 && inside && lum < paper - gap;
+          var ink = a > 240 && inside && paper - lum > gap;
           if (ink) {
-            p[j] = 240; p[j + 1] = 186; p[j + 2] = 0; p[j + 3] = Math.min(255, (paper - gap - lum) * 3.2) | 0;
+            inked++;
+            p[j] = 240; p[j + 1] = 186; p[j + 2] = 0; p[j + 3] = Math.min(255, (paper - lum - gap) * 3.2) | 0;
             if (qx < bx0) bx0 = qx; if (qx > bx1) bx1 = qx; if (qy < by0) by0 = qy; if (qy > by1) by1 = qy;
           } else p[j + 3] = 0;
         }
         }
-        // A pass that keeps (almost) nothing, or (almost) everything, didn't find a sign.
-        for (; pass < passes.length; pass++) { run(); if (bx1 > bx0 + 8 && by1 > by0 + 8 && (bx1 - bx0) * (by1 - by0) < w * h * .95) break; }
+        // A sign is one solid mark: not nothing, not specks scattered over
+        // the whole picture (a texture), not most of the picture (a photo).
+        function looksLikeASign() {
+          var bw = bx1 - bx0, bh = by1 - by0, area = bw * bh, whole = (x1 - x0) * (y1 - y0);
+          return bw > 8 && bh > 8 && area < whole * .68 && inked / area > .05;   // a sign: ~55% of its paper; a photo fills the lot (~74%)
+        }
+        for (; pass < passes.length; pass++) { run(); if (looksLikeASign()) break; }
         URL.revokeObjectURL(u);
         if (pass >= passes.length) { clearTimeout(giveUp); rej(new Error('no sign stood out from its background')); return; }
         cx.putImageData(d, 0, 0);
@@ -123,11 +129,12 @@
     var NAMES = { sign: 'the Yellow Sign', king1: 'the King, photo 1', king2: 'the King, photo 2' }, note = '';
     // The sign is lifted off its paper; if that can't be done here, it
     // goes up as it is rather than not at all.
-    var blobP = kind === 'sign' ? liftSign(file).then(function (b) { return { blob: b, lifted: true }; }, function (e) {
+    var blobP = kind === 'sign' && !asIs ? liftSign(file).then(function (b) { return { blob: b, lifted: true }; }, function (e) {
       console.warn('arrival: sign not lifted', e);
       note = ' (as it is: ' + ((e && e.message) || e) + ')';
       return { blob: file, lifted: false };
     }) : Promise.resolve({ blob: file });
+    if (kind === 'sign' && asIs) note = ' (as it is)';
     blobP.then(function (r) {
       var blob = r.blob;
       var ext = r.lifted ? 'png' : ((file.name.match(/\.(\w+)$/) || [])[1] || 'jpg').toLowerCase();
@@ -190,7 +197,8 @@
         '<button type="button" class="b" data-arv="set"' + (c ? '' : ' disabled') + '>Set</button></div>' +
       '<div class="arv-k">Setting a time while it\'s off turns it on, paused there. Set 0 to bring the King now.</div>' +
       '<hr><div class="arv-k">What the players see (kept with the app\'s uploads, not in the repo)</div>' +
-      img('sign', 'the Yellow Sign', shown.sign) + img('king1', 'the King, photo 1', k[0]) + img('king2', 'the King, photo 2', k[1]);
+      img('sign', 'the Yellow Sign', shown.sign) +
+      '<label class="arv-k" style="display:flex;gap:6px;align-items:center;margin:-2px 0 6px 52px"><input type="checkbox" data-arv-asis' + (asIs ? ' checked' : '') + '> Upload the sign as it is (don\'t lift it off its paper)</label>' + img('king1', 'the King, photo 1', k[0]) + img('king2', 'the King, photo 2', k[1]);
   }
   // Preview here: what this Cell's players see now (or the start, when it's off).
   function previewState() {
@@ -224,6 +232,7 @@
   function onChange(e) {
     var t = e.target;
     if (t.matches('[data-arv-cell]')) { pick = t.value; try { localStorage.setItem('dg_arrival_cell', pick); } catch (x) { /* fine */ } render(); return; }
+    if (t.matches('[data-arv-asis]')) { asIs = t.checked; return; }
     if (t.matches('[data-arv-file]')) { upload(t.dataset.arvFile, t.files && t.files[0]); t.value = ''; }
   }
   function open() {

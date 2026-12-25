@@ -8420,7 +8420,12 @@ all fixed:
   step is wrapped now, with a 15 s limit.
 - A sign that didn't stand out from its background ("No sign found")
   stopped the upload. Now there's a second, looser pass, and if that
-  finds nothing either, the picture goes up as it is.
+  finds nothing either, the picture goes up as it is. A lift is only
+  kept when it looks like one solid mark (under 68% of the paper, and
+  not scattered specks): on the photos tried (the poster, the ballroom
+  photos, the tarot card, the red book's cover) the old lift "worked"
+  and would have uploaded a mess of texture. A switch in the panel,
+  "Upload the sign as it is", skips the lift.
 - The panel says what happened: "Uploaded the Yellow Sign.", "… (as it
   is: why)", or "Could not upload the Yellow Sign: why". The sign's
   thumbnail sits on a dark square (the gold glyph was hard to see on the
