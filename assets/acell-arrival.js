@@ -33,15 +33,17 @@
     return fbP().then(function (F) { return F.firestore().collection('cells').doc(id).update({ arrival: next }); })
       .then(function () { busy = ''; render(); }, function (e) { busy = 'Could not save: ' + ((e && e.message) || e); render(); });
   }
-  // The pictures are uploaded once: a Cell without its own (a test Cell,
-  // say) borrows the ones another Cell has.
-  function anyImages() {
-    var src = cells.filter(function (x) { return x.arrival && (x.arrival.sign || (x.arrival.kings || []).some(Boolean)); })[0];
-    return src ? src.arrival : {};
-  }
+  // One set of pictures for every Cell: each slot this Cell lacks comes
+  // from whichever Cell has it (so a photo uploaded with another Cell
+  // picked still plays here).
   function base() {
-    var a = arr() || {}, o = anyImages(), k = (a.kings || []).filter(Boolean).length ? a.kings : (o.kings || []);
-    return { on: !!a.on, paused: !!a.paused, ends_at: a.ends_at || 0, left: a.left || 0, total: a.total || 7200, sign: a.sign || o.sign || '', kings: [k[0] || '', k[1] || '', k[2] || ''] };
+    var a = arr() || {}, sign = a.sign || '', k = (a.kings || []).slice(0, 3);
+    cells.forEach(function (x) {
+      var o = x.arrival; if (!o) return;
+      if (!sign && o.sign) sign = o.sign;
+      for (var i = 0; i < 3; i++) if (!k[i] && o.kings && o.kings[i]) k[i] = o.kings[i];
+    });
+    return { on: !!a.on, paused: !!a.paused, ends_at: a.ends_at || 0, left: a.left || 0, total: a.total || 7200, sign: sign, kings: [k[0] || '', k[1] || '', k[2] || ''] };
   }
   function secsLeft(a) { return window.dgArrival ? window.dgArrival.left(a) : Math.max(0, a.paused ? a.left : (a.ends_at - Date.now()) / 1000); }
   function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
