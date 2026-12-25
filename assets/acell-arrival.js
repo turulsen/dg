@@ -2,7 +2,7 @@
    "Arrival" button (More on a phone) opens this panel. Pick the Cell, then
    Start the countdown (2:00:00), Pause / Resume it, move it (−10m, −1m,
    +1m, +10m, or set an exact time) and Turn it off at any time. The Yellow
-   Sign and the King's two photos are uploaded here: into Storage under
+   Sign and the King's photos (up to three) are uploaded here: into Storage under
    mats/{cellId}/ (Handler writes, the Cell's players read -- the scenario's
    art never goes into the repo). The sign's strokes are lifted off its
    paper as it's uploaded, so it glows gold on the players' screens.
@@ -40,8 +40,8 @@
     return src ? src.arrival : {};
   }
   function base() {
-    var a = arr() || {}, o = anyImages(), k = (a.kings || []).filter(Boolean).length ? a.kings : (o.kings || ['', '']);
-    return { on: !!a.on, paused: !!a.paused, ends_at: a.ends_at || 0, left: a.left || 0, total: a.total || 7200, sign: a.sign || o.sign || '', kings: [k[0] || '', k[1] || ''] };
+    var a = arr() || {}, o = anyImages(), k = (a.kings || []).filter(Boolean).length ? a.kings : (o.kings || []);
+    return { on: !!a.on, paused: !!a.paused, ends_at: a.ends_at || 0, left: a.left || 0, total: a.total || 7200, sign: a.sign || o.sign || '', kings: [k[0] || '', k[1] || '', k[2] || ''] };
   }
   function secsLeft(a) { return window.dgArrival ? window.dgArrival.left(a) : Math.max(0, a.paused ? a.left : (a.ends_at - Date.now()) / 1000); }
   function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
@@ -126,7 +126,7 @@
   function upload(kind, file) {
     var id = pick; if (!id || !file) return;
     busy = 'Uploading…'; render();
-    var NAMES = { sign: 'the Yellow Sign', king1: 'the King, photo 1', king2: 'the King, photo 2' }, note = '';
+    var NAMES = { sign: 'the Yellow Sign', king1: 'the King, photo 1', king2: 'the King, photo 2', king3: 'the King, photo 3' }, note = '';
     // The sign is lifted off its paper; if that can't be done here, it
     // goes up as it is rather than not at all.
     var blobP = kind === 'sign' && !asIs ? liftSign(file).then(function (b) { return { blob: b, lifted: true }; }, function (e) {
@@ -144,7 +144,7 @@
       });
     }).then(function (url) {
       var a = base();
-      if (kind === 'sign') a.sign = url; else a.kings[kind === 'king2' ? 1 : 0] = url;
+      if (kind === 'sign') a.sign = url; else a.kings[(+kind.slice(4) || 1) - 1] = url;
       return save(a).then(function () { if (!busy) { busy = 'Uploaded ' + NAMES[kind] + note + '.'; render(); } });
     }).catch(function (e) { console.error('arrival upload', e); busy = 'Could not upload ' + NAMES[kind] + ': ' + ((e && (e.code || e.message)) || e); render(); });
   }
@@ -198,7 +198,7 @@
       '<div class="arv-k">Setting a time while it\'s off turns it on, paused there. Set 0 to bring the King now.</div>' +
       '<hr><div class="arv-k">What the players see (kept with the app\'s uploads, not in the repo)</div>' +
       img('sign', 'the Yellow Sign', shown.sign) +
-      '<label class="arv-k" style="display:flex;gap:6px;align-items:center;margin:-2px 0 6px 52px"><input type="checkbox" data-arv-asis' + (asIs ? ' checked' : '') + '> Upload the sign as it is (don\'t lift it off its paper)</label>' + img('king1', 'the King, photo 1', k[0]) + img('king2', 'the King, photo 2', k[1]);
+      '<label class="arv-k" style="display:flex;gap:6px;align-items:center;margin:-2px 0 6px 52px"><input type="checkbox" data-arv-asis' + (asIs ? ' checked' : '') + '> Upload the sign as it is (don\'t lift it off its paper)</label>' + img('king1', 'the King, photo 1', k[0]) + img('king2', 'the King, photo 2', k[1]) + img('king3', 'the King, photo 3', k[2]);
   }
   // Preview here: what this Cell's players see now (or the start, when it's off).
   function previewState() {

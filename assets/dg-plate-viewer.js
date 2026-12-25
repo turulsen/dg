@@ -3,7 +3,8 @@
 
    A tap on a plate -- Agent Hub's Appearance & photos drop-down
    (agent-file.js: img-face-ERA / img-outfit-ERA) or the notebook's
-   Appearance & photos fold (agent-paper.js: .ap-plate-img) -- opens it
+   Appearance & photos fold (agent-paper.js: .ap-plate-img), and since
+   2026-12-25 A-Cell's Agent File (its head photo, .ac-paperpic, too) -- opens it
    over the page: the plate's name, the Agent and the era above it,
    Download and close. ‹ › (arrow keys, a swipe) step through every plate
    on that drop-down; a double tap or click zooms to 2x and the photo then
@@ -199,7 +200,16 @@
     });
     return out;
   }
+  // A-Cell's Agent File (2026-12-25): the photo at the head of the file
+  // opens too, first in the list, then the file's plates.
+  function headItems(img) {
+    var paper = img.closest('.as-paper'), nm = paper && paper.querySelector('.as-head .as-name');
+    var rest = paperItems(paper || img).filter(function (x) { return x.src !== srcOf(img); });
+    return [{ src: srcOf(img), img: img, title: 'Photo', era: '', name: nm ? nm.textContent.trim() : '' }].concat(rest);
+  }
   function plateAt(t) {
+    var head = t.closest('.ac-paperpic');
+    if (head && srcOf(head.querySelector('img'))) return { kind: 'head', img: head.querySelector('img') };
     var img = t.closest('img[id^="img-face-"], img[id^="img-outfit-"]');
     if (!img) { var w = t.closest('[id^="plate-face-"], [id^="plate-outfit-"]'); img = w && w.querySelector('img'); }
     if (img && srcOf(img)) return { kind: 'hub', img: img };
@@ -212,13 +222,13 @@
     var p = plateAt(e.target);
     if (!p) return;
     e.preventDefault();
-    var list = p.kind === 'hub' ? hubItems(p.img) : paperItems(p.img);
+    var list = p.kind === 'hub' ? hubItems(p.img) : p.kind === 'head' ? headItems(p.img) : paperItems(p.img);
     var i = 0; list.forEach(function (x, k) { if (x.img === p.img) i = k; });
     open(list, i);
   });
   // The magnifier on each plate with a photo, kept up as plates load.
   function mark() {
-    Array.prototype.forEach.call(document.querySelectorAll('[id^="plate-face-"], [id^="plate-outfit-"], .ap-plate-img'), function (w) {
+    Array.prototype.forEach.call(document.querySelectorAll('[id^="plate-face-"], [id^="plate-outfit-"], .ap-plate-img, .ac-paperpic'), function (w) {
       var has = !!srcOf(w.querySelector('img')) && (w.querySelector('img').style.display !== 'none');
       w.classList.toggle('dgpv-can', has);
       if (has) { w.setAttribute('title', 'Open full size'); } else w.removeAttribute('title');

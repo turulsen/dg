@@ -592,3 +592,10 @@ no longer hangs or gives up on the sign: if it can't be lifted off its
 paper it goes up as it is, and the panel says what happened (see
 `BUGFIXES.md`). Hosting only; shell cache `dg-hub-shell-v398`.
 
+**v3.46.2** (2026-12-25): **a third photo of the King; Agents' photos
+download in A-Cell.** The Arrival panel takes up to three photos; at zero
+they all blink into one another. In A-Cell, an Agent's photos open full
+size with Download from their Agent File (the photo at its head and the
+Face and Outfit Plates), the viewer Agent Hub already had. Hosting only;
+shell cache `dg-hub-shell-v400`.
+

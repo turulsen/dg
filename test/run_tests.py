@@ -13358,6 +13358,29 @@ def test_agent_file_san_roll_and_member_cards(p):
     page.close()
     return errs_all
 
+def test_acell_agent_photos_download(p):
+    """2026-12-25: in A-Cell, an Agent's photos open full size, with
+    Download, from their Agent File -- the photo at its head too (the
+    viewer Agent Hub and the notebook already had, assets/dg-plate-viewer.js)."""
+    page, errs = open_acell_shell(p, width=1440, height=950)
+    page.click("#ac-modes [data-mode=play]")
+    page.wait_for_selector(".pd-ag[data-code=ILSE-VR03] .pd-file", timeout=8000)
+    page.click(".pd-ag[data-code=ILSE-VR03] .pd-file")
+    page.wait_for_selector(".ac-sheetmodal .ac-paperpic img", timeout=10000)
+    wait_for_condition(lambda: page.evaluate("() => { const i = document.querySelector('.ac-sheetmodal .ac-paperpic img'); return i && i.complete; }") or None, timeout_ms=5000)
+    record("acell-photos", "A-Cell loads the photo viewer", page.evaluate("() => !!window.dgPlateViewer"), "")
+    page.click(".ac-sheetmodal .ac-paperpic")
+    page.wait_for_selector(".dgpv:not([hidden])", timeout=5000)
+    txt = page.inner_text(".dgpv")
+    record("acell-photos", "the photo at the head of an Agent's file opens full size, named for the Agent, with Download",
+           "Ilse" in txt and page.locator(".dgpv .dgpv-dl").count() == 1 and page.locator(".dgpv .dgpv-dl").is_visible(), txt[:160])
+    page.keyboard.press("Escape")
+    record("acell-photos", "Esc closes it, back to the Agent File", page.locator(".dgpv:not([hidden])").count() == 0 and page.is_visible(".ac-sheetmodal"), "")
+    record("acell-photos", "no JS errors", not errs, "; ".join(errs)[:300])
+    page.close()
+    return []
+
+
 def test_arrival_countdown(p):
     """2026-12-25, the Arrival: the Handler runs the King in Yellow
     countdown on any Cell from A-Cell's top bar (start 2:00:00, pause,
@@ -13410,6 +13433,10 @@ def test_arrival_countdown(p):
     wait_for_condition(lambda: ("uploaded the yellow sign" in stat()) or None, timeout_ms=8000)
     record("arrival", "a Yellow Sign on paper uploads, lifted off its paper", "uploaded the yellow sign." in stat() and "as it is" not in stat() and arr().get("sign"), stat()[-160:])
     push_collection(page, "cells")
+    give("king3", True)
+    wait_for_condition(lambda: (len(arr().get("kings") or []) == 3 and arr()["kings"][2]) or None, timeout_ms=8000)
+    record("arrival", "a third photo of the King can be uploaded", "uploaded the king, photo 3" in stat() and bool((arr().get("kings") or ["", "", ""])[2]), str(arr().get("kings")))
+    push_collection(page, "cells")
     give("sign", False)
     wait_for_condition(lambda: ("as it is" in stat()) or None, timeout_ms=8000)
     record("arrival", "a picture with no sign standing out still uploads, as it is, and says so", "uploaded the yellow sign (as it is" in stat(), stat()[-160:])
@@ -13436,9 +13463,12 @@ def test_arrival_countdown(p):
     record("arrival", "the Cell's player sees the red clock counting down (about an hour left)", t.startswith("0:59:") or t == "1:00:00", t)
     record("arrival", "taps still go through to their screen",
            page.evaluate("() => getComputedStyle(document.getElementById('dg-arrival')).pointerEvents") == "none", "")
-    push_firestore_snapshot(page, "cells", [], cellwith({"on": True, "paused": True, "left": 0, "total": 7200, "sign": pix, "kings": [pix, pix]}))
+    pix3 = pix + "#3"
+    push_firestore_snapshot(page, "cells", [], cellwith({"on": True, "paused": True, "left": 0, "total": 7200, "sign": pix, "kings": [pix, pix, pix3]}))
     wait_for_condition(lambda: page.evaluate("() => document.getElementById('dg-arrival').classList.contains('ar-zero')") or None, timeout_ms=4000)
     page.wait_for_timeout(1200)
+    record("arrival", "at zero: the third photo is in the rotation too",
+           page.evaluate("(u) => [...document.querySelectorAll('#dg-arrival .ar-king img')].some(i => i.getAttribute('src') === u)", pix3), "")
     record("arrival", "at zero: the static and the King's photos, over everything",
            page.evaluate("() => { const r = document.getElementById('dg-arrival'); return r.classList.contains('ar-zero') && [...r.querySelectorAll('.ar-king img')].some(i => i.getAttribute('src')); }"), "")
     push_firestore_snapshot(page, "cells", [], cellwith({"on": False, "paused": False, "ends_at": 0, "total": 7200}))
@@ -18221,6 +18251,7 @@ def main():
         safe(test_agent_file_weapons_from_catalog, browser, area="agent-file-v2")
         safe(test_friendly_operations_and_san_cards, browser, area="friendly")
         safe(test_arrival_countdown, browser, area="arrival")
+        safe(test_acell_agent_photos_download, browser, area="acell-players")
         safe(test_field_notes_split, browser, area="notebook")
         safe(test_agent_file_brief_read_recovers, browser, area="agent-file")
         safe(test_agent_file_parts_and_looks, browser, area="agent-file-parts")
