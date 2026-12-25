@@ -8406,3 +8406,32 @@ note on every file, 16 of 68 were blank. It's `>>>` now, for the ink
 choice too. Test: `test_friendly_case_files` ("a pencilled remark on
 every file").
 
+## The Yellow Sign wouldn't upload to the Arrival (v3.46.1)
+
+Reported 2026-12-25, right after v3.46.0: the King's two photos uploaded
+in A-Cell's Arrival panel, the Yellow Sign didn't. Not reproduced here:
+the same sign image lifts and uploads in Chromium. What could stop it,
+all fixed:
+
+- The sign is lifted off its paper in the browser before it goes up
+  (`liftSign`). An error inside that step (a canvas the device won't
+  make, an image it can't read) was thrown inside the image's `onload`,
+  outside the promise, so the panel sat on "Uploading…" for good. The
+  step is wrapped now, with a 15 s limit.
+- A sign that didn't stand out from its background ("No sign found")
+  stopped the upload. Now there's a second, looser pass, and if that
+  finds nothing either, the picture goes up as it is. A lift is only
+  kept when it looks like one solid mark (under 68% of the paper, and
+  not scattered specks): on the photos tried (the poster, the ballroom
+  photos, the tarot card, the red book's cover) the old lift "worked"
+  and would have uploaded a mess of texture. A switch in the panel,
+  "Upload the sign as it is", skips the lift.
+- The panel says what happened: "Uploaded the Yellow Sign.", "… (as it
+  is: why)", or "Could not upload the Yellow Sign: why". The sign's
+  thumbnail sits on a dark square (the gold glyph was hard to see on the
+  light one), and Preview here, with the Arrival off, shows a late stage,
+  where the sign is.
+
+Test: `test_arrival_countdown` (a sign on paper is lifted; a picture with
+none goes up as it is, saying so). `sw.js` `CACHE_NAME` v398.
+

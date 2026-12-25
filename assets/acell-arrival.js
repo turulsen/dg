@@ -13,7 +13,7 @@
   'use strict';
   if (window.dgAcellArrival) return;
   var A = function () { return window.dgAcellApi; };
-  var panel = null, cells = [], pick = '', unsub = null, tick = 0, previewing = false, busy = '';
+  var panel = null, cells = [], pick = '', unsub = null, tick = 0, previewing = false, busy = '', asIs = false;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fbP() { return A().handler(); }
@@ -68,7 +68,11 @@
   function liftSign(file) {
     return new Promise(function (res, rej) {
       var img = new Image(), u = URL.createObjectURL(file);
-      img.onload = function () {
+      // Never left hanging: an error inside (a canvas this phone won't
+      // make, say) or 15 s without an answer fails the lift.
+      var giveUp = setTimeout(function () { rej(new Error('lifting the sign took too long')); }, 15000);
+      img.onload = function () { try { lift(); } catch (e) { clearTimeout(giveUp); URL.revokeObjectURL(u); rej(e); } };
+      function lift() {
         var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1400 / Math.max(w, h));
         w = Math.round(w * k); h = Math.round(h * k);
         var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -82,35 +86,58 @@
           }
         }
         lums.sort(function (a, b) { return a - b; });
-        var paper = lums[(lums.length * .7) | 0] || 220, mx = (x1 - x0) * .07, my = (y1 - y0) * .07;
-        var bx0 = w, by0 = h, bx1 = 0, by1 = 0;
+        var paper = lums[(lums.length * .7) | 0] || 220, orig = new Uint8ClampedArray(p);
+        // Darker than the paper: strict (its edge and shadow left out), then looser.
+        var passes = [[.07, 45], [.02, 25]], pass = 0, mx, my, gap, bx0, by0, bx1, by1, inked;
+        function run() {
+          p.set(orig);
+          mx = (x1 - x0) * passes[pass][0]; my = (y1 - y0) * passes[pass][0]; gap = passes[pass][1];
+          bx0 = w; by0 = h; bx1 = 0; by1 = 0; inked = 0;
         for (var j = 0; j < p.length; j += 4) {
           var r = p[j], g = p[j + 1], b = p[j + 2], a = p[j + 3], lum = .3 * r + .59 * g + .11 * b;
           var qx = (j / 4) % w, qy = (j / 4 / w) | 0;
           var inside = qx > x0 + mx && qx < x1 - mx && qy > y0 + my && qy < y1 - my;
-          var ink = a > 240 && inside && lum < paper - 45;
+          var ink = a > 240 && inside && paper - lum > gap;
           if (ink) {
-            p[j] = 240; p[j + 1] = 186; p[j + 2] = 0; p[j + 3] = Math.min(255, (paper - 45 - lum) * 3.2) | 0;
+            inked++;
+            p[j] = 240; p[j + 1] = 186; p[j + 2] = 0; p[j + 3] = Math.min(255, (paper - lum - gap) * 3.2) | 0;
             if (qx < bx0) bx0 = qx; if (qx > bx1) bx1 = qx; if (qy < by0) by0 = qy; if (qy > by1) by1 = qy;
           } else p[j + 3] = 0;
         }
-        cx.putImageData(d, 0, 0);
+        }
+        // A sign is one solid mark: not nothing, not specks scattered over
+        // the whole picture (a texture), not most of the picture (a photo).
+        function looksLikeASign() {
+          var bw = bx1 - bx0, bh = by1 - by0, area = bw * bh, whole = (x1 - x0) * (y1 - y0);
+          return bw > 8 && bh > 8 && area < whole * .68 && inked / area > .05;   // a sign: ~55% of its paper; a photo fills the lot (~74%)
+        }
+        for (; pass < passes.length; pass++) { run(); if (looksLikeASign()) break; }
         URL.revokeObjectURL(u);
-        if (bx1 <= bx0) { rej(new Error('No sign found on that image.')); return; }
+        if (pass >= passes.length) { clearTimeout(giveUp); rej(new Error('no sign stood out from its background')); return; }
+        cx.putImageData(d, 0, 0);
         var out = document.createElement('canvas'); out.width = bx1 - bx0 + 1; out.height = by1 - by0 + 1;
         out.getContext('2d').drawImage(cv, bx0, by0, out.width, out.height, 0, 0, out.width, out.height);
-        out.toBlob(function (bl) { bl ? res(bl) : rej(new Error('Could not draw the sign.')); }, 'image/png');
-      };
-      img.onerror = function () { URL.revokeObjectURL(u); rej(new Error('That file is not an image.')); };
+        out.toBlob(function (bl) { clearTimeout(giveUp); bl ? res(bl) : rej(new Error('could not draw the sign')); }, 'image/png');
+      }
+      img.onerror = function () { clearTimeout(giveUp); URL.revokeObjectURL(u); rej(new Error('this browser could not open that image (try a PNG or JPEG)')); };
       img.src = u;
     });
   }
   function upload(kind, file) {
     var id = pick; if (!id || !file) return;
     busy = 'Uploading…'; render();
-    var blobP = kind === 'sign' ? liftSign(file) : Promise.resolve(file);
-    blobP.then(function (blob) {
-      var ext = kind === 'sign' ? 'png' : ((file.name.match(/\.(\w+)$/) || [])[1] || 'jpg').toLowerCase();
+    var NAMES = { sign: 'the Yellow Sign', king1: 'the King, photo 1', king2: 'the King, photo 2' }, note = '';
+    // The sign is lifted off its paper; if that can't be done here, it
+    // goes up as it is rather than not at all.
+    var blobP = kind === 'sign' && !asIs ? liftSign(file).then(function (b) { return { blob: b, lifted: true }; }, function (e) {
+      console.warn('arrival: sign not lifted', e);
+      note = ' (as it is: ' + ((e && e.message) || e) + ')';
+      return { blob: file, lifted: false };
+    }) : Promise.resolve({ blob: file });
+    if (kind === 'sign' && asIs) note = ' (as it is)';
+    blobP.then(function (r) {
+      var blob = r.blob;
+      var ext = r.lifted ? 'png' : ((file.name.match(/\.(\w+)$/) || [])[1] || 'jpg').toLowerCase();
       return fbP().then(function (F) {
         return F.storage().ref('mats/' + id + '/arrival-' + kind + '-' + Date.now() + '.' + ext).put(blob, { contentType: blob.type || file.type || 'image/' + ext })
           .then(function (snap) { return snap.ref.getDownloadURL(); });
@@ -118,8 +145,8 @@
     }).then(function (url) {
       var a = base();
       if (kind === 'sign') a.sign = url; else a.kings[kind === 'king2' ? 1 : 0] = url;
-      return save(a);
-    }).catch(function (e) { busy = 'Could not upload: ' + ((e && e.message) || e); render(); });
+      return save(a).then(function () { if (!busy) { busy = 'Uploaded ' + NAMES[kind] + note + '.'; render(); } });
+    }).catch(function (e) { console.error('arrival upload', e); busy = 'Could not upload ' + NAMES[kind] + ': ' + ((e && (e.code || e.message)) || e); render(); });
   }
 
   var CSS = [
@@ -136,6 +163,7 @@
     '.arv .arv-k{color:var(--ink-3);font-size:12px}',
     '.arv .arv-img{display:flex;align-items:center;gap:8px;margin:6px 0}',
     '.arv .arv-img .th{width:44px;height:44px;border:1px solid var(--edge-line);border-radius:4px;background:var(--surface-well) center/contain no-repeat;flex:none}',
+    '.arv .arv-img .th.dark{background-color:var(--walnut-night)}',
     '.arv .arv-img label{flex:1}',
     '.arv .arv-img input{display:none}',
     '.arv hr{border:0;border-top:1px solid var(--rule);margin:12px 0}'
@@ -148,7 +176,7 @@
     var status = !c ? 'Pick a Cell.' : !on ? 'Off.' : s <= 0 ? 'Arrived: the King is on their screens.' : paused ? 'Paused.' : 'Running.';
     var opts = cells.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === pick ? ' selected' : '') + '>' + esc(x.name || x.id) + (x.arrival && x.arrival.on ? ' · on' : '') + '</option>'; }).join('');
     function img(kind, label, url) {
-      return '<div class="arv-img"><span class="th" style="background-image:' + (url ? 'url(&quot;' + esc(url) + '&quot;)' : 'none') + '"></span>' +
+      return '<div class="arv-img"><span class="th' + (kind === 'sign' ? ' dark' : '') + '" style="background-image:' + (url ? 'url(&quot;' + esc(url) + '&quot;)' : 'none') + '"></span>' +
         '<label><button type="button" class="b" data-arv-up="' + kind + '"' + (c ? '' : ' disabled') + '>' + (url ? 'Replace ' : 'Upload ') + esc(label) + '</button>' +
         '<input type="file" accept="image/*" data-arv-file="' + kind + '"></label></div>';
     }
@@ -169,12 +197,13 @@
         '<button type="button" class="b" data-arv="set"' + (c ? '' : ' disabled') + '>Set</button></div>' +
       '<div class="arv-k">Setting a time while it\'s off turns it on, paused there. Set 0 to bring the King now.</div>' +
       '<hr><div class="arv-k">What the players see (kept with the app\'s uploads, not in the repo)</div>' +
-      img('sign', 'the Yellow Sign', shown.sign) + img('king1', 'the King, photo 1', k[0]) + img('king2', 'the King, photo 2', k[1]);
+      img('sign', 'the Yellow Sign', shown.sign) +
+      '<label class="arv-k" style="display:flex;gap:6px;align-items:center;margin:-2px 0 6px 52px"><input type="checkbox" data-arv-asis' + (asIs ? ' checked' : '') + '> Upload the sign as it is (don\'t lift it off its paper)</label>' + img('king1', 'the King, photo 1', k[0]) + img('king2', 'the King, photo 2', k[1]);
   }
   // Preview here: what this Cell's players see now (or the start, when it's off).
   function previewState() {
     var a = base();
-    if (!a.on) { a.paused = true; a.left = a.total; }
+    if (!a.on) { a.paused = true; a.left = Math.round(a.total * .3); }   // off: a late stage, sign and all
     a.on = true;
     return a;
   }
@@ -203,6 +232,7 @@
   function onChange(e) {
     var t = e.target;
     if (t.matches('[data-arv-cell]')) { pick = t.value; try { localStorage.setItem('dg_arrival_cell', pick); } catch (x) { /* fine */ } render(); return; }
+    if (t.matches('[data-arv-asis]')) { asIs = t.checked; return; }
     if (t.matches('[data-arv-file]')) { upload(t.dataset.arvFile, t.files && t.files[0]); t.value = ''; }
   }
   function open() {
