@@ -651,6 +651,7 @@ wizard, imports and PDF export, with the old sheet only behind Settings
   `adapted{violence,helplessness}`. Everything else uses the old sheet's
   fields (`derived`, `sanity`, `lpCheckedSkills`, `lpWeapons`, `lpNotes`,
   `equipment`, `bonds`, `bio`), so no migration.
+- **Photos full size (since v3.46.2 in A-Cell too):** `assets/dg-plate-viewer.js`, loaded by Agent Hub and `a-cell.html`, opens a tapped Face or Outfit Plate (`.ap-plate-img`) and, in A-Cell's Agent File, the photo at its head (`.ac-paperpic`), with ‹ › through the file's photos and Download named "<Agent> - <plate> - <era>".
 - **Save from Edit** calls `dgFieldNotes.oath({code, name, changes})`: the
   changes and the five lines, then `CAN WE CALL ON YOU? [Y/N]`, resolving
   true on Y and false on N/Escape.

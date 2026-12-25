@@ -13358,6 +13358,29 @@ def test_agent_file_san_roll_and_member_cards(p):
     page.close()
     return errs_all
 
+def test_acell_agent_photos_download(p):
+    """2026-12-25: in A-Cell, an Agent's photos open full size, with
+    Download, from their Agent File -- the photo at its head too (the
+    viewer Agent Hub and the notebook already had, assets/dg-plate-viewer.js)."""
+    page, errs = open_acell_shell(p, width=1440, height=950)
+    page.click("#ac-modes [data-mode=play]")
+    page.wait_for_selector(".pd-ag[data-code=ILSE-VR03] .pd-file", timeout=8000)
+    page.click(".pd-ag[data-code=ILSE-VR03] .pd-file")
+    page.wait_for_selector(".ac-sheetmodal .ac-paperpic img", timeout=10000)
+    wait_for_condition(lambda: page.evaluate("() => { const i = document.querySelector('.ac-sheetmodal .ac-paperpic img'); return i && i.complete; }") or None, timeout_ms=5000)
+    record("acell-photos", "A-Cell loads the photo viewer", page.evaluate("() => !!window.dgPlateViewer"), "")
+    page.click(".ac-sheetmodal .ac-paperpic")
+    page.wait_for_selector(".dgpv:not([hidden])", timeout=5000)
+    txt = page.inner_text(".dgpv")
+    record("acell-photos", "the photo at the head of an Agent's file opens full size, named for the Agent, with Download",
+           "Ilse" in txt and page.locator(".dgpv .dgpv-dl").count() == 1 and page.locator(".dgpv .dgpv-dl").is_visible(), txt[:160])
+    page.keyboard.press("Escape")
+    record("acell-photos", "Esc closes it, back to the Agent File", page.locator(".dgpv:not([hidden])").count() == 0 and page.is_visible(".ac-sheetmodal"), "")
+    record("acell-photos", "no JS errors", not errs, "; ".join(errs)[:300])
+    page.close()
+    return []
+
+
 def test_arrival_countdown(p):
     """2026-12-25, the Arrival: the Handler runs the King in Yellow
     countdown on any Cell from A-Cell's top bar (start 2:00:00, pause,
@@ -18228,6 +18251,7 @@ def main():
         safe(test_agent_file_weapons_from_catalog, browser, area="agent-file-v2")
         safe(test_friendly_operations_and_san_cards, browser, area="friendly")
         safe(test_arrival_countdown, browser, area="arrival")
+        safe(test_acell_agent_photos_download, browser, area="acell-players")
         safe(test_field_notes_split, browser, area="notebook")
         safe(test_agent_file_brief_read_recovers, browser, area="agent-file")
         safe(test_agent_file_parts_and_looks, browser, area="agent-file-parts")
