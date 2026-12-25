@@ -8435,3 +8435,15 @@ all fixed:
 Test: `test_arrival_countdown` (a sign on paper is lifted; a picture with
 none goes up as it is, saying so). `sw.js` `CACHE_NAME` v398.
 
+## In A-Cell an Agent's photo opened behind their file (v3.46.3)
+
+Reported 2026-12-25, right after v3.46.2: in an Agent's file in A-Cell,
+a tap on the photo did nothing, and after Done the full-size photo was
+there. The viewer (`dg-plate-viewer.js`) and A-Cell's windows
+(`.vn-modal`) both sat at z-index 2147483000, and the viewer's layer was
+added to the page before the Agent File's window, so it drew underneath.
+It's at 2147483600 now and moves to the end of the page each time it
+opens. v3.46.2's test only checked that it opened, not that it was on
+top; it checks that its Download can be tapped now (fails on the old
+code). `sw.js` `CACHE_NAME` v401.
+

@@ -13374,6 +13374,9 @@ def test_acell_agent_photos_download(p):
     txt = page.inner_text(".dgpv")
     record("acell-photos", "the photo at the head of an Agent's file opens full size, named for the Agent, with Download",
            "Ilse" in txt and page.locator(".dgpv .dgpv-dl").count() == 1 and page.locator(".dgpv .dgpv-dl").is_visible(), txt[:160])
+    # It opens on top, not behind the Agent File's window (2026-12-25: it did).
+    top = page.evaluate("() => { const b = document.querySelector('.dgpv .dgpv-dl').getBoundingClientRect(); const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(el && el.closest('.dgpv')); }")
+    record("acell-photos", "it opens on top of the Agent File, not behind it (its Download can be tapped)", top, "")
     page.keyboard.press("Escape")
     record("acell-photos", "Esc closes it, back to the Agent File", page.locator(".dgpv:not([hidden])").count() == 0 and page.is_visible(".ac-sheetmodal"), "")
     record("acell-photos", "no JS errors", not errs, "; ".join(errs)[:300])

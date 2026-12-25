@@ -599,3 +599,7 @@ size with Download from their Agent File (the photo at its head and the
 Face and Outfit Plates), the viewer Agent Hub already had. Hosting only;
 shell cache `dg-hub-shell-v400`.
 
+**v3.46.3** (2026-12-25): **the photo opens on top.** In A-Cell, an
+Agent's photo opened behind their file's window; it opens over it now.
+Hosting only; shell cache `dg-hub-shell-v401`.
+
