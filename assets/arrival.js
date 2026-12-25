@@ -8,7 +8,7 @@
      vignette, scanlines and snow, strips that tear across, all growing;
    - the Yellow Sign: faint in the middle from a quarter of the way, then
      stronger, and glitching in at random places now and then;
-   - at zero: static over everything, and the King's two photos blinking
+   - at zero: static over everything, and the King's photos (up to three) blinking
      into each other, until the Handler turns it off.
 
    Until zero the overlay lets every tap through (pointer-events: none), so
@@ -17,7 +17,7 @@
    The Handler's settings are on the Cell's own document, which players
    already read (cells/{cellId}.arrival, Handler-only write):
      { on, paused, ends_at (ms, while running), left (s, while paused),
-       total (s), sign (url), kings: [url, url], updated_at }
+       total (s), sign (url), kings: [url, url, url], updated_at }
    so every screen counts to the same second and picks up after a reload.
 
    window.dgArrival = { watch(getAgent, fb), show(arrival), hide(), progress(arrival, now) } */
@@ -78,7 +78,7 @@
     root.id = 'dg-arrival'; root.setAttribute('aria-hidden', 'true');
     root.innerHTML = '<div class="ar-l ar-wash"></div><div class="ar-l ar-yellow"></div><div class="ar-l ar-vig"></div><div class="ar-l ar-tears"></div>' +
       '<div class="ar-l ar-sign"><img alt=""></div><div class="ar-l ar-gls"></div><canvas class="ar-l"></canvas><div class="ar-l ar-scan"></div>' +
-      '<div class="ar-l ar-clock"><b></b></div><div class="ar-l ar-king"><img alt=""><img alt=""></div>';
+      '<div class="ar-l ar-clock"><b></b></div><div class="ar-l ar-king"><img alt=""><img alt=""><img alt=""></div>';
     ['wash', 'yellow', 'vig', 'tears', 'sign', 'gls', 'scan', 'clock', 'king'].forEach(function (k) { els[k] = root.querySelector('.ar-' + k); });
     els.signImg = els.sign.querySelector('img');
     els.t = els.clock.querySelector('b');
@@ -119,7 +119,7 @@
     var zero = s <= 0;
     root.classList.toggle('ar-zero', zero);
     if (zero) {
-      // The King: static over everything, his two photos blinking into each other.
+      // The King: static over everything, his photos blinking into each other.
       els.clock.style.opacity = 0; els.sign.style.opacity = 0; els.gls.innerHTML = ''; els.tears.innerHTML = '';
       els.cv.classList.add('ar-full');
       if (now - lastNoise > 70) { lastNoise = now; noise(.85 + Math.random() * .15); }
@@ -128,18 +128,18 @@
         var r = Math.random(), showing = els.king.style.opacity === '1';
         if (!showing || r < .25) {             // back from the static
           els.king.style.opacity = '1';
-          kingIdx = Math.random() < .5 ? 0 : 1;
+          kingIdx = Math.random() * kings.length | 0;
           nextKing = now + 250 + Math.random() * 900;
-        } else if (r < .75 && kings.length > 1) { // into the other one, for a beat
-          kingIdx = 1 - kingIdx;
+        } else if (r < .75 && kings.length > 1) { // into another one, for a beat
+          kingIdx = (kingIdx + 1 + (Math.random() * (kings.length - 1) | 0)) % kings.length;
           nextKing = now + 70 + Math.random() * 260;
         } else {                               // gone into the static
           els.king.style.opacity = '0';
           nextKing = now + 200 + Math.random() * 1100;
         }
-        [0, 1].forEach(function (i) {
-          var im = els.kImgs[i];
-          if (im.getAttribute('src') !== (kings[i] || kings[0])) im.setAttribute('src', kings[i] || kings[0]);
+        Array.prototype.forEach.call(els.kImgs, function (im, i) {
+          if (!kings[i]) { im.style.opacity = '0'; return; }
+          if (im.getAttribute('src') !== kings[i]) im.setAttribute('src', kings[i]);
           im.style.opacity = i === kingIdx ? '1' : (Math.random() < .2 ? '.35' : '0');
         });
       }

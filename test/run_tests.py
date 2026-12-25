@@ -13410,6 +13410,10 @@ def test_arrival_countdown(p):
     wait_for_condition(lambda: ("uploaded the yellow sign" in stat()) or None, timeout_ms=8000)
     record("arrival", "a Yellow Sign on paper uploads, lifted off its paper", "uploaded the yellow sign." in stat() and "as it is" not in stat() and arr().get("sign"), stat()[-160:])
     push_collection(page, "cells")
+    give("king3", True)
+    wait_for_condition(lambda: (len(arr().get("kings") or []) == 3 and arr()["kings"][2]) or None, timeout_ms=8000)
+    record("arrival", "a third photo of the King can be uploaded", "uploaded the king, photo 3" in stat() and bool((arr().get("kings") or ["", "", ""])[2]), str(arr().get("kings")))
+    push_collection(page, "cells")
     give("sign", False)
     wait_for_condition(lambda: ("as it is" in stat()) or None, timeout_ms=8000)
     record("arrival", "a picture with no sign standing out still uploads, as it is, and says so", "uploaded the yellow sign (as it is" in stat(), stat()[-160:])
@@ -13436,9 +13440,12 @@ def test_arrival_countdown(p):
     record("arrival", "the Cell's player sees the red clock counting down (about an hour left)", t.startswith("0:59:") or t == "1:00:00", t)
     record("arrival", "taps still go through to their screen",
            page.evaluate("() => getComputedStyle(document.getElementById('dg-arrival')).pointerEvents") == "none", "")
-    push_firestore_snapshot(page, "cells", [], cellwith({"on": True, "paused": True, "left": 0, "total": 7200, "sign": pix, "kings": [pix, pix]}))
+    pix3 = pix + "#3"
+    push_firestore_snapshot(page, "cells", [], cellwith({"on": True, "paused": True, "left": 0, "total": 7200, "sign": pix, "kings": [pix, pix, pix3]}))
     wait_for_condition(lambda: page.evaluate("() => document.getElementById('dg-arrival').classList.contains('ar-zero')") or None, timeout_ms=4000)
     page.wait_for_timeout(1200)
+    record("arrival", "at zero: the third photo is in the rotation too",
+           page.evaluate("(u) => [...document.querySelectorAll('#dg-arrival .ar-king img')].some(i => i.getAttribute('src') === u)", pix3), "")
     record("arrival", "at zero: the static and the King's photos, over everything",
            page.evaluate("() => { const r = document.getElementById('dg-arrival'); return r.classList.contains('ar-zero') && [...r.querySelectorAll('.ar-king img')].some(i => i.getAttribute('src')); }"), "")
     push_firestore_snapshot(page, "cells", [], cellwith({"on": False, "paused": False, "ends_at": 0, "total": 7200}))

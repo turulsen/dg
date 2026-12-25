@@ -2187,7 +2187,7 @@ Handler on any Cell (so it can be tried on a test Cell first).
   in the middle (from a quarter of the way, pulsing) and glitch signs at
   random places every few seconds to half a minute, and the red clock.
   Effects follow c = p² (p = how far through). At zero (`.ar-zero`, taps
-  blocked): full static, and the two King photos blinking into each other, each filling the screen (`object-fit: cover`, the top of the photo kept).
+  blocked): full static, and the King's photos (up to three) blinking into each other, each filling the screen (`object-fit: cover`, the top of the photo kept).
   No sound.
 - Test: `test_arrival_countdown`.
 
