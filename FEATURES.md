@@ -2157,3 +2157,37 @@ campaign's real scan cost is negligible at its actual scale), and a
 full XSS/input-sanitization audit (flagged as a real, separate
 follow-up, not bundled into the performance/security pass already
 done).
+
+## The Arrival (v3.46.0)
+
+A two-hour countdown to the King in Yellow for a finale, run by the
+Handler on any Cell (so it can be tried on a test Cell first).
+
+- **Handler:** `assets/acell-arrival.js`, opened by A-Cell's top-bar
+  **Arrival** button (`#ac-arrival`) or More → The Arrival on a phone.
+  Cell picker; Start 2:00:00, Pause / Resume, −10m / −1m / +1m / +10m,
+  Set (h:mm, h:mm:ss or minutes; setting a time while it's off turns it
+  on, paused; 0 brings the King now), Turn off, Preview here (the overlay
+  on A-Cell itself). Uploads go to Storage `mats/{cellId}/arrival-*`
+  (existing rules: Handler writes, anyone reads). The Yellow Sign is lifted
+  off its paper in the browser as it's uploaded (`liftSign`: darker,
+  inside strokes become gold on transparent, cropped). A Cell without its
+  own pictures borrows another Cell's.
+- **State:** `cells/{cellId}.arrival = { on, paused, ends_at (ms),
+  left (s), total (7200), sign, kings: [url, url], updated_at }`, written
+  with `update()`. Players already read `cells`; only the Handler writes.
+  Every screen computes the time left from `ends_at`, so they agree and a
+  reload picks up mid-countdown.
+- **Players:** `assets/arrival.js`, loaded by the Field Notes notebook's
+  host (`dgArrival.watch(currentAgent, fb)`), listens to `cells` and shows
+  the overlay when the Agent's Cell (or a Friendly's) has `arrival.on`.
+  Layers, all `pointer-events: none` until zero: a `backdrop-filter`
+  wash (sepia, saturation, contrast, blur), a yellow colour layer, a red
+  vignette, scanlines, an overlay snow canvas, tearing strips, the sign
+  in the middle (from a quarter of the way, pulsing) and glitch signs at
+  random places every few seconds to half a minute, and the red clock.
+  Effects follow c = p² (p = how far through). At zero (`.ar-zero`, taps
+  blocked): full static, and the two King photos blinking into each other, each filling the screen (`object-fit: cover`, the top of the photo kept).
+  No sound.
+- Test: `test_arrival_countdown`.
+

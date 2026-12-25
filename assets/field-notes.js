@@ -602,6 +602,10 @@
     wireFlipSwipe();
     // Tours of the new features (v3.8.0): assets/tour.js, every player page.
     loadScriptOnce(url('assets/tour.js'), function () { return !!window.dgTour; }).catch(function () {});
+    // The Arrival (2026-12-25): the King in Yellow countdown, when the
+    // Handler runs it for this Agent's Cell (assets/arrival.js).
+    loadScriptOnce(url('assets/arrival.js'), function () { return !!window.dgArrival; })
+      .then(function () { window.dgArrival.watch(currentAgent, fb); }).catch(function () {});
     loadData().then(renderChrome);
     if (IS_SHELL) {
       shellFrame.addEventListener('load', onShellPageChange);

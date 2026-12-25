@@ -574,3 +574,16 @@ under Roll SAN and SAN loss, face down until the player turns one. A pencilled n
 file, not one in three. A-Cell's add list names the operation. Hosting
 only; shell cache `dg-hub-shell-v395`.
 
+**v3.46.0** (2026-12-25): **the Arrival.** For the campaign's finale, a
+two-hour countdown to the King in Yellow that the Handler runs on any
+Cell from A-Cell (the top bar's Arrival; More on a phone): Start
+2:00:00, Pause / Resume, −10m / −1m / +1m / +10m, set an exact time, Turn
+off, Preview here; the Yellow Sign and the King's two photos uploaded
+there (to Storage, not the repo). The Cell's players see a red clock over
+their screen, which they keep using while it slowly goes wrong (yellowing,
+red edges, snow, tearing strips, the Yellow Sign in the middle and
+glitching in at random); at zero, static and the King's two photos
+blinking into each other until it's turned off. Saved on the Cell's
+document, so no rules change. Hosting only; shell cache
+`dg-hub-shell-v397`.
+

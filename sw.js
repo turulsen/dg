@@ -32,7 +32,7 @@
    through this whole migration -- not random flakiness, one bad path
    silently breaking the update mechanism itself.
    ══════════════════════════════════════════════ */
-const CACHE_NAME = 'dg-hub-shell-v395';
+const CACHE_NAME = 'dg-hub-shell-v397';
 
 const SHELL_FILES = [
   './',
@@ -67,6 +67,7 @@ const SHELL_FILES = [
   'assets/evidence-viewer.js',
   'assets/evidence-md.js',
   'assets/tour.js',
+  'assets/arrival.js',
   'assets/agencies.js',
   'assets/forge-cards.js',
   'assets/acell-ids.js',
@@ -88,6 +89,7 @@ const SHELL_FILES = [
   'assets/acell-board.js',
   'assets/acell-terminal.css',
   'assets/acell-look.js',
+  'assets/acell-arrival.js',
   'assets/acell-players.js',
   'assets/acell-handover.js',
   'assets/acell-tape-editor.js',
