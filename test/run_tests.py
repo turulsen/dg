@@ -13397,6 +13397,22 @@ def test_arrival_countdown(p):
     page.click(".arv [data-arv=resume]")
     wait_for_condition(lambda: (not arr().get("paused")) or None, timeout_ms=4000)
     record("arrival", "Resume runs on from there", abs(arr().get("ends_at", 0) / 1000 - time.time() - 1800) < 30, str(arr()))
+    # The Yellow Sign: a sign on paper is lifted off it; a picture with no
+    # sign standing out still goes up, as it is, and the panel says which.
+    def give(kind, draw):
+        page.evaluate("""(a) => new Promise(res => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d');
+            x.fillStyle = '#efe4bf'; x.fillRect(0, 0, 400, 300);
+            if (a.draw) { x.strokeStyle = '#6a3a1a'; x.lineWidth = 18; x.beginPath(); x.moveTo(200, 40); x.lineTo(130, 250); x.lineTo(270, 250); x.closePath(); x.stroke(); }
+            c.toBlob(b => { const f = new File([b], 'sign.png', { type: 'image/png' }), dt = new DataTransfer(); dt.items.add(f);
+              const i = document.querySelector('.arv [data-arv-file=' + a.kind + ']'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); res(); }, 'image/png'); })""", {"kind": kind, "draw": draw})
+    stat = lambda: page.inner_text(".arv").lower()
+    give("sign", True)
+    wait_for_condition(lambda: ("uploaded the yellow sign" in stat()) or None, timeout_ms=8000)
+    record("arrival", "a Yellow Sign on paper uploads, lifted off its paper", "uploaded the yellow sign." in stat() and "as it is" not in stat() and arr().get("sign"), stat()[-160:])
+    push_collection(page, "cells")
+    give("sign", False)
+    wait_for_condition(lambda: ("as it is" in stat()) or None, timeout_ms=8000)
+    record("arrival", "a picture with no sign standing out still uploads, as it is, and says so", "uploaded the yellow sign (as it is" in stat(), stat()[-160:])
     push_collection(page, "cells")
     page.click(".arv [data-arv=off]")
     wait_for_condition(lambda: (arr().get("on") is False) or None, timeout_ms=4000)

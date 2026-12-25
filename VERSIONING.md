@@ -587,3 +587,8 @@ blinking into each other until it's turned off. Saved on the Cell's
 document, so no rules change. Hosting only; shell cache
 `dg-hub-shell-v397`.
 
+**v3.46.1** (2026-12-25): **the Yellow Sign uploads.** The Arrival panel
+no longer hangs or gives up on the sign: if it can't be lifted off its
+paper it goes up as it is, and the panel says what happened (see
+`BUGFIXES.md`). Hosting only; shell cache `dg-hub-shell-v398`.
+
