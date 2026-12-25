@@ -64,7 +64,7 @@
     '#dg-arrival .ar-clock b{font:700 clamp(44px,11vw,150px)/1 "Courier New",Courier,monospace;color:#e0141a;letter-spacing:.04em;white-space:nowrap;' +
       'text-shadow:0 0 12px rgba(255,0,0,.9),0 0 40px rgba(255,0,0,.6),3px 0 0 rgba(0,255,255,.25),-3px 0 0 rgba(255,0,0,.5)}',
     '#dg-arrival .ar-king{background:#000;display:flex;align-items:center;justify-content:center;opacity:0}',
-    '#dg-arrival .ar-king img{position:absolute;max-height:94vh;max-width:94vw;object-fit:contain;opacity:0}',
+    '#dg-arrival .ar-king img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 0;opacity:0}',   // fills the screen, the top of the photo kept
     '#dg-arrival.ar-zero{pointer-events:auto}'
   ].join('\n');
 

@@ -585,5 +585,5 @@ red edges, snow, tearing strips, the Yellow Sign in the middle and
 glitching in at random); at zero, static and the King's two photos
 blinking into each other until it's turned off. Saved on the Cell's
 document, so no rules change. Hosting only; shell cache
-`dg-hub-shell-v396`.
+`dg-hub-shell-v397`.
 
