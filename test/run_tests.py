@@ -13358,6 +13358,84 @@ def test_agent_file_san_roll_and_member_cards(p):
     page.close()
     return errs_all
 
+def test_arrival_countdown(p):
+    """2026-12-25, the Arrival: the Handler runs the King in Yellow
+    countdown on any Cell from A-Cell's top bar (start 2:00:00, pause,
+    resume, nudge, set an exact time, turn off), saved on the Cell's
+    document; the Cell's players see it over their screen (the red clock,
+    taps still going through), the King's photos at zero, and nothing once
+    it's off. Other Cells' players see nothing."""
+    import time
+    page, errs = open_acell_shell(p, width=1440, height=950)
+    page.wait_for_selector("#ac-arrival", timeout=8000)
+    page.click("#ac-arrival")
+    page.wait_for_selector(".arv", timeout=5000)
+    wait_for_condition(lambda: any(l.get("path") == "cells" for l in page.evaluate("() => window.__dgFirestoreListeners || []")) or None, timeout_ms=8000)
+    push_collection(page, "cells")
+    page.wait_for_selector(".arv [data-arv-cell] option[value=cell_osiris]", state="attached", timeout=5000)
+    page.select_option(".arv [data-arv-cell]", "cell_osiris")
+    arr = lambda: (fs_doc(page, "cells/cell_osiris") or {}).get("arrival") or {}
+    page.click(".arv [data-arv=start]")
+    wait_for_condition(lambda: arr().get("on") or None, timeout_ms=4000)
+    a = arr()
+    record("arrival", "A-Cell: Start runs it on the chosen Cell, two hours from now",
+           a.get("on") and not a.get("paused") and abs(a.get("ends_at", 0) / 1000 - time.time() - 7200) < 30, str(a))
+    push_collection(page, "cells")
+    page.click(".arv [data-arv=pause]")
+    wait_for_condition(lambda: arr().get("paused") or None, timeout_ms=4000)
+    record("arrival", "Pause keeps the time left", abs(arr().get("left", 0) - 7200) < 30, str(arr()))
+    push_collection(page, "cells")
+    page.click(".arv [data-arv-nudge='-600']")
+    wait_for_condition(lambda: (abs(arr().get("left", 0) - 6600) < 30) or None, timeout_ms=4000)
+    record("arrival", "−10m takes ten minutes off", abs(arr().get("left", 0) - 6600) < 30, str(arr()))
+    push_collection(page, "cells")
+    page.fill(".arv [data-arv-set]", "0:30")
+    page.click(".arv [data-arv=set]")
+    wait_for_condition(lambda: (arr().get("left") == 1800) or None, timeout_ms=4000)
+    record("arrival", "an exact time can be set (0:30 = half an hour)", arr().get("left") == 1800, str(arr()))
+    push_collection(page, "cells")
+    page.click(".arv [data-arv=resume]")
+    wait_for_condition(lambda: (not arr().get("paused")) or None, timeout_ms=4000)
+    record("arrival", "Resume runs on from there", abs(arr().get("ends_at", 0) / 1000 - time.time() - 1800) < 30, str(arr()))
+    push_collection(page, "cells")
+    page.click(".arv [data-arv=off]")
+    wait_for_condition(lambda: (arr().get("on") is False) or None, timeout_ms=4000)
+    record("arrival", "Turn off stops it", arr().get("on") is False, str(arr()))
+    record("arrival", "no JS errors (A-Cell)", not errs, "; ".join(errs)[:300])
+    page.close()
+
+    # A player in the Cell.
+    pix = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
+    page, errs = _field_notes_page(p)
+    page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    wait_for_condition(lambda: page.evaluate("() => !!window.dgArrival && (window.__dgFirestoreListeners || []).some(l => l.path === 'cells')") or None, timeout_ms=10000)
+    def cellwith(arrival, members=None):
+        return [{"id": FN_CELL, "name": "Night Shift", "member_codes": members or [FN_CODE, FN_MATE], "arrival": arrival}]
+    now = int(time.time() * 1000)
+    push_firestore_snapshot(page, "cells", [], cellwith({"on": True, "paused": False, "ends_at": now + 3600 * 1000, "total": 7200, "sign": pix, "kings": [pix, pix]}))
+    page.wait_for_selector("#dg-arrival .ar-clock b", timeout=5000)
+    page.wait_for_timeout(400)
+    t = page.inner_text("#dg-arrival .ar-clock b")
+    record("arrival", "the Cell's player sees the red clock counting down (about an hour left)", t.startswith("0:59:") or t == "1:00:00", t)
+    record("arrival", "taps still go through to their screen",
+           page.evaluate("() => getComputedStyle(document.getElementById('dg-arrival')).pointerEvents") == "none", "")
+    push_firestore_snapshot(page, "cells", [], cellwith({"on": True, "paused": True, "left": 0, "total": 7200, "sign": pix, "kings": [pix, pix]}))
+    wait_for_condition(lambda: page.evaluate("() => document.getElementById('dg-arrival').classList.contains('ar-zero')") or None, timeout_ms=4000)
+    page.wait_for_timeout(1200)
+    record("arrival", "at zero: the static and the King's photos, over everything",
+           page.evaluate("() => { const r = document.getElementById('dg-arrival'); return r.classList.contains('ar-zero') && [...r.querySelectorAll('.ar-king img')].some(i => i.getAttribute('src')); }"), "")
+    push_firestore_snapshot(page, "cells", [], cellwith({"on": False, "paused": False, "ends_at": 0, "total": 7200}))
+    wait_for_condition(lambda: page.evaluate("() => !document.getElementById('dg-arrival')") or None, timeout_ms=4000)
+    record("arrival", "turned off: gone from the player's screen", page.evaluate("() => !document.getElementById('dg-arrival')"), "")
+    push_firestore_snapshot(page, "cells", [], cellwith({"on": True, "paused": False, "ends_at": now + 3600 * 1000, "total": 7200}, members=[FN_MATE]))
+    page.wait_for_timeout(600)
+    record("arrival", "a player who isn't in that Cell sees nothing", page.evaluate("() => !document.getElementById('dg-arrival')"), "")
+    record("arrival", "no JS errors (player)", not errs, "; ".join(errs)[:300])
+    page.close()
+    return []
+
+
 def test_friendly_operations_and_san_cards(p):
     """2026-12-24: an operation's own pregens (PX Poker Night's six Airmen)
     sit under Operations in the Friendly picker with a chip per operation,
@@ -18126,6 +18204,7 @@ def main():
         safe(test_agent_file_v2_play_and_edit, browser, area="agent-file-v2")
         safe(test_agent_file_weapons_from_catalog, browser, area="agent-file-v2")
         safe(test_friendly_operations_and_san_cards, browser, area="friendly")
+        safe(test_arrival_countdown, browser, area="arrival")
         safe(test_field_notes_split, browser, area="notebook")
         safe(test_agent_file_brief_read_recovers, browser, area="agent-file")
         safe(test_agent_file_parts_and_looks, browser, area="agent-file-parts")
