@@ -8435,3 +8435,29 @@ all fixed:
 Test: `test_arrival_countdown` (a sign on paper is lifted; a picture with
 none goes up as it is, saying so). `sw.js` `CACHE_NAME` v398.
 
+## In A-Cell an Agent's photo opened behind their file (v3.46.3)
+
+Reported 2026-12-25, right after v3.46.2: in an Agent's file in A-Cell,
+a tap on the photo did nothing, and after Done the full-size photo was
+there. The viewer (`dg-plate-viewer.js`) and A-Cell's windows
+(`.vn-modal`) both sat at z-index 2147483000, and the viewer's layer was
+added to the page before the Agent File's window, so it drew underneath.
+It's at 2147483600 now and moves to the end of the page each time it
+opens. v3.46.2's test only checked that it opened, not that it was on
+top; it checks that its Download can be tapped now (fails on the old
+code). `sw.js` `CACHE_NAME` v401.
+
+## The King's third photo didn't play at zero (v3.46.3)
+
+Reported 2026-12-25: the third King photo was uploaded, but at zero only
+the first two blinked. Each Cell keeps its own Arrival pictures, and v3.46.0
+let a Cell borrow another Cell's only when it had none at all. A photo
+uploaded while the panel had a different Cell picked (a test Cell) went to
+that Cell; the Cell the countdown ran on still had its own two, so it never
+borrowed the third. Now the pictures are one set: each slot a Cell lacks
+(the sign, photo 1, 2 or 3) comes from whichever Cell has it, on the
+players' screens (`withPictures` in `arrival.js`, from the Cells it already
+reads) and in the panel (`base()`), so what's uploaded already works, no
+re-upload. Test: `test_arrival_countdown` ("a King photo uploaded with
+another Cell picked still plays at zero here"). `sw.js` `CACHE_NAME` v402.
+

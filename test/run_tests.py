@@ -13374,6 +13374,9 @@ def test_acell_agent_photos_download(p):
     txt = page.inner_text(".dgpv")
     record("acell-photos", "the photo at the head of an Agent's file opens full size, named for the Agent, with Download",
            "Ilse" in txt and page.locator(".dgpv .dgpv-dl").count() == 1 and page.locator(".dgpv .dgpv-dl").is_visible(), txt[:160])
+    # It opens on top, not behind the Agent File's window (2026-12-25: it did).
+    top = page.evaluate("() => { const b = document.querySelector('.dgpv .dgpv-dl').getBoundingClientRect(); const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(el && el.closest('.dgpv')); }")
+    record("acell-photos", "it opens on top of the Agent File, not behind it (its Download can be tapped)", top, "")
     page.keyboard.press("Escape")
     record("acell-photos", "Esc closes it, back to the Agent File", page.locator(".dgpv:not([hidden])").count() == 0 and page.is_visible(".ac-sheetmodal"), "")
     record("acell-photos", "no JS errors", not errs, "; ".join(errs)[:300])
@@ -13471,6 +13474,13 @@ def test_arrival_countdown(p):
            page.evaluate("(u) => [...document.querySelectorAll('#dg-arrival .ar-king img')].some(i => i.getAttribute('src') === u)", pix3), "")
     record("arrival", "at zero: the static and the King's photos, over everything",
            page.evaluate("() => { const r = document.getElementById('dg-arrival'); return r.classList.contains('ar-zero') && [...r.querySelectorAll('.ar-king img')].some(i => i.getAttribute('src')); }"), "")
+    # A photo uploaded while another Cell was picked still plays here (2026-12-25).
+    other3 = pix + "#other3"
+    push_firestore_snapshot(page, "cells", [], cellwith({"on": True, "paused": True, "left": 0, "total": 7200, "sign": pix, "kings": [pix, pix]})
+                            + [{"id": "cell_test", "name": "Test", "member_codes": [], "arrival": {"on": False, "kings": [pix, pix, other3]}}])
+    wait_for_condition(lambda: page.evaluate("(u) => [...document.querySelectorAll('#dg-arrival .ar-king img')].some(i => i.getAttribute('src') === u)", other3) or None, timeout_ms=4000)
+    record("arrival", "a King photo uploaded with another Cell picked still plays at zero here",
+           page.evaluate("(u) => [...document.querySelectorAll('#dg-arrival .ar-king img')].some(i => i.getAttribute('src') === u)", other3), "")
     push_firestore_snapshot(page, "cells", [], cellwith({"on": False, "paused": False, "ends_at": 0, "total": 7200}))
     wait_for_condition(lambda: page.evaluate("() => !document.getElementById('dg-arrival')") or None, timeout_ms=4000)
     record("arrival", "turned off: gone from the player's screen", page.evaluate("() => !document.getElementById('dg-arrival')"), "")

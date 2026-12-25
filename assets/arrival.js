@@ -206,22 +206,36 @@
 
   // A player's screen: the Cell the Agent is in (or a Friendly's Cell).
   // getAgent() is the notebook's current Agent; fb() its Firebase.
+  // The pictures are one set for every Cell (2026-12-25): a slot this
+  // Cell's own Arrival lacks (a photo uploaded while another Cell was
+  // picked in A-Cell's panel) comes from whichever Cell has it.
+  function withPictures(own, all) {
+    var out = Object.assign({}, own), k = (own.kings || []).slice(0, 3);
+    all.forEach(function (o) {
+      if (!o) return;
+      if (!out.sign && o.sign) out.sign = o.sign;
+      for (var i = 0; i < 3; i++) if (!k[i] && o.kings && o.kings[i]) k[i] = o.kings[i];
+    });
+    out.kings = k;
+    return out;
+  }
   var unsub = null;
   function watch(getAgent, fb) {
     if (unsub) return;
     unsub = function () {};
     fb().then(function (f) {
       unsub = f.firestore().collection('cells').onSnapshot(function (snap) {
-        var a = getAgent(), code = a && a.code, found = null;
+        var a = getAgent(), code = a && a.code, found = null, all = [];
+        snap.forEach(function (doc) { var d = doc.data() || {}; if (d.arrival) all.push(d.arrival); });
         if (code) snap.forEach(function (doc) {
           var d = doc.data() || {};
           var mine = a.friendly ? doc.id === a.cellId : (d.member_codes || []).indexOf(code) !== -1;
           if (mine && d.arrival && d.arrival.on && !found) found = d.arrival;
         });
-        if (found) show(found); else hide();
+        if (found) show(withPictures(found, all)); else hide();
       }, function () { /* offline: leave it as it is */ });
     }).catch(function () { unsub = null; });
   }
 
-  window.dgArrival = { watch: watch, show: show, hide: hide, progress: progress, left: left, fmt: fmt };
+  window.dgArrival = { watch: watch, show: show, hide: hide, progress: progress, left: left, fmt: fmt, withPictures: withPictures };
 })();

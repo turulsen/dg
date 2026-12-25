@@ -19,7 +19,7 @@
   if (window.dgPlateViewer) return;
 
   var CSS = '' +
-    '.dgpv{ position:fixed; inset:0; z-index:2147483000; background:#0b0b09; display:flex; flex-direction:column; color:#f4eed8; font-family:"Courier Prime",monospace; }' +
+    '.dgpv{ position:fixed; inset:0; z-index:2147483600; background:#0b0b09; display:flex; flex-direction:column; color:#f4eed8; font-family:"Courier Prime",monospace; }' +
     '.dgpv[hidden]{ display:none; }' +
     '.dgpv-bar{ display:flex; align-items:center; gap:8px; padding:12px 12px 10px; padding-top:max(12px, env(safe-area-inset-top)); }' +
     '.dgpv-t{ flex:1; min-width:0; font-family:"Special Elite",monospace; font-size:16px; line-height:1.25; }' +
@@ -118,6 +118,9 @@
     list = (list || []).filter(function (x) { return x && x.src; });
     if (!list.length) return;
     build();
+    // Over everything, A-Cell's Agent File window included (2026-12-25: it
+    // shares the old z-index and came later, so the photo opened behind it).
+    if (root.parentNode !== document.body || root !== document.body.lastElementChild) document.body.appendChild(root);
     items = list; at = Math.max(0, Math.min(index || 0, list.length - 1));
     opener = document.activeElement;
     root.hidden = false;
