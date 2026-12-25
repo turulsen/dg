@@ -8435,3 +8435,20 @@ all fixed:
 Test: `test_arrival_countdown` (a sign on paper is lifted; a picture with
 none goes up as it is, saying so). `sw.js` `CACHE_NAME` v398.
 
+## The Yellow Sign showed in a dark box (v3.46.2)
+
+Phone screenshot, 2026-12-25, after v3.46.1: the sign appeared on the
+players' screens inside a grey-black rectangle. The Handler's sign file
+is a light (yellow) sign on a dark ground; the lift only looked for a
+sign darker than its paper, found none, and v3.46.1's fallback uploaded
+the picture as it is, ground and all. This finishes v3.46.1's fix: two
+more passes now find a mark lighter than its ground (against the
+ground's median brightness) and lift it the same way. Blending the dark
+ground away on the players' screens was tried and dropped: the overlay
+is its own stacking context (it has to sit over everything), so a blend
+mode inside it can't reach the page.
+
+Re-upload the sign in A-Cell's Arrival panel to replace the boxed one.
+Test: `test_arrival_countdown` ("a light sign on a dark ground is lifted
+too"). `sw.js` `CACHE_NAME` v399.
+

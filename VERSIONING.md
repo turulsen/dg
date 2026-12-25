@@ -592,3 +592,7 @@ no longer hangs or gives up on the sign: if it can't be lifted off its
 paper it goes up as it is, and the panel says what happened (see
 `BUGFIXES.md`). Hosting only; shell cache `dg-hub-shell-v398`.
 
+**v3.46.2** (2026-12-25): **a light sign on a dark ground is lifted
+too,** so it no longer shows in a dark box (re-upload it). Hosting only;
+shell cache `dg-hub-shell-v399`.
+

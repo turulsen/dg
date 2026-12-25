@@ -41,7 +41,8 @@
   }
   function base() {
     var a = arr() || {}, o = anyImages(), k = (a.kings || []).filter(Boolean).length ? a.kings : (o.kings || ['', '']);
-    return { on: !!a.on, paused: !!a.paused, ends_at: a.ends_at || 0, left: a.left || 0, total: a.total || 7200, sign: a.sign || o.sign || '', kings: [k[0] || '', k[1] || ''] };
+    var sign = a.sign || o.sign || '', raw = a.sign ? !!a.sign_raw : !!o.sign_raw;
+    return { on: !!a.on, paused: !!a.paused, ends_at: a.ends_at || 0, left: a.left || 0, total: a.total || 7200, sign: sign, sign_raw: raw, kings: [k[0] || '', k[1] || ''] };
   }
   function secsLeft(a) { return window.dgArrival ? window.dgArrival.left(a) : Math.max(0, a.paused ? a.left : (a.ends_at - Date.now()) / 1000); }
   function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
@@ -88,7 +89,10 @@
         lums.sort(function (a, b) { return a - b; });
         var paper = lums[(lums.length * .7) | 0] || 220, orig = new Uint8ClampedArray(p);
         // Darker than the paper: strict (its edge and shadow left out), then looser.
-        var passes = [[.07, 45], [.02, 25]], pass = 0, mx, my, gap, bx0, by0, bx1, by1, inked;
+        // Then a light sign on a dark ground (a yellow sign on black, say),
+        // against the ground's middle brightness.
+        var ground = lums[(lums.length * .5) | 0] || 0;
+        var passes = [[.07, 45, 'dark'], [.02, 25, 'dark'], [.04, 45, 'light'], [.02, 25, 'light']], pass = 0, mx, my, gap, bx0, by0, bx1, by1, inked;
         function run() {
           p.set(orig);
           mx = (x1 - x0) * passes[pass][0]; my = (y1 - y0) * passes[pass][0]; gap = passes[pass][1];
@@ -97,10 +101,11 @@
           var r = p[j], g = p[j + 1], b = p[j + 2], a = p[j + 3], lum = .3 * r + .59 * g + .11 * b;
           var qx = (j / 4) % w, qy = (j / 4 / w) | 0;
           var inside = qx > x0 + mx && qx < x1 - mx && qy > y0 + my && qy < y1 - my;
-          var ink = a > 240 && inside && paper - lum > gap;
+          var by = passes[pass][2] === 'light' ? lum - ground : paper - lum;
+          var ink = a > 240 && inside && by > gap;
           if (ink) {
             inked++;
-            p[j] = 240; p[j + 1] = 186; p[j + 2] = 0; p[j + 3] = Math.min(255, (paper - lum - gap) * 3.2) | 0;
+            p[j] = 240; p[j + 1] = 186; p[j + 2] = 0; p[j + 3] = Math.min(255, (by - gap) * 3.2) | 0;
             if (qx < bx0) bx0 = qx; if (qx > bx1) bx1 = qx; if (qy < by0) by0 = qy; if (qy > by1) by1 = qy;
           } else p[j + 3] = 0;
         }
@@ -135,8 +140,9 @@
       return { blob: file, lifted: false };
     }) : Promise.resolve({ blob: file });
     if (kind === 'sign' && asIs) note = ' (as it is)';
+    var lifted = false;
     blobP.then(function (r) {
-      var blob = r.blob;
+      var blob = r.blob; lifted = !!r.lifted;
       var ext = r.lifted ? 'png' : ((file.name.match(/\.(\w+)$/) || [])[1] || 'jpg').toLowerCase();
       return fbP().then(function (F) {
         return F.storage().ref('mats/' + id + '/arrival-' + kind + '-' + Date.now() + '.' + ext).put(blob, { contentType: blob.type || file.type || 'image/' + ext })
@@ -144,7 +150,7 @@
       });
     }).then(function (url) {
       var a = base();
-      if (kind === 'sign') a.sign = url; else a.kings[kind === 'king2' ? 1 : 0] = url;
+      if (kind === 'sign') { a.sign = url; a.sign_raw = !lifted; } else a.kings[kind === 'king2' ? 1 : 0] = url;
       return save(a).then(function () { if (!busy) { busy = 'Uploaded ' + NAMES[kind] + note + '.'; render(); } });
     }).catch(function (e) { console.error('arrival upload', e); busy = 'Could not upload ' + NAMES[kind] + ': ' + ((e && (e.code || e.message)) || e); render(); });
   }

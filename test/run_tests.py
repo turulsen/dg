@@ -13401,14 +13401,20 @@ def test_arrival_countdown(p):
     # sign standing out still goes up, as it is, and the panel says which.
     def give(kind, draw):
         page.evaluate("""(a) => new Promise(res => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d');
-            x.fillStyle = '#efe4bf'; x.fillRect(0, 0, 400, 300);
-            if (a.draw) { x.strokeStyle = '#6a3a1a'; x.lineWidth = 18; x.beginPath(); x.moveTo(200, 40); x.lineTo(130, 250); x.lineTo(270, 250); x.closePath(); x.stroke(); }
+            x.fillStyle = a.draw === 'light' ? '#2a2a2a' : '#efe4bf'; x.fillRect(0, 0, 400, 300);
+            if (a.draw) { x.strokeStyle = a.draw === 'light' ? '#f0d060' : '#6a3a1a'; x.lineWidth = 18; x.beginPath(); x.moveTo(200, 40); x.lineTo(130, 250); x.lineTo(270, 250); x.closePath(); x.stroke(); }
             c.toBlob(b => { const f = new File([b], 'sign.png', { type: 'image/png' }), dt = new DataTransfer(); dt.items.add(f);
               const i = document.querySelector('.arv [data-arv-file=' + a.kind + ']'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); res(); }, 'image/png'); })""", {"kind": kind, "draw": draw})
     stat = lambda: page.inner_text(".arv .arv-k").lower()   # the status line (the as-is switch's label says "as it is" too)
     give("sign", True)
     wait_for_condition(lambda: ("uploaded the yellow sign" in stat()) or None, timeout_ms=8000)
     record("arrival", "a Yellow Sign on paper uploads, lifted off its paper", "uploaded the yellow sign." in stat() and "as it is" not in stat() and arr().get("sign"), stat()[-160:])
+    push_collection(page, "cells")
+    before = arr().get("sign")
+    give("sign", "light")
+    wait_for_condition(lambda: (arr().get("sign") and arr().get("sign") != before) or None, timeout_ms=8000)
+    record("arrival", "a light sign on a dark ground is lifted too (no dark box)",
+           arr().get("sign") != before and arr().get("sign_raw") is False and "as it is" not in stat(), str(arr().get("sign_raw")) + " " + stat()[-120:])
     push_collection(page, "cells")
     give("sign", False)
     wait_for_condition(lambda: ("as it is" in stat()) or None, timeout_ms=8000)
