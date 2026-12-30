@@ -2192,3 +2192,42 @@ Handler on any Cell (so it can be tried on a test Cell first).
   No sound.
 - Test: `test_arrival_countdown`.
 
+## Vault callouts and pictures (v3.47.0)
+
+The Handler's Obsidian notes in A-Cell draw two things Obsidian draws from
+outside the note: Callout Studio's callouts and pictures.
+`assets/acell-vault-media.js` (`window.dgVaultMedia`), called by
+`assets/acell-vault.js`'s `render`/`inline`/`editor`/`settings`.
+
+- **Callouts.** Notes vault settings → Callouts (Callout Studio): Import
+  file or Paste takes the plugin's `data.json`
+  (`.obsidian/plugins/callout-studio/`), a backup exported from it, or its
+  CSS snapshot (written to `.obsidian/snippets/`). Both folders are hidden;
+  the section's "Can't find the file?" gives a two-step Shortcut (Get File
+  from Folder, Copy to Clipboard) and the Mac / Windows way. JSON: each
+  callout's `id`, `aliases`, `displayName`, light/dark colour, background
+  (or gradient, or transparent), text colour, `hideIcon` and icon (the
+  artwork from `iconSvgCache` or `settings.userImages`, an emoji, or for
+  Obsidian's built-ins a bundled Lucide icon), plus the global frame
+  (`borderSides`, `borderWidth`, `borderRadius`). CSS: the browser reads the
+  snippet on a hidden sample of each callout (light and `.theme-dark`) and
+  keeps what it draws. Stored in `vault_meta/callouts` (Handler-only, under
+  1 MB: large picture icons are dropped first). Rendered: `> [!id]` (fold
+  marks `+`/`-` give an open or closed `<details>`), `## [!id] Title` as a
+  coloured heading bar, `[!id]` and `[!id]{text}` as inline pills; the
+  Terminal look takes the dark colours. An id not imported keeps A-Cell's
+  own callout look. Forget them goes back to that.
+- **Pictures.** `![[name.png]]` (also `folder/name.png`, `|300` width) shows
+  the picture A-Cell has under that file name (any case), from Storage
+  `vault-images/` (Handler-only rules, images under 25 MB), listed in
+  `vault_meta/images` `{files: {lowercase name: {name, url, path, size,
+  at}}}`. One missing is a box with its own Upload (the file picked is saved
+  under the name the note asks for). Each time a note with missing pictures
+  opens, a bar asks for them (Upload them: several at once, matched by
+  name; Not now hides it until the note opens again). Notes vault settings
+  → Pictures in notes: how many, how much, still missing (with the notes,
+  under Show all), Upload pictures, remove one. A note embed (`![[Note]]`)
+  stays a link.
+- Deploy: hosting and Storage rules. Test:
+  `test_acell_vault_callouts_pictures`.
+

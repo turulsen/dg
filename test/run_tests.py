@@ -7798,6 +7798,112 @@ def test_acell_vault_held_move(p):
     record("acell-vault", "no JS errors (held notes)", not errs, str(errs))
     page.close()
 
+def test_acell_vault_callouts_pictures(p):
+    """2026-12-30: Callout Studio's callouts (data.json, a backup or its CSS
+    snapshot, imported in the Notes vault settings) draw as in the vault:
+    block, heading, inline, with the Terminal look's dark colours. Pictures
+    (![[name.png]]) are uploaded to A-Cell and matched by file name; a note
+    with missing pictures asks for them each time it opens."""
+    page, errs = open_acell_shell(p)
+    data = {
+        "version": 3,
+        "callouts": [
+            {"id": "threat", "displayName": "Threat", "icon": {"type": "lucide", "value": "skull"}, "colorLight": "#b4232a", "colorDark": "#ef6a6f",
+             "foldable": False, "defaultFolded": False, "builtIn": False, "source": "user", "aliases": ["danger zone"]},
+            {"id": "note", "displayName": "Note", "icon": {"type": "lucide", "value": "pencil"}, "colorLight": "#086ddd", "colorDark": "#027aff",
+             "foldable": False, "defaultFolded": False, "builtIn": True, "source": "builtin"},
+            {"id": "clue", "displayName": "Clue", "icon": {"type": "emoji", "value": "\U0001F50D"}, "colorLight": "#7a5a1e", "colorDark": "#d8b25a",
+             "bgColorLight": "#f3e6c4", "bgColorDark": "#3a2f18", "foldable": False, "defaultFolded": False, "builtIn": False, "source": "user"},
+        ],
+        "settings": {"globalStyle": {"borderSides": {"top": False, "right": False, "bottom": False, "left": True}, "borderWidth": 3, "borderRadius": 6}},
+        "iconSvgCache": [{"pack": "lucide", "name": "skull", "variant": "", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\"><circle cx=\"12\" cy=\"10\" r=\"7\"/></svg>"}],
+    }
+    r = page.evaluate("""(t) => dgVault.load().then(() => dgVaultMedia.importText(t, 'data.json'))""", json.dumps(data))
+    stored = fs_doc(page, "vault_meta/callouts") or {}
+    record("acell-vault-media", "data.json imports: every callout kept in vault_meta/callouts (colours, aliases, icons)",
+           r and r.get("n") == 3 and len(stored.get("items") or []) == 3 and stored["items"][0]["names"] == ["threat", "danger zone"]
+           and "data:image/svg+xml" in ((stored["items"][0].get("icon") or {}).get("u") or "")
+           and "data:image/svg+xml" in ((stored["items"][1].get("icon") or {}).get("u") or "")
+           and (stored["items"][2].get("icon") or {}).get("e") == "\U0001F50D", json.dumps(stored)[:400])
+    md = ("## [!note] The Night Manager\n\nMeets them at the cage. [!clue] He wears the pin. [!clue]{the badge}\n\n"
+          "> [!threat] The croupier\n> Never blinks.\n\n> [!danger-zone]- Folded\n> hidden\n\n> [!warning] Plain\n> kept\n\n"
+          "![[casino floor.jpg]]\n\n![[Scenes/pit boss badge.png|300]]\n\n![[Other note]]\n")
+    page.evaluate("""(md) => dgVault.save('Ops/Casino.md', md).then(() => {
+        var h = document.createElement('div'); h.id = 'vt-host'; h.style.width = '600px'; document.body.appendChild(h);
+        window.__vtEd = dgVault.editor(h, 'Ops/Casino.md'); })""", md)
+    page.wait_for_timeout(200)
+    page.evaluate("() => document.body.classList.remove('ac-term')")
+    st = page.evaluate("""() => {
+        var b = document.querySelector('#vt-host .vn-cs[data-cs="0"]'), h = document.querySelector('#vt-host h2.vn-csh'), pills = document.querySelectorAll('#vt-host .vn-csi');
+        var ic = b && b.querySelector('.vn-cs-ic'), cs = b && getComputedStyle(b);
+        return { block: !!b, title: b && b.querySelector('.vn-cs-t').textContent, bl: cs && cs.borderLeftColor, blw: cs && cs.borderLeftWidth, rad: cs && cs.borderTopLeftRadius,
+          mask: ic ? getComputedStyle(ic).webkitMaskImage || getComputedStyle(ic).maskImage : '', head: h && h.textContent, headColor: h && getComputedStyle(h).color,
+          pills: Array.prototype.map.call(pills, function (p) { return p.textContent; }), emoji: !!document.querySelector('#vt-host .vn-csi .vn-cs-ic.emo'),
+          pillBg: pills[0] && getComputedStyle(pills[0]).backgroundColor,
+          folded: !!document.querySelector('#vt-host details.vn-cs[data-cs="0"]:not([open])'), plain: !!document.querySelector('#vt-host .vn-call.vn-call-warning:not(.vn-cs)'),
+          noteEmbed: (document.querySelector('#vt-host .vn-embed') || {}).textContent || '' }; }""")
+    record("acell-vault-media", "a block callout in the vault's colour, frame and icon",
+           st["block"] and st["title"] == "The croupier" and st["bl"] == "rgb(180, 35, 42)" and st["blw"] == "3px" and st["rad"] == "6px" and "data:image/svg+xml" in (st["mask"] or ""), str(st))
+    record("acell-vault-media", "a heading callout (## [!note]) and inline ones ([!clue], [!clue]{text}, an emoji icon)",
+           st["head"] == "The Night Manager" and st["headColor"] == "rgb(8, 109, 221)" and [x.replace("\U0001F50D", "") for x in st["pills"]] == ["Clue", "the badge"] and st["emoji"] and st["pillBg"] == "rgb(243, 230, 196)", str(st))
+    record("acell-vault-media", "an alias finds its callout; [!id]- is folded; an unknown callout keeps A-Cell's own look; a note embed stays a link",
+           st["folded"] and st["plain"] and "Other note" in st["noteEmbed"], str(st))
+    page.evaluate("() => document.body.classList.add('ac-term')")
+    dark = page.evaluate("() => [getComputedStyle(document.querySelector('#vt-host .vn-cs[data-cs=\"0\"]')).borderLeftColor, getComputedStyle(document.querySelector('#vt-host h2.vn-csh')).color]")
+    record("acell-vault-media", "the Terminal look takes the dark colours", dark == ["rgb(239, 106, 111)", "rgb(2, 122, 255)"], str(dark))
+    # Pictures: the ask, then uploads matched by name.
+    wait_for_condition(lambda: page.locator("#vt-host [data-vask]").count() == 1, timeout_ms=4000)
+    record("acell-vault-media", "a note with missing pictures asks for them; each missing one is a box with its own Upload",
+           "2 pictures in this note aren't in A-Cell yet" in page.inner_text("#vt-host [data-vask]") and page.locator("#vt-host .vn-miss [data-vimgup]").count() == 2, page.inner_text("#vt-host"))
+    png = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cf000000030101005d2ba5e10000000049454e44ae426082")
+    with page.expect_file_chooser() as fc:
+        page.click("#vt-host [data-vaskup]")
+    fc.value.set_files([{"name": "Casino Floor.JPG", "mimeType": "image/jpeg", "buffer": png}])
+    wait_for_condition(lambda: page.locator("#vt-host img.vn-img").count() == 1, timeout_ms=5000)
+    imgs = (fs_doc(page, "vault_meta/images") or {}).get("files") or {}
+    record("acell-vault-media", "Upload them: a file matched by name (any case) shows in the note, listed in vault_meta/images",
+           "casino floor.jpg" in imgs and "fake-storage" in (page.get_attribute("#vt-host img.vn-img", "src") or "") and "1 picture in this note isn't" in page.inner_text("#vt-host [data-vask]"), json.dumps(imgs)[:300])
+    with page.expect_file_chooser() as fc:
+        page.click("#vt-host .vn-miss [data-vimgup]")
+    fc.value.set_files([{"name": "IMG_0001.png", "mimeType": "image/png", "buffer": png}])
+    wait_for_condition(lambda: page.locator("#vt-host img.vn-img").count() == 2, timeout_ms=5000)
+    imgs = (fs_doc(page, "vault_meta/images") or {}).get("files") or {}
+    record("acell-vault-media", "a box's own Upload saves the picked file under the name the note asks for; the ask is gone",
+           "pit boss badge.png" in imgs and page.locator("#vt-host [data-vask]").count() == 0 and page.get_attribute("#vt-host img.vn-img >> nth=1", "style") == "width:300px", json.dumps(imgs)[:300])
+    # Not now: hidden until the note opens again.
+    page.evaluate("""() => dgVault.save('Ops/Flyleaf.md', '![[flyleaf.jpg]]\\n').then(() => { window.__vtEd.destroy(); document.getElementById('vt-host').innerHTML = ''; window.__vtEd = dgVault.editor(document.getElementById('vt-host'), 'Ops/Flyleaf.md'); })""")
+    wait_for_condition(lambda: page.locator("#vt-host [data-vask]").count() == 1, timeout_ms=4000)
+    page.click("#vt-host [data-vaskno]")
+    page.evaluate("() => dgVault.save('Ops/Flyleaf.md', '![[flyleaf.jpg]]\\nmore\\n')")
+    page.wait_for_timeout(200)
+    hidden = page.locator("#vt-host [data-vask]").count() == 0 and page.locator("#vt-host .vn-miss").count() == 1
+    page.evaluate("() => { window.__vtEd.destroy(); document.getElementById('vt-host').innerHTML = ''; window.__vtEd = dgVault.editor(document.getElementById('vt-host'), 'Ops/Flyleaf.md'); }")
+    record("acell-vault-media", "Not now hides the ask until the note is opened again", hidden and page.locator("#vt-host [data-vask]").count() == 1, "")
+    # The CSS snapshot: read by the browser on a hidden sample.
+    css = (".callout[data-callout=\"omen\"] { --callout-color: 120, 44, 160; --cs-accent: #782ca0; }\n"
+           ".theme-dark .callout[data-callout=\"omen\"] { --callout-color: 200, 120, 240; --cs-accent: #c878f0; background-color: rgba(200, 120, 240, 0.2); }\n"
+           "@media screen { .callout[data-callout=\"omen\"] > .callout-title > .callout-icon::after { --cs-icon-mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3C/svg%3E\"); content: \"\"; -webkit-mask-image: var(--cs-icon-mask); mask-image: var(--cs-icon-mask); } }\n")
+    r2 = page.evaluate("(t) => dgVaultMedia.importText(t, 'callout-studio.css')", css)
+    it = ((fs_doc(page, "vault_meta/callouts") or {}).get("items") or [{}])[0]
+    record("acell-vault-media", "the CSS snapshot imports too: colour, dark colour and background, icon",
+           r2 and r2.get("n") == 1 and it.get("id") == "omen" and it.get("c") == ["#782ca0", "#c878f0"] and (it.get("bg") or ["x"])[0] == "" and "rgba(200, 120, 240, 0.2)" == (it.get("bg") or ["", ""])[1]
+           and "data:image/svg+xml" in ((it.get("icon") or {}).get("u") or ""), json.dumps(it)[:400])
+    # The settings sheet.
+    page.evaluate("() => dgVault.settings()")
+    wait_for_condition(lambda: page.locator("[data-vcs] .vn-cs-chip").count() == 1 and "2 pictures" in page.inner_text("[data-vpics]"), timeout_ms=5000)
+    record("acell-vault-media", "the Notes vault settings: Callouts (import, paste, the callouts) and Pictures in notes (how many, missing, upload)",
+           page.locator("[data-vcs] [data-vcsfile]").count() == 1 and page.locator("[data-vcs] [data-vcspaste]").count() == 1
+           and "Still missing" in page.inner_text("[data-vpics]") and "1, in 1 note" in page.inner_text("[data-vpics]") and page.locator("[data-vpics] .vn-pic img").count() == 2,
+           page.inner_text(".vn-set")[-900:])
+    page.click("[data-vcs] [data-vcspaste]")
+    page.fill("[data-vcstext]", "not json or css")
+    page.click("[data-vcsuse]")
+    page.wait_for_timeout(200)
+    record("acell-vault-media", "a file that isn't Callout Studio's says so, and keeps what was imported",
+           "No callouts" in page.inner_text("[data-vcsmsg]") and len((fs_doc(page, "vault_meta/callouts") or {}).get("items") or []) == 1, page.inner_text("[data-vcsmsg]"))
+    record("acell-vault-media", "no JS errors (callouts and pictures)", not errs, str(errs))
+    page.close()
+
 def test_acell_console(p):
     """v3.12.0, the Music tab's control center: the broadcast on a tape
     deck -- channels, the Cell's channel, a link to play or cue, the
@@ -18093,6 +18199,7 @@ def main():
         safe(test_acell_play_notes_nav, browser, area="acell-play")
         safe(test_acell_play_evidence_viewer, browser, area="acell-play")
         safe(test_acell_vault_held_move, browser, area="acell-vault")
+        safe(test_acell_vault_callouts_pictures, browser, area="acell-vault")
         safe(test_acell_vault_new_link, browser, area="acell-vault-link")
         safe(test_acell_vault_anchor_links, browser, area="acell-vault-anchor")
         safe(test_acell_html_upload_here, browser, area="acell-html-up")

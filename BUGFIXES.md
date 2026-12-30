@@ -8461,3 +8461,18 @@ reads) and in the panel (`base()`), so what's uploaded already works, no
 re-upload. Test: `test_arrival_countdown` ("a King photo uploaded with
 another Cell picked still plays at zero here"). `sw.js` `CACHE_NAME` v402.
 
+## Vault notes showed callouts plainly and pictures as names (v3.47.0)
+
+Reported 2026-12-29: the Handler's custom callouts (the Callout Studio
+plugin) looked like A-Cell's four plain callout colours, not the vault's,
+and `![[image.png]]` showed only its name. Not a regression: the renderer
+in `acell-vault.js` only knew `> [!word]` with A-Cell's own colours, and
+the phone sync (the Shortcut) sends `.md` files only, so pictures never
+reached A-Cell. Fixed as a feature, `assets/acell-vault-media.js`:
+Callout Studio's settings are imported once (its `data.json` and CSS
+snapshot live in the vault's hidden `.obsidian` folder, so the import
+takes a file or pasted text, and says how to get at it), and pictures are
+uploaded in A-Cell, matched by file name, with a note asking for its
+missing ones each time it opens (the Handler's choice, option A). Test:
+`test_acell_vault_callouts_pictures`. `sw.js` `CACHE_NAME` v403.
+

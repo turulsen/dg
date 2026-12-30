@@ -122,3 +122,39 @@ h1.vn-h{font-size:24px}h2.vn-h{font-size:20px}h3.vn-h{font-size:17px}h4.vn-h,h5.
 /* A [[note#heading]] link's landing (2026-12-06) */
 .vn-body [data-vhead],.vn-body [data-vblock]{scroll-margin-top:56px}
 .vn-flash{background:var(--surface-well);box-shadow:0 0 0 4px #f3e3a6;transition:background .6s,box-shadow .6s}
+/* Callout Studio's callouts and the notes' pictures (2026-12-30,
+   assets/acell-vault-media.js). Each callout's colours come from the
+   imported file as --cs-c (accent), --cs-bg, --cs-tx; --cs-ic is its icon. */
+.vn-call.vn-cs{--cs-c:var(--ink-2);border:0;border-left:3px solid var(--cs-c);border-radius:4px;background:var(--cs-bg,color-mix(in srgb,var(--cs-c) 10%,transparent));color:var(--cs-tx,inherit);padding:6px 12px}
+.vn-cs-t{display:flex;align-items:center;gap:7px;color:var(--cs-c);font-weight:700}
+.vn-cs>summary{list-style:none;cursor:pointer}.vn-cs>summary::-webkit-details-marker{display:none}
+.vn-cs>summary .vn-cs-t::after{content:'\25BE';margin-left:auto;font-size:.8em;opacity:.7}
+details.vn-cs:not([open])>summary .vn-cs-t::after{content:'\25B8'}
+.vn-cs-b{margin-top:2px}
+.vn-cs-ic{flex:none;display:inline-block;width:1.05em;height:1.05em;font-style:normal;background:var(--cs-c);-webkit-mask:var(--cs-ic) center/contain no-repeat;mask:var(--cs-ic) center/contain no-repeat}
+.vn-cs-ic.img{background:var(--cs-ic) center/contain no-repeat;-webkit-mask:none;mask:none}
+.vn-cs-ic.emo{background:none;-webkit-mask:none;mask:none;width:auto;height:auto;line-height:1}
+h1.vn-csh,h2.vn-csh,h3.vn-csh,h4.vn-csh,h5.vn-csh,h6.vn-csh{--cs-c:var(--ink-2);display:flex;align-items:center;gap:8px;color:var(--cs-c);border-bottom:2px solid var(--cs-c);background:var(--cs-bg,color-mix(in srgb,var(--cs-c) 8%,transparent));padding:3px 8px}
+.vn-csh .vn-cs-ic{width:.95em;height:.95em}
+body.ac-term .vn-h.vn-csh{color:var(--cs-c)}
+.vn-csi{--cs-c:var(--ink-2);display:inline-flex;align-items:center;gap:4px;color:var(--cs-c);border:1px solid color-mix(in srgb,var(--cs-c) 45%,transparent);background:var(--cs-bg,color-mix(in srgb,var(--cs-c) 12%,transparent));border-radius:10px;padding:0 8px;font-size:.88em;line-height:1.55;vertical-align:baseline}
+.vn-csi .vn-cs-ic{width:.95em;height:.95em}
+.vn-cs-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.vn-cs-chip{--cs-c:var(--ink-2);display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px 3px 7px;border:1px solid var(--cs-c);color:var(--cs-c);background:color-mix(in srgb,var(--cs-c) 10%,transparent)}
+.vn-cs-chip.more{border-style:dashed}
+.vn-cs-msg{font-size:11.5px;color:var(--ink-2)}
+.vn-cs-paste{margin:6px 0}.vn-cs-paste textarea{font-family:'IBM Plex Mono',monospace;font-size:12px;resize:vertical}
+.vn-cs-help{margin:8px 0;font-size:12px}.vn-cs-help summary{cursor:pointer;color:var(--red-ink)}
+.vn-img{display:block;max-width:100%;height:auto;margin:.4em 0;border:1px solid var(--edge-hairline)}
+.vn-miss{display:flex;align-items:center;gap:10px;border:1px dashed var(--edge-line);background:var(--surface-sheet);padding:8px 10px;margin:.4em 0;font-size:12.5px;line-height:1.4;color:var(--ink-2)}
+.vn-miss-n{flex:1;min-width:0;overflow-wrap:anywhere}
+.vn-ask{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;border:1px solid var(--edge-strong);background:var(--surface-sheet);padding:8px 10px;font-size:12.5px;margin:0 0 10px}
+.vn-ask b{flex:1;min-width:200px}
+.vn-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin:8px 0}
+.vn-pic{position:relative;border:1px solid var(--edge-hairline);background:var(--surface-sheet);font-size:10.5px;color:var(--ink-3);overflow:hidden}
+.vn-pic img{display:block;width:100%;height:64px;object-fit:cover}
+.vn-pic span{display:block;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vn-pic button{position:absolute;top:2px;right:2px;border:0;background:var(--surface-card);color:var(--ink-2);font-size:11px;line-height:1;padding:3px 5px;cursor:pointer}
+.vn-pic.more{display:flex;align-items:center;justify-content:center;min-height:64px}
+.vn-miss-list{font-size:12px;margin:6px 0}.vn-miss-list>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--edge-hairline)}.vn-miss-list span{flex-basis:100%;color:var(--ink-3)}
+.vn-up{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483200;background:var(--inverse-surface);color:var(--inverse-ink);font-family:'Courier Prime',monospace;font-size:13px;padding:8px 14px;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:calc(100vw - 32px)}

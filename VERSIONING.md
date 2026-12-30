@@ -605,3 +605,13 @@ window; it opens over it now. The Arrival's pictures are one set for every
 Cell, so a photo uploaded with another Cell picked plays everywhere.
 Hosting only; shell cache `dg-hub-shell-v402`.
 
+**v3.47.0** (2026-12-30): **Callout Studio's callouts and pictures in
+vault notes.** The Notes vault settings import Callout Studio's
+`data.json`, a backup or its CSS snapshot (file or paste); every note then
+draws its callouts as the vault does: block, heading and inline, the
+Terminal look in the dark colours. `![[picture]]` shows the picture
+uploaded to A-Cell under that name; a note with missing pictures asks for
+them each time it opens, and each missing one has its own Upload. Deploy
+**hosting and Storage rules** (`--only hosting,storage`): the new
+`vault-images/` path is Handler-only. Shell cache `dg-hub-shell-v403`.
+
