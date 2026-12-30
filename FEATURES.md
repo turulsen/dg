@@ -2207,9 +2207,13 @@ outside the note: Callout Studio's callouts and pictures.
   from Folder, Copy to Clipboard) and the Mac / Windows way. JSON: each
   callout's `id`, `aliases`, `displayName`, light/dark colour, background
   (or gradient, or transparent), text colour, `hideIcon` and icon (the
-  artwork from `iconSvgCache` or `settings.userImages`, an emoji, or for
-  Obsidian's built-ins a bundled Lucide icon), plus the global frame
-  (`borderSides`, `borderWidth`, `borderRadius`). CSS: the browser reads the
+  artwork from `iconSvgCache` or `settings.userImages`, an emoji, or a
+  Lucide icon: Callout Studio writes only its name, e.g. `lucide-swords`,
+  so Obsidian's built-ins' and the Handler's are bundled from
+  lucide-static 1.84.0 and any other is fetched from jsDelivr once, at
+  import, and saved with the callouts), plus the frames (`globalStyle`'s
+  `borderSides` / `borderWidth` / `borderRadius` for the block, and its
+  `heading` and `inline` for the bar and the pill). CSS: the browser reads the
   snippet on a hidden sample of each callout (light and `.theme-dark`) and
   keeps what it draws. Stored in `vault_meta/callouts` (Handler-only, under
   1 MB: large picture icons are dropped first). Rendered: `> [!id]` (fold

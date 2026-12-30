@@ -13,11 +13,18 @@
 (function () {
   'use strict';
 
-  // Obsidian's own callouts' icons (Lucide, ISC licence), for a restyled
-  // built-in whose icon isn't in the imported file.
-  var LUCIDE = {"pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>","clipboard-list":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","flame":"<path d=\"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","circle-help":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/>","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>","x":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","zap":"<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>","bug":"<path d=\"m8 2 1.88 1.88\"/><path d=\"M14.12 3.88 16 2\"/><path d=\"M9 7.13v-1a3.003 3.003 0 1 1 6 0v1\"/><path d=\"M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6\"/><path d=\"M12 20v-9\"/><path d=\"M6.53 9C4.6 8.8 3 7.1 3 5\"/><path d=\"M6 13H2\"/><path d=\"M3 21c0-2.1 1.7-3.9 3.8-4\"/><path d=\"M20.97 5c0 2.1-1.6 3.8-3.5 4\"/><path d=\"M22 13h-4\"/><path d=\"M17.2 17c2.1.1 3.8 1.9 3.8 4\"/>","list":"<path d=\"M3 12h.01\"/><path d=\"M3 18h.01\"/><path d=\"M3 6h.01\"/><path d=\"M8 12h13\"/><path d=\"M8 18h13\"/><path d=\"M8 6h13\"/>","quote":"<path d=\"M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z\"/><path d=\"M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z\"/>"};
+  // Lucide icons (lucide-static 1.84.0, ISC licence): Obsidian's own
+  // callouts' and the Handler's. data.json names a Lucide icon without its
+  // artwork, so any other one is fetched once at import (LUCIDE_CDN) and
+  // saved with the callouts.
+  var LUCIDE = {"pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>","clipboard-list":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 9-5.5 5.5L8 12\"/>","flame":"<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","circle-help":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5\"/><path d=\"M12 17h.01\"/>","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>","x":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","zap":"<path d=\"M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z\"/>","bug":"<path d=\"M12 20v-9\"/><path d=\"M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z\"/><path d=\"M14.12 3.88 16 2\"/><path d=\"M21 21a4 4 0 0 0-3.81-4\"/><path d=\"M21 5a4 4 0 0 1-3.55 3.97\"/><path d=\"M22 13h-4\"/><path d=\"M3 21a4 4 0 0 1 3.81-4\"/><path d=\"M3 5a4 4 0 0 0 3.55 3.97\"/><path d=\"M6 13H2\"/><path d=\"m8 2 1.88 1.88\"/><path d=\"M9 7.13V6a3 3 0 1 1 6 0v1.13\"/>","list":"<path d=\"M3 5h.01\"/><path d=\"M3 12h.01\"/><path d=\"M3 19h.01\"/><path d=\"M8 5h13\"/><path d=\"M8 12h13\"/><path d=\"M8 19h13\"/>","quote":"<path d=\"M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z\"/><path d=\"M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z\"/>","dices":"<rect width=\"12\" height=\"12\" x=\"2\" y=\"10\" rx=\"2\" ry=\"2\"/><path d=\"m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6\"/><path d=\"M6 18h.01\"/><path d=\"M10 14h.01\"/><path d=\"M15 6h.01\"/><path d=\"M18 9h.01\"/>","book-open":"<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/>","brain":"<path d=\"M12 18V5\"/><path d=\"M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4\"/><path d=\"M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294\"/><path d=\"M17.996 5.125a4 4 0 012.526 5.77\"/><path d=\"M18 18a4 4 0 002-7.465\"/><path d=\"M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517\"/><path d=\"M6 18a4 4 0 01-2-7.465\"/><path d=\"M6.004 5.125a4 4 0 00-2.526 5.77\"/>","eye-closed":"<path d=\"m15 18-.722-3.25\"/><path d=\"M2 8a10.645 10.645 0 0 0 20 0\"/><path d=\"m20 15-1.726-2.05\"/><path d=\"m4 15 1.726-2.05\"/><path d=\"m9 18 .722-3.25\"/>","circle-x":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/>","heart-minus":"<path d=\"m14.876 18.99-1.368 1.323a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5a5.2 5.2 0 0 1-.244 1.572\"/><path d=\"M15 15h6\"/>","swords":"<path d=\"m13 19 6-6\"/><path d=\"M14.5 17.5 3.586 6.586A2 2 0 013 5.172V3h2.172a2 2 0 011.414.586L17.5 14.5\"/><path d=\"m14.828 6.172 2.586-2.586A2 2 0 0118.828 3H21v2.172a2 2 0 01-.586 1.414l-2.586 2.586\"/><path d=\"m16 16 4 4\"/><path d=\"m19 21 2-2\"/><path d=\"m5 14 4 4\"/><path d=\"m5 21-2-2\"/><path d=\"M7.5 16.5 4 20\"/>"};
   // Older Lucide names Obsidian and Callout Studio may store.
-  var LUCIDE_OLD = { 'check-circle-2': 'circle-check', 'check-circle': 'circle-check', 'help-circle': 'circle-help', 'alert-triangle': 'triangle-alert', 'lucide-pencil': 'pencil' };
+  var LUCIDE_OLD = { 'check-circle-2': 'circle-check', 'check-circle': 'circle-check', 'x-circle': 'circle-x', 'help-circle': 'circle-help', 'alert-triangle': 'triangle-alert', 'alert-circle': 'circle-alert' };
+  var LUCIDE_CDN = 'https://cdn.jsdelivr.net/npm/lucide-static@1.84.0/icons/';
+  function lucideName(name) {
+    name = String(name || '').trim().replace(/^lucide-/, '');
+    return LUCIDE_OLD[name] || name;
+  }
 
   var IMG_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif|tiff?)$/i;
 
@@ -111,11 +118,16 @@
     if (!cs) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('style'); el.id = 'vn-cs-style'; document.head.appendChild(el); }
     var fr = cs.frame || {}, rules = [];
-    if (fr.w != null || fr.r != null || fr.sides) {
-      var w = Math.max(0, Math.min(8, +fr.w || 0)), r = Math.max(0, Math.min(24, fr.r == null ? 4 : +fr.r)), s = fr.sides || { left: true };
-      rules.push('.vn-body .vn-cs{border:0 solid var(--cs-c);border-radius:' + r + 'px;' +
+    // Callout Studio's frames: the block's, the heading bar's, the inline pill's.
+    function frame(sel, f) {
+      if (!f || (f.w == null && f.r == null && !f.sides)) return;
+      var w = Math.max(0, Math.min(8, +f.w || 0)), r = Math.max(0, Math.min(30, f.r == null ? 4 : +f.r)), s = f.sides || { left: true };
+      rules.push(sel + '{border:0 solid var(--cs-c);border-radius:' + r + 'px;' +
         ['top', 'right', 'bottom', 'left'].map(function (x) { return 'border-' + x + '-width:' + (s[x] ? w : 0) + 'px'; }).join(';') + '}');
     }
+    frame('.vn-body .vn-call.vn-cs', fr);
+    frame('.vn-body .vn-h.vn-csh', fr.head);
+    frame('.vn-body .vn-csi', fr.inl);
     cs.items.forEach(function (d, i) {
       var sel = ':is(.vn-cs,.vn-csh,.vn-csi,.vn-cs-chip)[data-cs="' + i + '"]';
       var l = vars(d, 0), dk = vars(d, 1);
@@ -134,10 +146,25 @@
     if (!/xmlns=/.test(svg)) svg = svg.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
     return 'url("data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + '")';
   }
+  var fetched = {};   // Lucide icons fetched for this import
   function lucideSvg(name) {
-    name = String(name || '').replace(/^lucide-/, '');
-    name = LUCIDE_OLD[name] || name;
-    return LUCIDE[name] ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + LUCIDE[name] + '</svg>' : '';
+    name = lucideName(name);
+    var inner = LUCIDE[name] || fetched[name];
+    return inner ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>' : '';
+  }
+  // The Lucide icons a file names that aren't bundled, fetched (8 s at most;
+  // one that fails just has no icon).
+  function fetchLucide(names) {
+    var want = names.map(lucideName).filter(function (n, i, a) { return /^[a-z0-9-]+$/.test(n) && !LUCIDE[n] && !fetched[n] && a.indexOf(n) === i; });
+    if (!want.length || !window.fetch) return Promise.resolve();
+    return Promise.all(want.map(function (n) {
+      var done = new Promise(function (res) { setTimeout(res, 8000); });
+      var get = fetch(LUCIDE_CDN + n + '.svg').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+        var m = /<svg[^>]*>([\s\S]*)<\/svg>/.exec(t || '');
+        if (m && !/<script|on\w+=/i.test(m[1])) fetched[n] = m[1].replace(/\s+/g, ' ').trim();
+      }).catch(function () {});
+      return Promise.race([get, done]);
+    }));
   }
   // Masks paint in the callout's colour: strokes and fills drawn in
   // currentColor need a solid colour to show through a mask.
@@ -186,7 +213,8 @@
       };
     });
     var gs = settings.globalStyle, frame = null;
-    if (gs && gs.borderSides) frame = { w: gs.borderWidth, r: gs.borderRadius, sides: gs.borderSides };
+    function fr(g) { return g && g.borderSides ? { w: g.borderWidth, r: g.borderRadius, sides: g.borderSides } : null; }
+    if (gs && gs.borderSides) frame = { w: gs.borderWidth, r: gs.borderRadius, sides: gs.borderSides, head: fr(gs.heading), inl: fr(gs.inline) };
     return { items: items, frame: frame };
   }
 
@@ -306,6 +334,15 @@
     return out;
   }
   function importText(text, name) {
+    var names = [];
+    try {
+      var o = JSON.parse(String(text || '').replace(/^\uFEFF/, '').trim());
+      var l = Array.isArray(o) ? o : o && (o.callouts || (o.data && o.data.callouts)) || [];
+      l.forEach(function (d) { if (d && d.icon && d.icon.type === 'lucide') names.push(d.icon.value); });
+    } catch (e) { /* not JSON: the CSS snapshot carries its own artwork */ }
+    return fetchLucide(names).then(function () { return importParsed(text, name); });
+  }
+  function importParsed(text, name) {
     var out = parse(text, name);
     var doc = { v: 1, at: Date.now(), from: out.from, items: out.items, frame: out.frame || null };
     return fb().then(function (f) { return metaRef(f, 'callouts').set(doc); }).then(function () {

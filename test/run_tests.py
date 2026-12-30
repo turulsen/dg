@@ -7814,17 +7814,23 @@ def test_acell_vault_callouts_pictures(p):
              "foldable": False, "defaultFolded": False, "builtIn": True, "source": "builtin"},
             {"id": "clue", "displayName": "Clue", "icon": {"type": "emoji", "value": "\U0001F50D"}, "colorLight": "#7a5a1e", "colorDark": "#d8b25a",
              "bgColorLight": "#f3e6c4", "bgColorDark": "#3a2f18", "foldable": False, "defaultFolded": False, "builtIn": False, "source": "user"},
+            # As Callout Studio writes it: a Lucide icon named, its artwork not in the file.
+            {"id": "weapons", "displayName": "Weapons", "aliases": ["wpn"], "icon": {"type": "lucide", "value": "lucide-swords"}, "colorLight": "#ff5722", "colorDark": "#ff8a65",
+             "foldable": False, "defaultFolded": False, "builtIn": False, "source": "user", "customized": True, "paletteId": "coral"},
         ],
-        "settings": {"globalStyle": {"borderSides": {"top": False, "right": False, "bottom": False, "left": True}, "borderWidth": 3, "borderRadius": 6}},
+        "settings": {"globalStyle": {"borderSides": {"top": False, "right": False, "bottom": False, "left": True}, "borderWidth": 3, "borderRadius": 6,
+                                     "heading": {"borderSides": {"top": False, "right": False, "bottom": False, "left": False}, "borderWidth": 1.5, "borderRadius": 4},
+                                     "inline": {"borderSides": {"top": False, "right": False, "bottom": False, "left": False}, "borderWidth": 1.5, "borderRadius": 16}}},
         "iconSvgCache": [{"pack": "lucide", "name": "skull", "variant": "", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\"><circle cx=\"12\" cy=\"10\" r=\"7\"/></svg>"}],
     }
     r = page.evaluate("""(t) => dgVault.load().then(() => dgVaultMedia.importText(t, 'data.json'))""", json.dumps(data))
     stored = fs_doc(page, "vault_meta/callouts") or {}
     record("acell-vault-media", "data.json imports: every callout kept in vault_meta/callouts (colours, aliases, icons)",
-           r and r.get("n") == 3 and len(stored.get("items") or []) == 3 and stored["items"][0]["names"] == ["threat", "danger zone"]
+           r and r.get("n") == 4 and len(stored.get("items") or []) == 4 and stored["items"][0]["names"] == ["threat", "danger zone"]
            and "data:image/svg+xml" in ((stored["items"][0].get("icon") or {}).get("u") or "")
            and "data:image/svg+xml" in ((stored["items"][1].get("icon") or {}).get("u") or "")
-           and (stored["items"][2].get("icon") or {}).get("e") == "\U0001F50D", json.dumps(stored)[:400])
+           and (stored["items"][2].get("icon") or {}).get("e") == "\U0001F50D"
+           and "data:image/svg+xml" in ((stored["items"][3].get("icon") or {}).get("u") or ""), json.dumps(stored)[:400])
     md = ("## [!note] The Night Manager\n\nMeets them at the cage. [!clue] He wears the pin. [!clue]{the badge}\n\n"
           "> [!threat] The croupier\n> Never blinks.\n\n> [!danger-zone]- Folded\n> hidden\n\n> [!warning] Plain\n> kept\n\n"
           "![[casino floor.jpg]]\n\n![[Scenes/pit boss badge.png|300]]\n\n![[Other note]]\n")
@@ -7839,13 +7845,15 @@ def test_acell_vault_callouts_pictures(p):
         return { block: !!b, title: b && b.querySelector('.vn-cs-t').textContent, bl: cs && cs.borderLeftColor, blw: cs && cs.borderLeftWidth, rad: cs && cs.borderTopLeftRadius,
           mask: ic ? getComputedStyle(ic).webkitMaskImage || getComputedStyle(ic).maskImage : '', head: h && h.textContent, headColor: h && getComputedStyle(h).color,
           pills: Array.prototype.map.call(pills, function (p) { return p.textContent; }), emoji: !!document.querySelector('#vt-host .vn-csi .vn-cs-ic.emo'),
-          pillBg: pills[0] && getComputedStyle(pills[0]).backgroundColor,
+          pillBg: pills[0] && getComputedStyle(pills[0]).backgroundColor, pillFrame: pills[0] && [getComputedStyle(pills[0]).borderTopWidth, getComputedStyle(pills[0]).borderTopLeftRadius],
+          headFrame: h && getComputedStyle(h).borderBottomWidth,
           folded: !!document.querySelector('#vt-host details.vn-cs[data-cs="0"]:not([open])'), plain: !!document.querySelector('#vt-host .vn-call.vn-call-warning:not(.vn-cs)'),
           noteEmbed: (document.querySelector('#vt-host .vn-embed') || {}).textContent || '' }; }""")
     record("acell-vault-media", "a block callout in the vault's colour, frame and icon",
            st["block"] and st["title"] == "The croupier" and st["bl"] == "rgb(180, 35, 42)" and st["blw"] == "3px" and st["rad"] == "6px" and "data:image/svg+xml" in (st["mask"] or ""), str(st))
-    record("acell-vault-media", "a heading callout (## [!note]) and inline ones ([!clue], [!clue]{text}, an emoji icon)",
-           st["head"] == "The Night Manager" and st["headColor"] == "rgb(8, 109, 221)" and [x.replace("\U0001F50D", "") for x in st["pills"]] == ["Clue", "the badge"] and st["emoji"] and st["pillBg"] == "rgb(243, 230, 196)", str(st))
+    record("acell-vault-media", "a heading callout (## [!note]) and inline ones ([!clue], [!clue]{text}, an emoji icon), each with Callout Studio's own frame",
+           st["head"] == "The Night Manager" and st["headColor"] == "rgb(8, 109, 221)" and [x.replace("\U0001F50D", "") for x in st["pills"]] == ["Clue", "the badge"] and st["emoji"] and st["pillBg"] == "rgb(243, 230, 196)"
+           and st["headFrame"] == "0px" and st["pillFrame"] == ["0px", "16px"], str(st))
     record("acell-vault-media", "an alias finds its callout; [!id]- is folded; an unknown callout keeps A-Cell's own look; a note embed stays a link",
            st["folded"] and st["plain"] and "Other note" in st["noteEmbed"], str(st))
     page.evaluate("() => document.body.classList.add('ac-term')")
