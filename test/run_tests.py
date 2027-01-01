@@ -3883,6 +3883,57 @@ def test_acell_evidence_pdf(p):
     page.close()
     return errs
 
+def test_acell_evidence_pdf_thumb(p):
+    """2027-01-01: a PDF in Evidence shows its first page. A-Cell draws
+    it once (assets/pdf-thumb.js, PDF.js), saves the picture to Storage and
+    thumb / pages / thumb_of on the item; the card, the gallery (A-Cell's
+    and the notebook's) and the board show it with a PDF mark."""
+    import io, base64
+    from PIL import Image, ImageDraw
+    pages = []
+    for k in range(2):
+        im = Image.new("RGB", (300, 400), (255, 255, 255)); d = ImageDraw.Draw(im)
+        d.rectangle([20, 20, 280, 60], fill=(140, 20, 20)); d.text((30, 80), "PAGE %d" % (k + 1), fill=(0, 0, 0))
+        pages.append(im)
+    buf = io.BytesIO(); pages[0].save(buf, "PDF", save_all=True, append_images=pages[1:])
+    pdf_uri = "data:application/pdf;base64," + base64.b64encode(buf.getvalue()).decode()
+    page = p.new_page()
+    page.set_default_timeout(15000)
+    errs = collect_errors(page)
+    install_notes_firestore_stub(page)
+    page.add_init_script("try { sessionStorage.setItem('dg_acell_pw', 'testpw'); } catch (e) {}")
+    page.route("**/fonts.googleapis.com/**", lambda r: r.abort())
+    page.route("**/fonts.gstatic.com/**", lambda r: r.abort())
+    skip_acell_gate(page)
+    install_firestore_backend(page)
+    page.goto(f"{BASE}/a-cell.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_timeout(400)
+    acell_open(page, "evidence")
+    doc = {"title": "Coroner's report", "body": "", "photo": pdf_uri, "cell_id": "", "operation_id": "", "released": True, "restricted_to": [], "created_at": 5, "visible_to": ["ALL"]}
+    page.evaluate("(d) => { window.__dgFirestoreDocs['evidence/ev_pdf1'] = d; window.__dgFirestoreDocs['evidence/ev_pdf2'] = Object.assign({}, d, { title: 'Linked copy', created_at: 4 }); }", doc)
+    def push():
+        docs = page.evaluate("() => ['ev_pdf1', 'ev_pdf2'].map(id => Object.assign({ id: id }, window.__dgFirestoreDocs['evidence/' + id]))")
+        push_firestore_snapshot(page, "evidence", [], docs)
+    wait_for_condition(lambda: notes_firestore_listener_count(page) >= 1, timeout_ms=8000)
+    push()
+    ok = wait_for_condition(lambda: bool((fs_doc(page, "evidence/ev_pdf1") or {}).get("thumb")), timeout_ms=15000)
+    d1, d2 = fs_doc(page, "evidence/ev_pdf1") or {}, fs_doc(page, "evidence/ev_pdf2") or {}
+    record("acell-pdf-thumb", "A-Cell draws a PDF's first page once and saves it on every item with that PDF (thumb, pages, thumb_of)",
+           ok and d1.get("pages") == 2 and d1.get("thumb_of") == pdf_uri and d2.get("thumb") == d1.get("thumb")
+           and page.evaluate("() => (window.__dgStorageUploads || []).filter(u => /evidence\/thumbs\/.+\.jpg$/.test(u.path || '')).length") in (1, None),
+           json.dumps({k: (str(v)[:60]) for k, v in d1.items() if k != 'photo'}))
+    push()
+    wait_for_condition(lambda: page.locator("#evidence-list .evidence-photo-pdf-note.has-thumb img").count() >= 1, timeout_ms=5000)
+    record("acell-pdf-thumb", "the card shows the page with its PDF mark, and still opens the PDF",
+           page.locator("#evidence-list .evidence-photo-pdf-note.has-thumb[data-lightbox-pdf] img").count() >= 1
+           and "pdf · 2 pp" in page.inner_text("#evidence-list .has-thumb .dg-pdf-th i >> nth=0").lower(), page.inner_html("#evidence-list")[:600])
+    g = page.evaluate("""() => { var G = window.dgEvidenceGallery; return [G.html([{ id: 'a', title: 'A', photo: 'https://x/evidence/a.pdf', thumb: 'https://x/t.jpg', pages: 1 }]), G.html([{ id: 'b', title: 'B', photo: 'https://x/evidence/b.pdf' }])]; }""")
+    record("acell-pdf-thumb", "the gallery shows the page (PDF · 1 p); a PDF without one keeps the PDF stamp",
+           'class="dg-pdf-th dg-gv-ph"' in g[0] and "PDF · 1 p" in g[0] and "dg-gv-doc" in g[1] and "dg-pdf-th" not in g[1], g[0][:300])
+    record("acell-pdf-thumb", "no JS errors (PDF pictures)", not errs, str(errs))
+    page.close()
+    return errs
+
 def test_acell_evidence_create_verify_retries(p):
     """Regression test for a real live report: 'Evidence will not create'.
     Root cause -- create_evidence's read-back verification checked
@@ -18179,6 +18230,7 @@ def main():
         safe(test_player_tours, browser, area="tours")
         safe(test_edit_cancel_after_live_update, browser, area="agent-file")
         safe(test_acell_evidence_pdf, browser, area="acell")
+        safe(test_acell_evidence_pdf_thumb, browser, area="acell-pdf-thumb")
         safe(test_acell_evidence_create_verify_retries, browser, area="acell")
 
         safe(test_acell_sheet, browser, area="acell")

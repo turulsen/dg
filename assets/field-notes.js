@@ -1546,7 +1546,7 @@
               state.evDetail = ''; state.evFromBoard = false;
               list.innerHTML = shown.length ? G.html(shown.map(function (h) {
                 var d = h.created_at ? new Date(Number(h.created_at)).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
-                return { id: h.evidence_id, title: h.title, body: h.body, photo: h.photo, meta: (h.operation_id ? opName(h.operation_id) : 'Unfiled') + (d ? ' · ' + d : '') };
+                return { id: h.evidence_id, title: h.title, body: h.body, photo: h.photo, thumb: h.thumb_of === h.photo ? h.thumb : '', pages: h.pages, meta: (h.operation_id ? opName(h.operation_id) : 'Unfiled') + (d ? ' · ' + d : '') };
               })) : '<p class="fn-muted">Nothing filed under this Operation.</p>';
               Array.prototype.forEach.call(list.querySelectorAll('[data-gv-id]'), function (t) {
                 t.addEventListener('click', function () { state.evDetail = t.getAttribute('data-gv-id'); draw(); body.scrollTop = 0; });
@@ -1595,7 +1595,12 @@
             if (!h.photo) return;
             var holder = list.querySelector('[data-ev-photo="' + h.evidence_id + '"]');
             if (!holder) return;
-            if (isPdf(h.photo)) { holder.innerHTML = pdfLink(h.photo); return; }
+            // 2027-01-01: its first page (made in A-Cell) above the link, opening it too.
+            if (isPdf(h.photo)) {
+              var th = h.thumb && h.thumb_of === h.photo && window.dgEvidenceGallery ? '<a class="fn-ev-pdfth" href="' + esc(V ? V.pdfHref(h.photo) : h.photo) + '" target="_blank" rel="noopener" aria-label="Open the PDF">' + window.dgEvidenceGallery.pdfTile(h.thumb, h.pages) + '</a>' : '';
+              holder.innerHTML = th + pdfLink(h.photo);
+              return;
+            }
             var box = document.createElement('div');
             holder.appendChild(box);
             var dress = function () {

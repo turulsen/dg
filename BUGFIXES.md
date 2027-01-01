@@ -8476,3 +8476,6 @@ uploaded in A-Cell, matched by file name, with a note asking for its
 missing ones each time it opens (the Handler's choice, option A). Test:
 `test_acell_vault_callouts_pictures`. `sw.js` `CACHE_NAME` v403.
 
+Same release: PDFs in Evidence showed only a "PDF" stamp; they now show
+their first page (see `FEATURES.md`, PDF evidence shows its first page).
+Test: `test_acell_evidence_pdf_thumb`. `sw.js` `CACHE_NAME` v404.

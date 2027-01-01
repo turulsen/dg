@@ -595,7 +595,8 @@
     // Thumbnails: a photo's address can take a moment (a legacy Drive one goes through the proxy).
     if (E && E.photoSrc) s.evidence.forEach(function (id) {
       var h = E.find(id), th = el.querySelector('[data-evth="' + id + '"]');
-      if (!h || !h.photo || !th || (E.isPdf && E.isPdf(h.photo))) return;
+      if (!h || !h.photo || !th) return;
+      if (E.isPdf && E.isPdf(h.photo)) { if (h.thumb) th.style.backgroundImage = 'url("' + String(h.thumb).replace(/"/g, '%22') + '")'; return; }
       E.photoSrc(h.photo, function (src) { if (src && th.isConnected) th.style.backgroundImage = 'url("' + String(src).replace(/"/g, '%22') + '")'; });
     });
   }
@@ -615,7 +616,7 @@
     var old = document.querySelector('.pd-evmodal');
     if (old) old.remove();
     var w = A.modal('<div class="pd-evv">' +
-      '<div class="pd-evph">' + (h.photo ? (pdf ? '<a class="ac-btn" data-evpdf target="_blank" rel="noopener">Open PDF</a>' : '<img alt="" data-evimg><span>Click to zoom</span>') : '<span class="pd-evnone">No photo</span>') + '</div>' +
+      '<div class="pd-evph">' + (h.photo ? (pdf ? (h.thumb && window.dgEvidenceGallery ? '<a class="pd-evpdfth" data-evpdf target="_blank" rel="noopener">' + window.dgEvidenceGallery.pdfTile(h.thumb, h.pages) + '</a>' : '') + '<a class="ac-btn" data-evpdf target="_blank" rel="noopener">Open PDF</a>' : '<img alt="" data-evimg><span>Click to zoom</span>') : '<span class="pd-evnone">No photo</span>') + '</div>' +
       '<div class="pd-evtx"><span class="pd-evst' + (es.released ? ' on' : '') + '">' + (es.released ? 'Released' + (es.unseen.length ? ' · unseen: ' + esc(es.unseen.join(', ')) : '') : 'Not released') + '</span>' +
       '<h3>' + esc(h.title || 'Untitled') + '</h3>' + (where ? '<div class="pd-evmeta">' + esc(where) + '</div>' : '') +
       '<div class="pd-evbody dg-md">' + (window.dgEvidenceMd ? window.dgEvidenceMd.render(h.body || '') : esc(h.body || '')) + '</div>' +
@@ -625,9 +626,9 @@
       '<button type="button" class="ac-btn" data-eva="prev"' + (at > 0 ? '' : ' disabled') + '>‹ Prev</button><button type="button" class="ac-btn" data-eva="next"' + (at >= 0 && at < ids.length - 1 ? '' : ' disabled') + '>Next ›</button>' +
       '<button type="button" class="ac-btn" data-vclose>Close</button></div></div></div>', 'pd-evmodal');
     if (h.photo) E.photoSrc(h.photo, function (src) {
-      var img = w.querySelector('[data-evimg]'), a = w.querySelector('[data-evpdf]');
+      var img = w.querySelector('[data-evimg]');
       if (img) img.src = src;
-      if (a) a.href = window.dgEvidenceViewer ? window.dgEvidenceViewer.pdfHref(src) : src;
+      Array.prototype.forEach.call(w.querySelectorAll('[data-evpdf]'), function (a) { a.href = window.dgEvidenceViewer ? window.dgEvidenceViewer.pdfHref(src) : src; });
     });
     function zoom() { var img = w.querySelector('[data-evimg]'); if (img && img.src && window.dgEvidenceViewer) window.dgEvidenceViewer.open(img.src, h.title || 'Evidence'); }
     w.addEventListener('click', function (e) {

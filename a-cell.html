@@ -594,6 +594,9 @@
     cursor:pointer; background:color-mix(in srgb, var(--ink) 4%, transparent); padding:6px; overflow:hidden;
   }
   .evidence-photo-pdf-note .icon{ font-size:22px; line-height:1; }
+  /* 2027-01-01: the PDF's first page (assets/pdf-thumb.js). */
+  .evidence-photo-pdf-note.has-thumb{ height:auto; padding:0; border:0; background:none; }
+  .evidence-photo-pdf-note.has-thumb .dg-pdf-th{ width:96px; height:124px; }
   .evidence-photo-pdf-note .name{
     font-family:'Courier Prime',monospace; font-size:8px; color:var(--ink-3); word-break:break-word;
     max-height:2.6em; overflow:hidden;
@@ -1936,6 +1939,8 @@
           var lang = p.lang === undefined ? prev.lang : p.lang;
           var htags = p.htags === undefined ? prev.htags : parseArr_(p.htags);
           if (htags && htags.length) doc.htags = htags;
+          // A PDF's first-page picture (2027-01-01) stays while the PDF does.
+          if (prev.thumb && prev.thumb_of && prev.thumb_of === doc.photo) { doc.thumb = prev.thumb; doc.thumb_of = prev.thumb_of; if (prev.pages) doc.pages = prev.pages; }
           if (texts && typeof texts === 'object' && Object.keys(texts).length) doc.texts = texts;
           if (group) doc.share_group = String(group);
           if (lang) doc.lang = String(lang);
@@ -3773,6 +3778,7 @@
 
 <script src="assets/evidence-md.js"></script>
 <script src="assets/evidence-viewer.js"></script>
+<script src="assets/pdf-thumb.js"></script>
 <script>
 /* ══════════════════════════════════════════════
    EVIDENCE -- an evidence locker the Handler files, each item scoped to
@@ -4063,6 +4069,48 @@
   // can still retry from the dg-acell-handler-ready event below instead
   // of being permanently stuck.
   var evidenceListenerActive = false;
+  /* A PDF's first page as a picture (2027-01-01): made here, once per
+     PDF (assets/pdf-thumb.js), saved beside it in Storage
+     (evidence/thumbs/) and on every evidence item with that PDF (thumb,
+     pages, thumb_of = the PDF it was made from), so players only load
+     the picture. Runs after each Evidence snapshot: a new upload, or a
+     PDF from before this, gets its picture; one that fails is left with
+     the plain PDF stamp until A-Cell is opened again. */
+  var pdfThumbBusy = false, pdfThumbFailed = {};
+  function pdfThumbKey_(url) {
+    var h = 0; String(url).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) | 0; });
+    return (h >>> 0).toString(36) + '-' + String(url).length.toString(36);
+  }
+  function pdfThumbs_() {
+    if (pdfThumbBusy || !window.dgPdfThumb) return;
+    var todo = null;
+    evidenceItems.some(function (h) {
+      if (!h.photo || extractDriveId(h.photo) || !isPdfUrl_(h.photo) || h.thumb || pdfThumbFailed[h.photo]) return false;
+      todo = h.photo; return true;
+    });
+    if (!todo) return;
+    pdfThumbBusy = true;
+    var src = todo;
+    window.dgPdfThumb.make(src).then(function (r) {
+      var path = 'evidence/thumbs/' + pdfThumbKey_(src) + '.jpg';
+      return window.firebase.storage().ref(path).put(r.blob, { contentType: 'image/jpeg' })
+        .then(function (snap) { return snap.ref.getDownloadURL(); })
+        .then(function (url) {
+          var db = window.firebase.firestore(), batch = db.batch();
+          evidenceItems.forEach(function (h) {
+            if (h.photo === src) batch.update(db.collection('evidence').doc(h.evidence_id), { thumb: url, pages: r.pages || 0, thumb_of: src });
+          });
+          return batch.commit();
+        });
+    }).catch(function (e) {
+      console.warn('a-cell: PDF picture', src.slice(0, 80), e);
+      pdfThumbFailed[src] = true;
+    }).then(function () {
+      pdfThumbBusy = false;
+      // The snapshot from the write calls this again; a failure moves on now.
+      if (pdfThumbFailed[src]) setTimeout(pdfThumbs_, 0);
+    });
+  }
   function startEvidenceListener() {
     if (evidenceListenerActive) return;
     setFsStatus('Firestore: signing in…');
@@ -4079,10 +4127,12 @@
               evidence_id: doc.id, title: d.title || '', body: d.body || '', photo: d.photo || '',
               cell_id: d.cell_id || '', operation_id: d.operation_id || '', created_at: d.created_at || 0,
               released: !!d.released, restricted_to: d.restricted_to || [],
-              share_group: d.share_group || '', lang: d.lang || '', texts: d.texts || null, htags: d.htags || []
+              share_group: d.share_group || '', lang: d.lang || '', texts: d.texts || null, htags: d.htags || [],
+              thumb: d.thumb_of && d.thumb_of === d.photo ? (d.thumb || '') : '', pages: d.pages || 0, thumb_of: d.thumb_of || ''
             });
           });
           evidenceLoadError = null;
+          pdfThumbs_();
           setFsStatus('Firestore: snapshot received, ' + evidenceItems.length + ' doc(s) @ ' + new Date().toLocaleTimeString(), 'ok');
           if (baseDataReady) { renderFolders(); renderList(); }
           document.dispatchEvent(new CustomEvent('dg-acell-evidence'));
@@ -4301,7 +4351,7 @@
     var G = window.dgEvidenceGallery;
     if (G && G.getView(EV_VIEW_KEY) === 'gallery' && !inlineEdit) {
       listEl.innerHTML = G.html(shown.map(function (h) {
-        return { id: h.evidence_id, title: h.title, body: h.body, photo: extractDriveId(h.photo) ? 'gdrive' : h.photo, unreleased: !h.released,
+        return { id: h.evidence_id, title: h.title, body: h.body, photo: extractDriveId(h.photo) ? 'gdrive' : h.photo, thumb: h.thumb, pages: h.pages, unreleased: !h.released,
                  meta: cellName(h.cell_id) + (h.operation_id ? ' · ' + opName(h.operation_id) : '') + ' · ' + String(formatDate(h.created_at)).replace(/^Filed\s+/i, '') };
       }));
       Array.prototype.forEach.call(listEl.querySelectorAll('[data-gv-id]'), function (t) {
@@ -4328,7 +4378,9 @@
       var photoRow = h.photo
         ? (driveId ? '<div class="evidence-photo-wrap" id="evidence-photo-' + i + '"></div>'
                    : (isCardPdf
-                      ? '<div class="evidence-photo-pdf-note" data-lightbox-pdf="' + i + '"><span class="icon">📄</span><span class="name">View PDF</span></div>'
+                      ? (h.thumb && window.dgEvidenceGallery
+                         ? '<div class="evidence-photo-pdf-note has-thumb" data-lightbox-pdf="' + i + '" title="Open the PDF">' + window.dgEvidenceGallery.pdfTile(h.thumb, h.pages) + '</div>'
+                         : '<div class="evidence-photo-pdf-note" data-lightbox-pdf="' + i + '"><span class="icon">📄</span><span class="name">View PDF</span></div>')
                       : '<img class="evidence-photo" src="' + h.photo + '" alt="" data-lightbox-photo="' + i + '">'))
         : '';
       // A linked copy names the other Cells it's shared with; a copy
