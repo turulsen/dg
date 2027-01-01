@@ -62,7 +62,7 @@ body.ac-term .vn-ta{ background:var(--walnut-well); color:var(--ink); }
 body.ac-term .vn-flash{ background:rgba(242,217,138,.22); box-shadow:0 0 0 4px rgba(242,217,138,.22); }
 
 /* ── The phone: bars, the page, sheets ── */
-body.ac-term .acm-bar{ background:rgba(16,10,6,.94) !important; background-image:none !important; border-bottom:1px solid #2e2016 !important; color:var(--ink); }
+body.ac-term .acm-bar{ background:#100a06 !important; background-image:none !important; border-bottom:1px solid #2e2016 !important; color:var(--ink); }
 body.ac-term .acm-seal{ border-color:var(--gold); color:var(--gold); border-radius:10px; box-shadow:0 0 12px rgba(242,217,138,.25); }
 body.ac-term .acm-ib{ background:var(--surface-card); border-color:var(--edge-hairline); border-radius:10px; color:var(--ink); }
 body.ac-term .acm-tabs{ background:#100a06 !important; border-top:1px solid #2e2016 !important; }

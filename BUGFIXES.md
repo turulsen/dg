@@ -8479,3 +8479,20 @@ missing ones each time it opens (the Handler's choice, option A). Test:
 Same release: PDFs in Evidence showed only a "PDF" stamp; they now show
 their first page (see `FEATURES.md`, PDF evidence shows its first page).
 Test: `test_acell_evidence_pdf_thumb`. `sw.js` `CACHE_NAME` v404.
+
+## A PDF in Evidence kept "View PDF"; the phone's top bar showed the page through (v3.47.1)
+
+Reported 2027-01-01, the evening v3.47.0 went out: on the phone one PDF
+showed its first page, the next ("Cohen eltűnése", a Hungarian linked
+copy) still the plain View PDF box; and scrolling, the white page showed
+through A-Cell's top bar. This finishes v3.47.0's PDF previews, not a new
+bug. `pdfThumbs_()` skipped every `gdrive:` photo (a PDF uploaded before
+Storage, and the copies shared from it), since such a link only says it's
+a PDF once the Drive proxy answers. It now draws those from the PDF the
+card has just read (`pdfThumbData`). It also said nothing when it couldn't
+make one: the box now says Preview coming / Making its preview / No
+preview: why, a failure is tried once more after 30 s, and the queue moves
+on by itself after each one. The bar: `body.ac-term .acm-bar` was
+`rgba(16,10,6,.94)`, now solid. Test: `test_acell_evidence_pdf_thumb` (a
+Drive-era PDF, a broken one). `sw.js` `CACHE_NAME` v405.
+

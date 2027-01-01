@@ -3905,14 +3905,24 @@ def test_acell_evidence_pdf_thumb(p):
     page.route("**/fonts.googleapis.com/**", lambda r: r.abort())
     page.route("**/fonts.gstatic.com/**", lambda r: r.abort())
     skip_acell_gate(page)
+    # A Drive-era upload (gdrive:) is only known to be a PDF once the proxy answers.
+    def mock_imgdata(route):
+        url = route.request.url
+        if "action=imgdata" in url:
+            cb = url.split("callback=")[1].split("&")[0]
+            route.fulfill(status=200, content_type="application/javascript", body=f"{cb}({json.dumps({'status': 'OK', 'dataUri': pdf_uri})})")
+            return
+        route.fulfill(status=404, body="")
+    page.route("**/script.google.com/**", mock_imgdata)
     install_firestore_backend(page)
     page.goto(f"{BASE}/a-cell.html", wait_until="domcontentloaded", timeout=15000)
     page.wait_for_timeout(400)
     acell_open(page, "evidence")
     doc = {"title": "Coroner's report", "body": "", "photo": pdf_uri, "cell_id": "", "operation_id": "", "released": True, "restricted_to": [], "created_at": 5, "visible_to": ["ALL"]}
     page.evaluate("(d) => { window.__dgFirestoreDocs['evidence/ev_pdf1'] = d; window.__dgFirestoreDocs['evidence/ev_pdf2'] = Object.assign({}, d, { title: 'Linked copy', created_at: 4 }); }", doc)
+    page.evaluate("(d) => { window.__dgFirestoreDocs['evidence/ev_drive'] = Object.assign({}, d, { title: 'Drive era', photo: 'gdrive:abc123', created_at: 3 }); window.__dgFirestoreDocs['evidence/ev_bad'] = Object.assign({}, d, { title: 'Broken', photo: 'data:application/pdf;base64,bm90IGEgcGRm', created_at: 2 }); }", doc)
     def push():
-        docs = page.evaluate("() => ['ev_pdf1', 'ev_pdf2'].map(id => Object.assign({ id: id }, window.__dgFirestoreDocs['evidence/' + id]))")
+        docs = page.evaluate("() => ['ev_pdf1', 'ev_pdf2', 'ev_drive', 'ev_bad'].map(id => Object.assign({ id: id }, window.__dgFirestoreDocs['evidence/' + id]))")
         push_firestore_snapshot(page, "evidence", [], docs)
     wait_for_condition(lambda: notes_firestore_listener_count(page) >= 1, timeout_ms=8000)
     push()
@@ -3927,6 +3937,12 @@ def test_acell_evidence_pdf_thumb(p):
     record("acell-pdf-thumb", "the card shows the page with its PDF mark, and still opens the PDF",
            page.locator("#evidence-list .evidence-photo-pdf-note.has-thumb[data-lightbox-pdf] img").count() >= 1
            and "pdf · 2 pp" in page.inner_text("#evidence-list .has-thumb .dg-pdf-th i >> nth=0").lower(), page.inner_html("#evidence-list")[:600])
+    okd = wait_for_condition(lambda: bool((fs_doc(page, "evidence/ev_drive") or {}).get("thumb")), timeout_ms=15000)
+    record("acell-pdf-thumb", "a Drive-era PDF (gdrive:) gets its preview too, once a card has read it",
+           okd and (fs_doc(page, "evidence/ev_drive") or {}).get("thumb_of") == "gdrive:abc123" and (fs_doc(page, "evidence/ev_drive") or {}).get("pages") == 2, json.dumps({k: str(v)[:50] for k, v in (fs_doc(page, "evidence/ev_drive") or {}).items() if k != "photo"}))
+    wait_for_condition(lambda: "No preview" in page.inner_text(".evidence-card[data-eid='ev_bad']"), timeout_ms=8000)
+    record("acell-pdf-thumb", "a PDF that can't be read says so on its box (No preview: why) and keeps View PDF",
+           "No preview" in page.inner_text(".evidence-card[data-eid='ev_bad']") and "View PDF" in page.inner_text(".evidence-card[data-eid='ev_bad']"), page.inner_text(".evidence-card[data-eid='ev_bad']"))
     g = page.evaluate("""() => { var G = window.dgEvidenceGallery; return [G.html([{ id: 'a', title: 'A', photo: 'https://x/evidence/a.pdf', thumb: 'https://x/t.jpg', pages: 1 }]), G.html([{ id: 'b', title: 'B', photo: 'https://x/evidence/b.pdf' }])]; }""")
     record("acell-pdf-thumb", "the gallery shows the page (PDF · 1 p); a PDF without one keeps the PDF stamp",
            'class="dg-pdf-th dg-gv-ph"' in g[0] and "PDF · 1 p" in g[0] and "dg-gv-doc" in g[1] and "dg-pdf-th" not in g[1], g[0][:300])

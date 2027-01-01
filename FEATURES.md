@@ -2241,12 +2241,15 @@ outside the note: Callout Studio's callouts and pictures.
   with PDF.js 3.11.174 (`assets/vendor/pdfjs`, lazy, `isEvalSupported:
   false`) as a 480 px JPEG and gives the page count.
 - `pdfThumbs_()` in `a-cell.html` runs after each Evidence snapshot: one
-  PDF at a time without a picture (a Storage URL or an old `data:` PDF; not
-  a `gdrive:` link) is drawn, uploaded to `evidence/thumbs/{hash}.jpg` and
+  PDF at a time without a picture (a Storage URL, an old `data:` PDF, or
+  since v3.47.1 a `gdrive:` one, from the PDF its card read through the
+  Drive proxy, `pdfThumbData`) is drawn, uploaded to `evidence/thumbs/{hash}.jpg` and
   written with a batch to every item with that PDF: `thumb`, `pages`,
   `thumb_of` (the PDF it was made from; a new upload changes the URL, so it
   is drawn again). One that fails keeps the PDF stamp until A-Cell opens
-  again. `_saveEvidence` keeps the three fields while the PDF stays.
+  again; since v3.47.1 the box says so (`pdfThumbNote_`: Preview coming…,
+  Making its preview…, No preview: why) and a failure is tried once more
+  after 30 s. `_saveEvidence` keeps the three fields while the PDF stays.
 - Shown by `dgEvidenceGallery.pdfTile(thumb, pages)` (`evidence-md.js`: the
   page, a red "PDF · 3 pp" mark): A-Cell's evidence card and gallery, the
   notebook's gallery and list (above Open PDF), the murder board's cards
