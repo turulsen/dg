@@ -32,7 +32,7 @@
    through this whole migration -- not random flakiness, one bad path
    silently breaking the update mechanism itself.
    ══════════════════════════════════════════════ */
-const CACHE_NAME = 'dg-hub-shell-v402';
+const CACHE_NAME = 'dg-hub-shell-v404';
 
 const SHELL_FILES = [
   './',
@@ -65,12 +65,14 @@ const SHELL_FILES = [
   'assets/field-notes.js',
   'assets/field-notes.css',
   'assets/evidence-viewer.js',
+  'assets/pdf-thumb.js',
   'assets/evidence-md.js',
   'assets/tour.js',
   'assets/arrival.js',
   'assets/agencies.js',
   'assets/forge-cards.js',
   'assets/acell-ids.js',
+  'assets/acell-vault-media.js',
   'assets/acell-vault.js',
   'assets/acell-vault.css',
   'assets/acell-sessions.js',
@@ -165,6 +167,8 @@ const LAZY_FILES = [
   'assets/vendor/three/ConvexHull.js',
   'assets/vendor/three/BufferGeometryUtils.js',
   'assets/vendor/cannon/cannon-es.min.js',
+  'assets/vendor/pdfjs/pdf.min.js',
+  'assets/vendor/pdfjs/pdf.worker.min.js',
 ];
 
 self.addEventListener('install', (event) => {

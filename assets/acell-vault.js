@@ -30,6 +30,8 @@
     });
   }
   function fb() { return window.dgAcellApi.handler(); }
+  // Callout Studio's callouts and the notes' pictures (assets/acell-vault-media.js).
+  function media() { return window.dgVaultMedia || null; }
   function col(f) { return f.firestore().collection('vault'); }
   function id(path) {
     var b = btoa(unescape(encodeURIComponent(path)));
@@ -84,6 +86,7 @@
 
   function load() {
     if (loading) return loading;
+    if (media()) media().start();
     loading = fb().then(function (f) {
       return col(f).get().then(function (snap) {
         snap.forEach(function (doc) { put(doc.data()); });
@@ -168,8 +171,9 @@
     });
     // A few plain HTML tags, as Obsidian shows them (no attributes).
     out = out.replace(/&lt;(\/?)(b|i|u|s|em|strong|mark|sub|sup)&gt;/gi, '<$1$2>').replace(/&lt;br\s*\/?&gt;/gi, '<br>');
+    if (media()) out = media().inline(out);
     out = out
-      .replace(/!\[\[([^\]]+)\]\]/g, function (m, t) { return '<span class="vn-embed">⧉ ' + t + '</span>'; })
+      .replace(/!\[\[([^\]]+)\]\]/g, function (m, t) { return (media() && media().embed(t)) || '<span class="vn-embed">⧉ ' + t + '</span>'; })
       .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, function (m, t, alias) {
         // A note that doesn't exist yet looks it (as in Obsidian): a tap makes it.
         var isNew = opts && opts.from && notes().length && !get(resolveLink(t.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'"), opts.from));
@@ -280,16 +284,24 @@
       }
       if ((m = /^(#{1,6})\s+(.*)$/.exec(l))) {
         closeList(); olLast = 0;
+        var hc = media() && media().heading(m[2]);
+        if (hc) {
+          html.push('<h' + m[1].length + ' class="vn-h vn-csh" data-cs="' + hc.i + '" data-vline="' + i + '" data-vhead="' + esc(headKey(m[2])) + '">' + hc.icon + '<span>' + (inline(hc.title, opts) || esc(hc.fallback)) + '</span></h' + m[1].length + '>');
+          continue;
+        }
         html.push('<h' + m[1].length + ' class="vn-h" data-vline="' + i + '" data-vhead="' + esc(headKey(m[2])) + '">' + inline(m[2], opts) + '</h' + m[1].length + '>');
         continue;
       }
       if (/^\s*(---|\*\*\*|___)\s*$/.test(l)) { closeList(); html.push('<hr class="vn-hr">'); continue; }
-      if ((m = /^>\s*\[!(\w+)\][+-]?\s*(.*)$/.exec(l))) {
+      if ((m = /^>\s*\[!([^\]]+)\]([+-]?)\s*(.*)$/.exec(l))) {
         closeList();
         var body = [];
         for (i++; i < lines.length && /^>/.test(lines[i]); i++) body.push(inline(lines[i].replace(/^>\s?/, ''), opts));
         i--;
-        var kind = m[1].toLowerCase();
+        var own = media() && media().block(m[1], m[2], inline(m[3], opts), body.join('<br>'));
+        if (own) { html.push(own); continue; }
+        m = [m[0], m[1], m[3]];
+        var kind = m[1].toLowerCase().split('|')[0].trim().replace(/[^\w-]+/g, '-');
         html.push('<div class="vn-call vn-call-' + esc(kind) + '"><div class="vn-call-t">' + (inline(m[2], opts) || esc(kind.toUpperCase())) + '</div>' + (body.length ? '<div>' + body.join('<br>') + '</div>' : '') + '</div>');
         continue;
       }
@@ -379,6 +391,10 @@
   function editor(host, path, opts) {
     opts = opts || {};
     var mode = opts.mode || 'read', timer = null, dirty = false;
+    // Pictures this note names that A-Cell doesn't have: asked for each
+    // time the note opens; Not now hides the ask until then (2026-12-30).
+    var notNow = false;
+    if (media()) media().start();
     // Undo / Redo (2026-10-30): this editor's own history of the text, so
     // what the app writes in (a [[ link, a B or I) is undone like typing.
     var hist = { past: [], future: [], last: null, t: 0 };
@@ -412,7 +428,7 @@
         '<span class="vn-modes"><button type="button" data-vmode="read" class="' + (mode === 'read' ? 'on' : '') + '">Read</button><button type="button" data-vmode="edit" class="' + (mode === 'edit' ? 'on' : '') + '">✎ Edit</button></span></div>';
       var body;
       if (mode === 'edit') body = tbHtml() + '<textarea class="vn-ta" spellcheck="true">' + esc(shown()) + '</textarea>';
-      else body = '<div class="vn-body">' + (shown().trim() ? render(shown(), Object.assign({}, opts, { from: path })) : '<p class="vn-empty">' + esc(opts.emptyText || 'Nothing here yet — ✎ Edit to write.') + '</p>') + '</div>';
+      else body = askHtml() + '<div class="vn-body">' + (shown().trim() ? render(shown(), Object.assign({}, opts, { from: path })) : '<p class="vn-empty">' + esc(opts.emptyText || 'Nothing here yet — ✎ Edit to write.') + '</p>') + '</div>';
       host.innerHTML = head + body;
       if (mode !== 'edit' && pendingAnchor && pendingAnchor.path === path && Date.now() - pendingAnchor.t < 10000) {
         var pa = pendingAnchor;
@@ -448,6 +464,12 @@
         urState();
       }
     }
+    function askHtml() {
+      var miss = !notNow && media() ? media().missing(full()) : [];
+      if (!miss.length) return '';
+      return '<div class="vn-ask" data-vask><b>' + (miss.length === 1 ? '1 picture in this note isn\'t' : miss.length + ' pictures in this note aren\'t') + ' in A-Cell yet.</b>' +
+        '<button type="button" class="vn-btn p" data-vaskup>&#8682; Upload ' + (miss.length === 1 ? 'it' : 'them') + '</button><button type="button" class="vn-btn" data-vaskno>Not now</button></div>';
+    }
     // The formatting bar (2026-10-31): Evidence's tools, a checklist and
     // [[ ]], then Undo / Redo.
     function tbHtml() {
@@ -480,6 +502,8 @@
       if (md) { var t = host.querySelector('.vn-ta'); if (t) mdApply(t, md.getAttribute('data-vmd')); return; }
       var ur = e.target.closest('[data-vur]');
       if (ur) { if (ur.getAttribute('data-vur') === 'undo') undo(); else redo(); return; }
+      if (e.target.closest('[data-vaskno]')) { notNow = true; var ask = host.querySelector('[data-vask]'); if (ask) ask.remove(); return; }
+      if (e.target.closest('[data-vaskup]')) { if (media()) media().pick(media().missing(full()), true); return; }
       var b = e.target.closest('[data-vmode]');
       if (b) { mode = b.getAttribute('data-vmode'); draw(); if (mode === 'edit') { var t = host.querySelector('.vn-ta'); if (t) t.focus(); } return; }
       var ck = e.target.closest('.vn-ck');
@@ -895,6 +919,8 @@
               (heldPick === p ? '<div class="vn-hpick"><select class="vn-search" data-vhdir>' + folders().map(function (d) { return '<option value="' + esc(d) + '">' + esc(d) + '</option>'; }).join('') + '</select>' +
                 '<button type="button" class="vn-btn p" data-vhok>Move it</button><button type="button" class="vn-btn" data-vhx>Cancel</button></div>' : '') + '</div>';
           }).join('') + '</div>' : '') +
+        '<h4>Callouts (Callout Studio)</h4><div data-vcs></div>' +
+        '<h4>Pictures in notes</h4><div data-vpics></div>' +
         '<h4>1 · Sync key</h4>' +
         (cfg.key ? '<div class="vn-key"><code class="vn-keyv">' + esc(cfg.key) + '</code><button type="button" class="vn-btn" data-vcopy>Copy</button><button type="button" class="vn-btn" data-vrekey>New key</button></div>'
           : '<div class="vn-key"><button type="button" class="vn-btn p" data-vrekey>Make a sync key</button></div>') +
@@ -907,7 +933,7 @@
         '<p class="vn-small">Notes changed on both sides are kept twice ("Name (A-Cell).md") rather than one overwriting the other. A note deleted on the phone goes from A-Cell too, unless you changed it here since.</p>' +
         '<h4>Vault activity</h4><p class="vn-small">Every note A-Cell made, changed or deleted, newest first. Tap one to open it.</p><div class="vn-act"><div class="vn-empty">Loading…</div></div>' +
         '<h4>Without the Shortcut</h4>' +
-        '<div class="vn-key"><label class="vn-btn">⇪ Import .md files<input type="file" accept=".md,text/markdown" multiple hidden data-vimport></label><button type="button" class="vn-btn" data-vexport>⇩ Export all as .zip</button><span class="vn-status"></span></div>';
+        '<div class="vn-key"><label class="vn-btn">⇪ Import .md files<input type="file" accept=".md,text/markdown" multiple hidden data-vimport></label><button type="button" class="vn-btn" data-vexport>⇩ Export all as .zip</button><span class="vn-status"></span></div>';      drawMedia();
     }
     var cfgRef = null, cfgNow = {}, heldPick = '', heldDone = {}, heldShow = {};
     // The held notes A-Cell still has (the last sync's list, less those moved or deleted here since).
@@ -922,6 +948,13 @@
       return Promise.all([cfgRef.get(), load()]);
     }).then(function (r) { cfgNow = (r[0].exists && r[0].data()) || {}; draw(cfgNow); drawAct(); },
       function (e) { box.innerHTML = '<div class="vn-empty">Could not open the vault settings: ' + esc((e && e.message) || e) + '</div>'; });
+    // The two sections are drawn by acell-vault-media.js; draw() empties them.
+    var mediaOn = false;
+    function drawMedia() {
+      if (!media()) return;
+      if (!mediaOn) { mediaOn = true; media().mountSettings(w); }
+      else document.dispatchEvent(new CustomEvent('dg-vault'));
+    }
     var actAll = false;
     var WHAT = { created: 'made', changed: 'changed', edited: 'edited', deleted: 'deleted' };
     function drawAct() {

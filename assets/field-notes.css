@@ -438,6 +438,8 @@ html.dg-fn-host #split-view-btn{ display:none !important; }
 .fn-ev-zoom .fn-ev-photo{ margin:8px 0 0; }
 .fn-ev-zoom-hint{ display:block; margin:3px 0 8px; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); }
 .fn-ev-pdf{ display:inline-block; margin:8px 0; text-decoration:none; }
+.fn-ev-pdfth{ display:block; width:min(220px, 60%); margin:8px 0 2px; }
+.fn-ev-pdfth .dg-pdf-th{ aspect-ratio:3/4; }
 .fn-remark{ margin-top:9px; padding-top:9px; border-top:1px dashed rgba(160,130,70,.55); }
 .fn-remark-status{ font-size:10px; color:var(--ink-3); margin-top:3px; min-height:1em; }
 .fn-filter{ display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }

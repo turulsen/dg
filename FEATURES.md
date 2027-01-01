@@ -2192,3 +2192,64 @@ Handler on any Cell (so it can be tried on a test Cell first).
   No sound.
 - Test: `test_arrival_countdown`.
 
+## Vault callouts and pictures (v3.47.0)
+
+The Handler's Obsidian notes in A-Cell draw two things Obsidian draws from
+outside the note: Callout Studio's callouts and pictures.
+`assets/acell-vault-media.js` (`window.dgVaultMedia`), called by
+`assets/acell-vault.js`'s `render`/`inline`/`editor`/`settings`.
+
+- **Callouts.** Notes vault settings → Callouts (Callout Studio): Import
+  file or Paste takes the plugin's `data.json`
+  (`.obsidian/plugins/callout-studio/`), a backup exported from it, or its
+  CSS snapshot (written to `.obsidian/snippets/`). Both folders are hidden;
+  the section's "Can't find the file?" gives a two-step Shortcut (Get File
+  from Folder, Copy to Clipboard) and the Mac / Windows way. JSON: each
+  callout's `id`, `aliases`, `displayName`, light/dark colour, background
+  (or gradient, or transparent), text colour, `hideIcon` and icon (the
+  artwork from `iconSvgCache` or `settings.userImages`, an emoji, or a
+  Lucide icon: Callout Studio writes only its name, e.g. `lucide-swords`,
+  so Obsidian's built-ins' and the Handler's are bundled from
+  lucide-static 1.84.0 and any other is fetched from jsDelivr once, at
+  import, and saved with the callouts), plus the frames (`globalStyle`'s
+  `borderSides` / `borderWidth` / `borderRadius` for the block, and its
+  `heading` and `inline` for the bar and the pill). CSS: the browser reads the
+  snippet on a hidden sample of each callout (light and `.theme-dark`) and
+  keeps what it draws. Stored in `vault_meta/callouts` (Handler-only, under
+  1 MB: large picture icons are dropped first). Rendered: `> [!id]` (fold
+  marks `+`/`-` give an open or closed `<details>`), `## [!id] Title` as a
+  coloured heading bar, `[!id]` and `[!id]{text}` as inline pills; the
+  Terminal look takes the dark colours. An id not imported keeps A-Cell's
+  own callout look. Forget them goes back to that.
+- **Pictures.** `![[name.png]]` (also `folder/name.png`, `|300` width) shows
+  the picture A-Cell has under that file name (any case), from Storage
+  `vault-images/` (Handler-only rules, images under 25 MB), listed in
+  `vault_meta/images` `{files: {lowercase name: {name, url, path, size,
+  at}}}`. One missing is a box with its own Upload (the file picked is saved
+  under the name the note asks for). Each time a note with missing pictures
+  opens, a bar asks for them (Upload them: several at once, matched by
+  name; Not now hides it until the note opens again). Notes vault settings
+  → Pictures in notes: how many, how much, still missing (with the notes,
+  under Show all), Upload pictures, remove one. A note embed (`![[Note]]`)
+  stays a link.
+- Deploy: hosting and Storage rules. Test:
+  `test_acell_vault_callouts_pictures`.
+
+## PDF evidence shows its first page (v3.47.0)
+
+- `assets/pdf-thumb.js` (`dgPdfThumb.make(src)`, A-Cell only) draws page 1
+  with PDF.js 3.11.174 (`assets/vendor/pdfjs`, lazy, `isEvalSupported:
+  false`) as a 480 px JPEG and gives the page count.
+- `pdfThumbs_()` in `a-cell.html` runs after each Evidence snapshot: one
+  PDF at a time without a picture (a Storage URL or an old `data:` PDF; not
+  a `gdrive:` link) is drawn, uploaded to `evidence/thumbs/{hash}.jpg` and
+  written with a batch to every item with that PDF: `thumb`, `pages`,
+  `thumb_of` (the PDF it was made from; a new upload changes the URL, so it
+  is drawn again). One that fails keeps the PDF stamp until A-Cell opens
+  again. `_saveEvidence` keeps the three fields while the PDF stays.
+- Shown by `dgEvidenceGallery.pdfTile(thumb, pages)` (`evidence-md.js`: the
+  page, a red "PDF · 3 pp" mark): A-Cell's evidence card and gallery, the
+  notebook's gallery and list (above Open PDF), the murder board's cards
+  and its From another operation list, the Play desk's evidence box and
+  viewer. Players load only the picture. Test: `test_acell_evidence_pdf_thumb`.
+

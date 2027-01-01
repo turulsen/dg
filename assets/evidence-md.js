@@ -129,14 +129,21 @@
         return '<button type="button" data-gv-view="' + v + '" aria-pressed="' + (view === v) + '"' + (view === v ? ' class="on"' : '') + '>' + (v === 'list' ? 'List' : 'Gallery') + '</button>';
       }).join('') + '</span>';
   }
-  // items: [{id, title, body, photo, meta, unreleased}]
+  // A PDF's first page (2027-01-01): the picture A-Cell made of it
+  // (evidence thumb / pages, assets/pdf-thumb.js), with a red PDF mark
+  // and its page count. cls: the caller's class for the box.
+  function pdfMark(pages) { pages = +pages || 0; return 'PDF' + (pages ? ' · ' + pages + (pages === 1 ? ' p' : ' pp') : ''); }
+  function pdfTile(thumb, pages, cls) {
+    return '<span class="dg-pdf-th' + (cls ? ' ' + cls : '') + '"><img src="' + esc(thumb) + '" alt="" loading="lazy" draggable="false"><i>' + pdfMark(pages) + '</i></span>';
+  }
+  // items: [{id, title, body, photo, thumb, pages, meta, unreleased}]
   function galleryHtml(items, opts) {
     opts = opts || {};
     return '<div class="dg-gv' + (opts.compact ? ' compact' : '') + '">' + items.map(function (it) {
       const src = String(it.photo || '');
       let art;
       if (!src) art = '<span class="dg-gv-txt">' + esc(plain(it.body).slice(0, 320)) + '</span>';
-      else if (isPdf(src)) art = '<span class="dg-gv-doc"><b>PDF</b></span>';
+      else if (isPdf(src)) art = it.thumb ? pdfTile(it.thumb, it.pages, 'dg-gv-ph') : '<span class="dg-gv-doc"><b>PDF</b></span>';
       else if (/^(https?:|data:image)/.test(src)) art = '<img class="dg-gv-ph" src="' + esc(src) + '" alt="" loading="lazy">';
       else art = '<span class="dg-gv-doc"><b>Photo</b></span>';
       return '<button type="button" class="dg-gv-t' + (it.unreleased ? ' unreleased' : '') + '" data-gv-id="' + esc(it.id) + '" style="--r:' + tilt(it.id).toFixed(2) + 'deg">' +
@@ -150,6 +157,9 @@
     const st = document.createElement('style');
     st.id = 'dg-gv-style';
     st.textContent =
+      '.dg-pdf-th{position:relative;display:block;overflow:hidden;background:#fff;border:1px solid rgba(28,22,8,.16);box-sizing:border-box}' +
+      '.dg-pdf-th img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}' +
+      '.dg-pdf-th i{position:absolute;right:5px;bottom:5px;font:700 9px/1.3 "Courier Prime",monospace;font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:#8b1f17;padding:2px 6px}' +
       '.dg-gv-switch{display:inline-flex;vertical-align:middle;border:1px solid rgba(28,22,8,.5);border-radius:2px;overflow:hidden}' +
       '.dg-gv-switch button{font:9.5px "Courier Prime",monospace;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border:0;background:transparent;color:var(--ink-2, rgba(28,22,8,.7));cursor:pointer;line-height:1.4}' +
       '.dg-gv-switch button.on{background:var(--inverse-surface, rgba(28,22,8,.82));color:var(--inverse-ink, #f3ecd8)}' +
@@ -178,7 +188,7 @@
       '@media (max-width:560px){.dg-gv{--gv-min:132px;gap:20px 14px}.dg-gv-cap{font-size:12px}}';
     (document.head || document.documentElement).appendChild(st);
   })();
-  window.dgEvidenceGallery = { html: galleryHtml, switchHtml: switchHtml, getView: getView, setView: setView, plain: plain };
+  window.dgEvidenceGallery = { html: galleryHtml, switchHtml: switchHtml, getView: getView, setView: setView, plain: plain, pdfTile: pdfTile, pdfMark: pdfMark };
 
   /* ── Evidence tags (v3.7.0). Two kinds on each item: the Handler's
      labels (evidence.htags, set in A-Cell, the same for every Agent,

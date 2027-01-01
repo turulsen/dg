@@ -175,8 +175,11 @@
       if (opts.photoSrc) { S.ph[p] = 1; try { opts.photoSrc(p, function (u) { S.ph[p] = u || ''; if (alive) draw(); }); } catch (x) { S.ph[p] = ''; } }
       return '';
     }
+    // A PDF shows its first page when A-Cell has made a picture of it (2027-01-01).
+    function pdfThumb(e) { return e && e.thumb && e.thumb_of === e.photo && /^https?:/.test(e.thumb) ? e.thumb : ''; }
     function artHtml(e) {
-      var src = photoOf(e);
+      var src = photoOf(e), th = pdfThumb(e);
+      if (th) return '<img class="dgb-ph" src="' + esc(th) + '" alt="" draggable="false">';
       if (src && !/^data:application\/pdf|\.pdf(\?|#|$)/i.test(src)) return '<img class="dgb-ph" src="' + esc(src) + '" alt="" draggable="false">';
       return '<span class="dgb-txt">' + esc(plain(e.body).slice(0, 220) || (e.photo ? 'Attachment' : '')) + '</span>';
     }
@@ -266,8 +269,8 @@
         h = '<h3>From another operation</h3><div class="who">Evidence ' + (H ? 'from this Cell\'s other operations' : 'you\'ve been given in your other operations') + '. Pinned up here, everyone in the Cell sees it; the original stays where it was filed.</div><div class="dgb-ol">' +
           (order.length ? order.map(function (k) {
             return '<div class="dgb-oh">' + esc(opLabel(k)) + ' · ' + groups[k].length + '</div>' + groups[k].map(function (o) {
-              var src = photoOf(o);
-              return '<div class="dgb-oi">' + (src && !/\.pdf(\?|#|$)|^data:application\/pdf/i.test(src) ? '<img src="' + esc(src) + '" alt="">' : '<i></i>') + '<span>' + esc(o.title || 'Untitled') + '</span><button type="button" class="dgb-btn k" data-p="pinother" data-o="' + esc(o.id) + '">Pin up</button></div>';
+              var src = pdfThumb(o) || photoOf(o);
+              return '<div class="dgb-oi">' + (src && (pdfThumb(o) || !/\.pdf(\?|#|$)|^data:application\/pdf/i.test(src)) ? '<img src="' + esc(src) + '" alt="">' : '<i></i>') + '<span>' + esc(o.title || 'Untitled') + '</span><button type="button" class="dgb-btn k" data-p="pinother" data-o="' + esc(o.id) + '">Pin up</button></div>';
             }).join('');
           }).join('') : '<p style="margin:4px 0">Nothing from other operations.</p>') +
           '</div><div class="row"><span class="sp"></span><button type="button" class="dgb-btn" data-p="close">Close</button></div>';
