@@ -618,11 +618,10 @@ Play desk's box. Deploy
 **hosting and Storage rules** (`--only hosting,storage`): the new
 `vault-images/` path is Handler-only. Shell cache `dg-hub-shell-v404`.
 
-**v3.47.1** (2027-01-02): **every PDF gets its preview.** A Drive-era PDF
-(`gdrive:`) was skipped and kept the plain box; it's drawn from what its
-card reads. A PDF still without a preview says so on its box (Preview
-coming, Making its preview, No preview: why), and a failure is tried once
-more after half a minute. A-Cell's phone top bar is solid in the Terminal
+**v3.47.1** (2027-01-02): **a PDF without its preview says why.** The
+box says Preview coming, Making its preview or No preview: why; a failure
+is tried once more after half a minute; a Storage PDF is read in one
+plain request; Drive-era PDFs (`gdrive:`), skipped before, get theirs. A-Cell's phone top bar is solid in the Terminal
 look (it was 94% opaque, so a white page showed through). Hosting only;
 shell cache `dg-hub-shell-v405`.
 

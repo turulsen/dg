@@ -8483,16 +8483,21 @@ Test: `test_acell_evidence_pdf_thumb`. `sw.js` `CACHE_NAME` v404.
 ## A PDF in Evidence kept "View PDF"; the phone's top bar showed the page through (v3.47.1)
 
 Reported 2027-01-01, the evening v3.47.0 went out: on the phone one PDF
-showed its first page, the next ("Cohen eltűnése", a Hungarian linked
-copy) still the plain View PDF box; and scrolling, the white page showed
-through A-Cell's top bar. This finishes v3.47.0's PDF previews, not a new
-bug. `pdfThumbs_()` skipped every `gdrive:` photo (a PDF uploaded before
-Storage, and the copies shared from it), since such a link only says it's
-a PDF once the Drive proxy answers. It now draws those from the PDF the
-card has just read (`pdfThumbData`). It also said nothing when it couldn't
-make one: the box now says Preview coming / Making its preview / No
-preview: why, a failure is tried once more after 30 s, and the queue moves
-on by itself after each one. The bar: `body.ac-term .acm-bar` was
-`rgba(16,10,6,.94)`, now solid. Test: `test_acell_evidence_pdf_thumb` (a
-Drive-era PDF, a broken one). `sw.js` `CACHE_NAME` v405.
-
+showed its first page, the next ("Cohen eltűnése", uploaded at the same
+time as the others, to Storage) still the plain View PDF box; and
+scrolling, the white page showed through A-Cell's top bar. This finishes
+v3.47.0's PDF previews. **Root cause of that one PDF not found here:**
+v3.47.0 said nothing when a preview failed (only a console warning on the
+Handler's phone), and the live evidence can't be read from outside.
+Ruled out: a Drive-era (`gdrive:`) link (it was a Storage upload); PDF.js
+reading a larger PDF in ranges (a 380 KB PDF from a server offering
+ranges was read whole, in the test). What changed so it can't be silent
+or stuck again: the box says Preview coming / Making its preview / No
+preview: why; a failure is tried once more after 30 s; the queue moves on
+by itself after each PDF; a Storage PDF is read in one plain GET (no range
+request, which Storage's CORS doesn't list); and `gdrive:` PDFs, which
+were skipped, are drawn from the PDF the card reads (`pdfThumbData`). If
+a PDF still shows No preview, its reason says what to fix next. The bar:
+`body.ac-term .acm-bar` was `rgba(16,10,6,.94)`, now solid. Test:
+`test_acell_evidence_pdf_thumb` (a Drive-era PDF, a broken one, a larger
+one from a URL that refuses ranges). `sw.js` `CACHE_NAME` v405.
