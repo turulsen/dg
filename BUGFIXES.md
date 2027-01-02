@@ -8501,3 +8501,12 @@ a PDF still shows No preview, its reason says what to fix next. The bar:
 `body.ac-term .acm-bar` was `rgba(16,10,6,.94)`, now solid. Test:
 `test_acell_evidence_pdf_thumb` (a Drive-era PDF, a broken one, a larger
 one from a URL that refuses ranges). `sw.js` `CACHE_NAME` v405.
+
+## The operation clock (v3.48.0)
+
+A feature, logged here for the record: see `FEATURES.md`, The operation
+clock. One decision worth keeping: Next day 08:00 from the small hours
+(before 05:00) goes to that same morning, not the day after, so moving
+past midnight doesn't skip a day. Test: `test_operation_clock`.
+`sw.js` `CACHE_NAME` v406.
+

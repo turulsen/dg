@@ -375,6 +375,14 @@ service cloud.firestore {
       allow write: if isHandler();
     }
 
+    // op_clocks/{operationId} -- the operation clock (2027-01-02,
+    // assets/op-clock.js): the Handler's whole timeline, including events
+    // only the Handler sees. What the Agents may see is copied onto
+    // operations/{id}.clock. Handler-only.
+    match /op_clocks/{operationId} {
+      allow read, write: if isHandler();
+    }
+
     // evidence_seen/{agentCode}_{evidenceId} -- per-Agent "opened this"
     // flag. Fully open today (mark_evidence_seen has no auth call at
     // all -- only a cosmetic unseen dot is at stake). Kept open here

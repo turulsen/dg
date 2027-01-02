@@ -625,3 +625,15 @@ plain request; Drive-era PDFs (`gdrive:`), skipped before, get theirs. A-Cell's 
 look (it was 94% opaque, so a white page showed through). Hosting only;
 shell cache `dg-hub-shell-v405`.
 
+**v3.48.0** (2027-01-02): **the operation clock.** Each operation has an
+in-game date and time (`assets/op-clock.js`). Prep: Cells & ops → an
+operation's Clock (the start, the clock now, what the Agents see, key
+events typed or read from a note's timeline, a month calendar). Play: the
+Clock block (Arrange → + Clock; on the phone + → Clock): −30m, +30m, +1h,
++2h, +4h, Next day 08:00, Set…, Run. Field Notes: a chip over every page
+and a Calendar tab, only while a clock is on for the Agent's Cell. The
+Handler's whole clock is in the new `op_clocks/` (Handler-only); only what
+may be seen goes onto `operations/{id}.clock`. Deploy **hosting and
+Firestore rules** (`--only hosting,firestore:rules`). Shell cache
+`dg-hub-shell-v406`.
+

@@ -347,6 +347,27 @@
     }
   });
 
+  /* ── The operation clock (2027-01-02, assets/op-clock.js) ── */
+  C.screen('clock', {
+    mode: 'play', tab: 'dice',
+    render: function () {
+      var s = A.session(), T = window.dgTapes, op = s && s.operation_id && T && T.operation ? T.operation(s.operation_id) : null;
+      return {
+        bar: { title: 'Clock', sub: (op && op.name) || 'The operation\'s time', back: true },
+        html: '<div class="acm-desk"><div class="acm-oc"></div></div>',
+        after: function (el) {
+          if (!window.dgOpClock) return;
+          var b = window.dgOpClock.block(el.querySelector('.acm-oc'), {
+            opId: function () { var s2 = A.session(); return (s2 && s2.operation_id) || ''; },
+            opName: function (id) { var o = T && T.operation ? T.operation(id) : null; return (o && o.name) || id; },
+            noOp: 'This session has no operation: its clock shows here once it has one.'
+          });
+          return function () { b.destroy(); };
+        }
+      };
+    }
+  });
+
   /* ── Quick notes ── */
   var qn = { who: '' };
   C.screen('quick', {

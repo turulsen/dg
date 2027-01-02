@@ -2235,6 +2235,43 @@ outside the note: Callout Studio's callouts and pictures.
 - Deploy: hosting and Storage rules. Test:
   `test_acell_vault_callouts_pictures`.
 
+## The operation clock (v3.48.0)
+
+An operation's in-game date and time, `assets/op-clock.js` (`dgOpClock`).
+
+- **Data.** `op_clocks/{operationId}` (Handler-only, `firestore.rules`):
+  `{ start, now, running, run_from, show, events: [{ id, title, at,
+  allDay, who: 'me' | 'shown' | 'passed' }] }`. Times are UTC
+  timestamps read as the scenario's local time; while `running` the clock
+  reads `now + (Date.now() - run_from)`. Every save also writes the
+  Agents' copy, `operations/{id}.clock` (`project()`): `{ on, now, running,
+  run_from, show, events }`, with only Shown events and Once it's passed
+  ones already passed. While it runs, an open Clock block re-copies it
+  when one of those passes (checked every 15 s).
+- **Switches (`show`).** clock, date, weekday, time (`exact` | `part` of day
+  | `off`), moon, events, calendar.
+- **Prep.** Cells & ops → an operation's **Clock** (`prep()`, in the vault's
+  sheet): Starts at (Day 1; a new clock starts there), The clock now (Set,
+  Back to the start), the switches, key events (+ Event, Edit, ✕, who sees
+  each), **From my notes…** (`parseTimeline()`: lines or table rows
+  starting with a date or a time -- `12. Jan. 1990. 21:40`, `12 Jan
+  1990`, `Jan 12, 1990`, `1990-01-12`, `1990. 01. 12.`, `12.01.1990`,
+  `21:40` on the last date seen, `Day 2` / `2. nap` from the start; month
+  names in English, Hungarian and Danish; ticked ones added as Only me,
+  Shown or Once it's passed), and the month calendar.
+- **Play.** The desk's **Clock** block (put away at first: Arrange → +
+  Clock) and the phone's + → Clock (`block()`): the face (time, date,
+  moon, % lit), −30m / +30m / +1h / +2h / +4h / Next day 08:00 (that
+  morning if it's before 05:00) / Set… / Run, the next event and what the
+  Agents see. It follows the session's operation.
+- **Field Notes.** `field-notes.js` watches `operations` where `cell_id` is
+  the Agent's Cell; the one whose clock is on (the latest moved) shows as a
+  chip over every page (`.fn-clock`) and in a Calendar tab, hidden while no
+  clock is on: the face, Coming up / Earlier, and the month when allowed.
+- **Moon.** Days since a known new moon over the synodic month (within
+  about half a day, any year); drawn as an SVG with its terminator.
+- Test: `test_operation_clock`.
+
 ## PDF evidence shows its first page (v3.47.0)
 
 - `assets/pdf-thumb.js` (`dgPdfThumb.make(src)`, A-Cell only) draws page 1

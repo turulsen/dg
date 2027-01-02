@@ -292,6 +292,8 @@ html.dg-fn-host #split-view-btn{ display:none !important; }
   background:linear-gradient(315deg, var(--leather-3) 0 48%, #d8cda8 50%, #efe7cf 100%); box-shadow:-2px -2px 4px rgba(0,0,0,.18);
 }
 .fn-page-head{ position:relative; z-index:1; flex:none; padding:14px 18px 10px 22px; border-bottom:2px solid var(--ink); }
+.fn-clock{ flex:none; padding:8px 18px 0 22px; }
+.fn-clock .oc-chip{ margin:0; }
 .fn-page-kicker{ display:flex; justify-content:space-between; gap:10px; font-family:var(--fn-mono); font-size:8px; letter-spacing:.25em; text-transform:uppercase; color:var(--ink-2); }
 .fn-page-title{ font-family:var(--fn-type); font-size:22px; line-height:1.1; color:var(--ink); margin-top:3px; }
 .fn-page-body{ position:relative; z-index:1; flex:1; min-height:0; overflow:auto; padding:14px 18px 22px 22px; -webkit-overflow-scrolling:touch; }
