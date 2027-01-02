@@ -40,9 +40,16 @@
       if (src instanceof Blob) p = src.arrayBuffer().then(function (b) { return { data: new Uint8Array(b) }; });
       else if (src instanceof Uint8Array) p = Promise.resolve({ data: src });
       else if (/^data:/.test(String(src))) p = Promise.resolve({ data: dataBytes(String(src)) });
-      else p = Promise.resolve({ url: String(src) });
+      // A URL is read whole, in one plain GET (2027-01-02): PDF.js reads a
+      // larger PDF in ranges, a request Storage's CORS doesn't allow, so
+      // only small PDFs got their preview.
+      else p = fetch(String(src), { credentials: 'omit' }).then(function (r) {
+        if (!r.ok) throw new Error('could not read it (HTTP ' + r.status + ')');
+        return r.arrayBuffer();
+      }).then(function (b) { return { data: new Uint8Array(b) }; });
       return p.then(function (o) {
         o.isEvalSupported = false;
+        o.disableRange = true; o.disableStream = true; o.disableAutoFetch = true;
         return L.getDocument(o).promise;
       });
     }).then(function (doc) {

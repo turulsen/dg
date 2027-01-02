@@ -596,6 +596,7 @@
   .evidence-photo-pdf-note .icon{ font-size:22px; line-height:1; }
   /* 2027-01-01: the PDF's first page (assets/pdf-thumb.js). */
   .evidence-photo-pdf-note.has-thumb{ height:auto; padding:0; border:0; background:none; }
+  .evidence-photo-pdf-note .pdf-state{ font-family:'Courier Prime',monospace; font-size:8px; line-height:1.25; color:var(--ink-3); overflow-wrap:anywhere; }
   .evidence-photo-pdf-note.has-thumb .dg-pdf-th{ width:96px; height:124px; }
   .evidence-photo-pdf-note .name{
     font-family:'Courier Prime',monospace; font-size:8px; color:var(--ink-3); word-break:break-word;
@@ -4076,22 +4077,54 @@
      the picture. Runs after each Evidence snapshot: a new upload, or a
      PDF from before this, gets its picture; one that fails is left with
      the plain PDF stamp until A-Cell is opened again. */
-  var pdfThumbBusy = false, pdfThumbFailed = {};
+  // pdfThumbState[pdf]: 'busy', 'done', or { err, tries } when it failed.
+  // pdfThumbData[gdrive link]: the PDF itself, once a card has resolved it
+  // (a Drive-era upload is only known to be a PDF then, 2027-01-02).
+  var pdfThumbBusy = false, pdfThumbState = {}, pdfThumbData = {};
+  function pdfThumbSource_(h) {
+    if (!h.photo || h.thumb) return null;
+    var st = pdfThumbState[h.photo];
+    if (st && (st === 'busy' || st === 'done' || st.tries >= 2)) return null;
+    if (extractDriveId(h.photo)) return pdfThumbData[h.photo] || null;
+    return isPdfUrl_(h.photo) ? h.photo : null;
+  }
+  // What a PDF's box says while it has no picture.
+  function pdfThumbNote_(h) {
+    if (!window.dgPdfThumb || !h.photo) return '';
+    var st = pdfThumbState[h.photo];
+    if (st === 'busy') return 'Making its preview…';
+    if (st === 'done') return '';
+    if (st && st.err) return 'No preview: ' + st.err;
+    return pdfThumbSource_(h) ? 'Preview coming…' : '';
+  }
+  // Only the boxes' status line changes (a whole redraw would fetch every Drive photo again).
+  function pdfThumbShow_() {
+    var listEl = document.getElementById('evidence-list');
+    if (!listEl) return;
+    Array.prototype.forEach.call(listEl.querySelectorAll('.evidence-photo-pdf-note:not(.has-thumb)'), function (box) {
+      var card = box.closest('[data-eid]'), id = card && card.getAttribute('data-eid');
+      var h = id && evidenceItems.filter(function (x) { return x.evidence_id === id; })[0];
+      if (!h) return;
+      var t = pdfThumbNote_(h), el = box.querySelector('.pdf-state');
+      if (!t) { if (el) el.remove(); return; }
+      if (!el) { el = document.createElement('span'); el.className = 'pdf-state'; box.appendChild(el); }
+      el.textContent = t;
+    });
+  }
   function pdfThumbKey_(url) {
     var h = 0; String(url).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) | 0; });
     return (h >>> 0).toString(36) + '-' + String(url).length.toString(36);
   }
   function pdfThumbs_() {
     if (pdfThumbBusy || !window.dgPdfThumb) return;
-    var todo = null;
-    evidenceItems.some(function (h) {
-      if (!h.photo || extractDriveId(h.photo) || !isPdfUrl_(h.photo) || h.thumb || pdfThumbFailed[h.photo]) return false;
-      todo = h.photo; return true;
-    });
-    if (!todo) return;
+    var item = null, data = null;
+    evidenceItems.some(function (h) { var d = pdfThumbSource_(h); if (d) { item = h; data = d; return true; } return false; });
+    if (!item) return;
     pdfThumbBusy = true;
-    var src = todo;
-    window.dgPdfThumb.make(src).then(function (r) {
+    var src = item.photo, prev = pdfThumbState[src];
+    pdfThumbState[src] = 'busy';
+    pdfThumbShow_();
+    window.dgPdfThumb.make(data).then(function (r) {
       var path = 'evidence/thumbs/' + pdfThumbKey_(src) + '.jpg';
       return window.firebase.storage().ref(path).put(r.blob, { contentType: 'image/jpeg' })
         .then(function (snap) { return snap.ref.getDownloadURL(); })
@@ -4102,13 +4135,18 @@
           });
           return batch.commit();
         });
-    }).catch(function (e) {
-      console.warn('a-cell: PDF picture', src.slice(0, 80), e);
-      pdfThumbFailed[src] = true;
+    }).then(function () {
+      pdfThumbState[src] = 'done';   // until the snapshot brings its thumb
+    }, function (e) {
+      console.warn('a-cell: PDF preview', String(src).slice(0, 80), e);
+      var msg = String((e && (e.code || e.name === 'PasswordException' && 'it has a password' || e.message)) || e || 'unknown').replace(/^FirebaseError:\s*/, '').slice(0, 90);
+      pdfThumbState[src] = { err: msg, tries: ((prev && prev.tries) || 0) + 1 };
+      // One more try in half a minute (a dropped connection), then it stays.
+      if (pdfThumbState[src].tries < 2) setTimeout(pdfThumbs_, 30000);
     }).then(function () {
       pdfThumbBusy = false;
-      // The snapshot from the write calls this again; a failure moves on now.
-      if (pdfThumbFailed[src]) setTimeout(pdfThumbs_, 0);
+      pdfThumbShow_();
+      setTimeout(pdfThumbs_, 0);
     });
   }
   function startEvidenceListener() {
@@ -4375,12 +4413,13 @@
       // opens the PDF in a new tab instead of this app's photo lightbox.
       var driveId = extractDriveId(h.photo);
       var isCardPdf = !driveId && isPdfUrl_(h.photo);
+      var thumbBox = h.thumb && window.dgEvidenceGallery
+        ? '<div class="evidence-photo-pdf-note has-thumb" data-lightbox-pdf="' + i + '" title="Open the PDF">' + window.dgEvidenceGallery.pdfTile(h.thumb, h.pages) + '</div>' : '';
+      var pdfNote = isCardPdf && !thumbBox ? pdfThumbNote_(h) : '';
       var photoRow = h.photo
-        ? (driveId ? '<div class="evidence-photo-wrap" id="evidence-photo-' + i + '"></div>'
+        ? (thumbBox ? thumbBox : driveId ? '<div class="evidence-photo-wrap" id="evidence-photo-' + i + '"></div>'
                    : (isCardPdf
-                      ? (h.thumb && window.dgEvidenceGallery
-                         ? '<div class="evidence-photo-pdf-note has-thumb" data-lightbox-pdf="' + i + '" title="Open the PDF">' + window.dgEvidenceGallery.pdfTile(h.thumb, h.pages) + '</div>'
-                         : '<div class="evidence-photo-pdf-note" data-lightbox-pdf="' + i + '"><span class="icon">📄</span><span class="name">View PDF</span></div>')
+                      ? '<div class="evidence-photo-pdf-note" data-lightbox-pdf="' + i + '"><span class="icon">📄</span><span class="name">View PDF</span>' + (pdfNote ? '<span class="pdf-state">' + escapeHtml(pdfNote) + '</span>' : '') + '</div>'
                       : '<img class="evidence-photo" src="' + h.photo + '" alt="" data-lightbox-photo="' + i + '">'))
         : '';
       // A linked copy names the other Cells it's shared with; a copy
@@ -4440,7 +4479,9 @@
     Array.prototype.forEach.call(listEl.querySelectorAll('[data-lightbox-pdf]'), function (box) {
       box.addEventListener('click', function () {
         var h = evidenceItems[parseInt(box.dataset.lightboxPdf, 10)];
-        if (h && h.photo) openPdfInNewTab(h.photo);
+        if (!h || !h.photo) return;
+        if (extractDriveId(h.photo)) { if (pdfThumbData[h.photo]) openPdfInNewTab(pdfThumbData[h.photo]); else loadEvidencePhotoDataUri(h.photo, function (d) { openPdfInNewTab(d); }); return; }
+        openPdfInNewTab(h.photo);
       });
     });
     shown.forEach(function (h) {
@@ -4450,7 +4491,10 @@
         var wrap = document.getElementById('evidence-photo-' + i);
         if (!wrap) return;
         if (dataUri.indexOf('data:application/pdf') === 0) {
-          wrap.innerHTML = '<div class="evidence-photo-pdf-note"><span class="icon">📄</span><span class="name">View PDF</span></div>';
+          // A Drive-era PDF: its preview is made from what was just read.
+          if (!pdfThumbData[h.photo]) { pdfThumbData[h.photo] = dataUri; setTimeout(pdfThumbs_, 0); }
+          var dn = pdfThumbNote_(h);
+          wrap.innerHTML = '<div class="evidence-photo-pdf-note"><span class="icon">📄</span><span class="name">View PDF</span>' + (dn ? '<span class="pdf-state">' + escapeHtml(dn) + '</span>' : '') + '</div>';
           wrap.querySelector('.evidence-photo-pdf-note').addEventListener('click', function () { openPdfInNewTab(dataUri); });
         } else {
           wrap.innerHTML = '<img class="evidence-photo" src="' + dataUri + '" alt="">';
