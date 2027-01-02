@@ -273,7 +273,8 @@
     var mo = moon(t), main = s.time === 'exact' ? time(t) : s.time === 'part' ? part(t) : '';
     var dline = (s.date || s.weekday) ? date(t, { weekday: s.weekday, date: s.date }) : '';
     var sub = [s.time === 'part' && s.date === false && s.weekday === false ? '' : '', s.moon ? mo.name + (who === 'handler' ? ' · ' + Math.round(mo.lit * 100) + '% lit' : '') : ''].filter(Boolean).join(' · ');
-    return '<div class="oc-face">' + (s.moon ? moonSvg(mo.f, 30) : '') +
+    // The Agents' copy is on paper (2027-01-03): a typed index card.
+    return '<div class="oc-face' + (who === 'handler' ? '' : ' oc-paper') + '">' + (s.moon ? moonSvg(mo.f, 30) : '') +
       (main ? '<span class="oc-tm' + (s.time === 'part' ? ' part' : '') + '">' + esc(main) + '</span>' : '') +
       '<span class="oc-dt">' + (dline ? '<b>' + esc(dline) + '</b>' : '') + (sub ? '<span>' + esc(sub) + '</span>' : '') + (c.running ? '<span class="oc-run">running</span>' : '') + '</span></div>';
   }
@@ -570,7 +571,7 @@
     var line = (s.date || s.weekday) ? date(t, { weekday: s.weekday, date: s.date, short: true }) : '';
     var sub = s.moon ? moon(t).name : '';
     if (!main && !line && !sub) return '';
-    return '<div class="oc-chip">' + (s.moon ? moonSvg(moon(t).f, 22) : '') + (main ? '<span class="oc-tm' + (s.time === 'part' ? ' part' : '') + '">' + esc(main) + '</span>' : '') +
+    return '<div class="oc-chip oc-paper">' + (s.moon ? moonSvg(moon(t).f, 22) : '') + (main ? '<span class="oc-tm' + (s.time === 'part' ? ' part' : '') + '">' + esc(main) + '</span>' : '') +
       '<span class="oc-dt">' + (line ? '<b>' + esc(line) + '</b>' : '') + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</span></div>';
   }
   function pageHtml(pub, opName, monthMs) {
@@ -600,6 +601,14 @@
       '.oc-chip .oc-tm.part{font-size:17px}',
       '.oc-chip .oc-dt{font-size:11.5px}',
       '.oc-moon{flex:none;display:block}',
+      // The paper card (Field Notes): white card, red ink, a faint red top line.
+      '.oc-paper{position:relative;background:#fffaf0;color:#2a2418;border:1px solid #bfae88;box-shadow:2px 2px 0 rgba(90,70,40,.18)}',
+      '.oc-paper::before{content:"";position:absolute;left:0;right:0;top:22px;border-top:1px solid rgba(178,40,40,.32);pointer-events:none}',
+      '.oc-paper .oc-tm{color:#8e1d17}',
+      '.oc-paper .oc-dt span{color:#5a4e38}',
+      '.oc-paper .oc-dt b{color:#2a2418}',
+      '.oc-paper .oc-moon circle:first-child{stroke:rgba(60,50,35,.5)}',
+      '.oc-chip.oc-paper::before{top:16px}',
       '.oc-blk{display:flex;flex-direction:column;gap:8px;padding:2px}',
       '.oc-steps{display:flex;flex-wrap:wrap;gap:5px}',
       '.oc-steps .vn-btn{padding:5px 9px;font-size:10.5px}',
