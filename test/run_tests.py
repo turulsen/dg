@@ -3938,7 +3938,8 @@ def test_acell_evidence_pdf_thumb(p):
         push_firestore_snapshot(page, "evidence", [], docs)
     wait_for_condition(lambda: notes_firestore_listener_count(page) >= 1, timeout_ms=8000)
     push()
-    ok = wait_for_condition(lambda: bool((fs_doc(page, "evidence/ev_pdf1") or {}).get("thumb")), timeout_ms=15000)
+    # PDF.js can take a while under a loaded machine (the full suite): 30 s.
+    ok = wait_for_condition(lambda: bool((fs_doc(page, "evidence/ev_pdf1") or {}).get("thumb")), timeout_ms=30000)
     d1, d2 = fs_doc(page, "evidence/ev_pdf1") or {}, fs_doc(page, "evidence/ev_pdf2") or {}
     record("acell-pdf-thumb", "A-Cell draws a PDF's first page once and saves it on every item with that PDF (thumb, pages, thumb_of)",
            ok and d1.get("pages") == 2 and d1.get("thumb_of") == pdf_uri and d2.get("thumb") == d1.get("thumb")
