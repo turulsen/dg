@@ -643,3 +643,8 @@ no longer falls off the screen; More → Clock opens the session's
 operation's clock (in Prep its set-up with the calendar, in Play the
 moving clock). Hosting only; shell cache `dg-hub-shell-v407`.
 
+**v3.48.2** (2027-01-03): **the players' Calendar tab.** Field Notes
+starts watching for the Cell's operation clock as soon as the Agent's
+Cell is known, not only when a page is drawn. Hosting only; shell cache
+`dg-hub-shell-v408`.
+

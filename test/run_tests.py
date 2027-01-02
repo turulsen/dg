@@ -13239,6 +13239,9 @@ def test_operation_clock(p):
     page, errs = _field_notes_page(p, docs=fd)
     page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
     page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    # 2027-01-03: it watches for the clock as soon as the Agent's Cell is known, closed or open.
+    early = wait_for_condition(lambda: any(l.get("path") == "operations" and l.get("wheres") for l in page.evaluate("() => window.__dgFirestoreListeners || []")), timeout_ms=10000)
+    record("op-clock", "Field Notes watches for the Cell's clock before the notebook is opened", bool(early), "")
     page.click("#fn-closed .fn-cover")
     wait_for_condition(lambda: any(l.get("path") == "operations" and l.get("wheres") for l in page.evaluate("() => window.__dgFirestoreListeners || []")), timeout_ms=10000)
     wh = [l.get("wheres") for l in page.evaluate("() => window.__dgFirestoreListeners || []") if l.get("path") == "operations" and l.get("wheres")][0]

@@ -333,7 +333,7 @@
         });
       });
     }); }).catch(function (err) { d.error = String(err && err.message || err); return d; })
-      .then(function (x) { d.ready = true; watchCells(); return x; });
+      .then(function (x) { d.ready = true; watchCells(); if (d === data) { try { clockWatch(); } catch (e) { /* the clock is extra */ } } return x; });
     return d.loading;
   }
   function cellIdFor(a) {
