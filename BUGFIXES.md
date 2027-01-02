@@ -8522,3 +8522,19 @@ in `a-cell.html`). More → Clock was added too, for the session's
 operation. Test: `test_operation_clock` (375 px checks). `sw.js`
 `CACHE_NAME` v407.
 
+## Players: no Calendar tab (v3.48.2)
+
+Reported 2027-01-03 after v3.48.1: with the clock set on the right
+operation (BLISTER II, H-Cell: checked in the live, world-readable
+`operations` docs, `clock.on` true), a player's notebook showed no
+Calendar tab. Finishes v3.48.0's Field Notes side. Found: the watcher
+(`clockWatch`) ran only from `render()`, with the Cell known -- if the
+Agent's data finished loading after the page was drawn (and nothing
+redrew it), the notebook never looked for the clock. It now also starts
+when the data is ready (`loadData`), closed or open. Also likely on the
+first open after a deploy: the service worker serves the cached page
+first (stale-while-revalidate) and shows Update available · Reload; the
+new notebook comes with that reload. Not confirmed which of the two it
+was on the player's phone. Test: `test_operation_clock` ("watches ...
+before the notebook is opened"). `sw.js` `CACHE_NAME` v408.
+
