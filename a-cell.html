@@ -1012,6 +1012,9 @@
   .cell-ops-hd > span{ letter-spacing:.14em; text-transform:uppercase; font-size:10.5px; color:var(--ink-2); }
   .cell-op-row, .cell-op-form{ display:flex; align-items:center; gap:6px; padding:4px 0; border-bottom:1px dotted var(--rule); }
   .cell-op-name{ flex:1; min-width:0; font-family:'Special Elite',monospace; font-size:14px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  /* 2027-01-03: four buttons (Rename, Folder, Clock, Delete) don't fit a
+     phone's row: the name on its own line, the buttons wrapping under it. */
+  @media (max-width:640px){ .cell-op-row{ flex-wrap:wrap; } .cell-op-name{ flex:1 1 100%; } }
   .cell-op-f{ font:11.5px 'Courier Prime',monospace; color:var(--ink-2); padding:2px 0 6px; }
   .cell-op-f code{ background:rgba(0,0,0,.06); padding:0 5px; color:var(--ink); }
   .cell-op-f .warn{ color:var(--red-ink); }
