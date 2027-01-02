@@ -4708,7 +4708,7 @@ def test_acell_play_layouts(p):
     l = lay()
     # The notebook's 14 rows become 13: a 950px window fits 13 (maxRows, 2026-12-09).
     record("acell-layouts", "a layout rearranges the desk at once; what it doesn't use is put away",
-           l["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 13} and l.get("away") == ["pads", "mat"] and page.locator(".pd-drawer [data-pd=back][data-id=pads]").count() == 1
+           l["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 13} and l.get("away") == ["pads", "mat", "clock"] and page.locator(".pd-drawer [data-pd=back][data-id=pads]").count() == 1
            and "on" in page.get_attribute(".pd-drawer [data-pd=preset][data-n=Investigation]", "class"), str(l)[:300])
     # Mine: save this one, change it, come back to it.
     page.click(".pd-drawer [data-pd=mine-new]")
@@ -4716,9 +4716,9 @@ def test_acell_play_layouts(p):
     page.press(".pd-savename", "Enter")
     page.wait_for_selector(".pd-drawer [data-pd=mine][data-n='Thursday table']", timeout=3000)
     page.click(".pd-drawer [data-pd=preset][data-n=Compact]")
-    record("acell-layouts", "Compact puts everything out in 12 rows", max(r["y"] + r["h"] for r in lay()["items"].values()) == 12 and lay().get("away") == ["mat"], str(lay()["items"]))
+    record("acell-layouts", "Compact puts everything out in 12 rows", max(r["y"] + r["h"] for r in lay()["items"].values()) == 12 and lay().get("away") == ["mat", "clock"], str(lay()["items"]))
     page.click(".pd-drawer [data-pd=mine][data-n='Thursday table']")
-    record("acell-layouts", "a saved layout of my own comes back with a tap", lay()["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 13} and lay().get("away") == ["pads", "mat"], str(lay())[:200])
+    record("acell-layouts", "a saved layout of my own comes back with a tap", lay()["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 13} and lay().get("away") == ["pads", "mat", "clock"], str(lay())[:200])
     # Swap: Initiative dropped onto the tape deck, both about one size.
     page.click(".pd-drawer [data-pd=preset][data-n=Session]")
     before = lay()["items"]
@@ -6245,7 +6245,7 @@ def test_acell_mobile_play(p):
     record("acell-mobile-play", "Dice: the Dice Roller's Live Rolls", "DICE ROLLER" in page.inner_text(".acm-drp") and page.locator(".acm-drsel").count() == 1, "")
     page.click("#acm-fab")
     play_add = page.eval_on_selector_all(".acm-pi b", "els => els.map(e => e.textContent)")
-    record("acell-mobile-play", "the add button in Play: quick note, Add evidence, Release evidence, NPC, Agent, Tape, Session notes, Dice, End the game", play_add == ["Quick note", "Add evidence", "Release evidence", "NPC", "Agent", "Tape", "Session notes", "Dice", "End the game"], str(play_add))
+    record("acell-mobile-play", "the add button in Play: quick note, Add evidence, Release evidence, NPC, Agent, Tape, Session notes, Dice, Clock, End the game", play_add == ["Quick note", "Add evidence", "Release evidence", "NPC", "Agent", "Tape", "Session notes", "Dice", "Clock", "End the game"], str(play_add))
     page.click(".acm-pi[data-add=qnote]")
     page.click(".acm-qform [data-who='TOMA-RY02']")
     page.fill(".acm-qform input[name=t]", "Lied about the boat")
