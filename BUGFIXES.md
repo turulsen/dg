@@ -8510,3 +8510,15 @@ clock. One decision worth keeping: Next day 08:00 from the small hours
 past midnight doesn't skip a day. Test: `test_operation_clock`.
 `sw.js` `CACHE_NAME` v406.
 
+## A-Cell's phone: the clock and calendar couldn't be found (v3.48.1)
+
+Reported 2027-01-03, the day v3.48.0 went out: on the phone the Handler
+couldn't see the clock or the calendar (on the computer they could). The
+phone's Cells & operations is the computer's panel, and each operation's
+row got a fourth button (Clock) in v3.48.0 on a row that didn't wrap: the
+operation's name shrank to nothing and on a narrow iPhone the buttons ran
+past the edge. The row now wraps under the name (`@media (max-width:640px)`
+in `a-cell.html`). More → Clock was added too, for the session's
+operation. Test: `test_operation_clock` (375 px checks). `sw.js`
+`CACHE_NAME` v407.
+

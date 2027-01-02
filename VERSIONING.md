@@ -637,3 +637,9 @@ may be seen goes onto `operations/{id}.clock`. Deploy **hosting and
 Firestore rules** (`--only hosting,firestore:rules`). Shell cache
 `dg-hub-shell-v406`.
 
+**v3.48.1** (2027-01-03): **the clock on A-Cell's phone.** The Cells &
+operations row (Rename, Folder…, Clock, Delete) wraps on a phone, so Clock
+no longer falls off the screen; More → Clock opens the session's
+operation's clock (in Prep its set-up with the calendar, in Play the
+moving clock). Hosting only; shell cache `dg-hub-shell-v407`.
+

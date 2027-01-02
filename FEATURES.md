@@ -2264,6 +2264,9 @@ An operation's in-game date and time, `assets/op-clock.js` (`dgOpClock`).
   moon, % lit), −30m / +30m / +1h / +2h / +4h / Next day 08:00 (that
   morning if it's before 05:00) / Set… / Run, the next event and what the
   Agents see. It follows the session's operation.
+- **On A-Cell's phone** (v3.48.1): More → **Clock** (Prep: `prep()` for the
+  session's operation; Play: the Clock screen), besides Cells &
+  operations → Clock and Play's + → Clock.
 - **Field Notes.** `field-notes.js` watches `operations` where `cell_id` is
   the Agent's Cell; the one whose clock is on (the latest moved) shows as a
   chip over every page (`.fn-clock`) and in a Calendar tab, hidden while no
