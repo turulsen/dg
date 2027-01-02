@@ -1008,7 +1008,7 @@
   var PREP_ADD = [['ev', 'Evidence', 'photo, file, text, ID card', 'y'], ['sess', 'New Session', 'blank, template or a copy', 'y'], ['snote', 'Session note', 'vault, Doc, HTML page', 'or'], ['npc', 'NPC', 'DEX · HP · WP · SAN', 'pu'],
     ['anote', 'Agent note', 'into an Agent\'s file', 'pk'], ['tape', 'Tape', 'for this session', 'wh'], ['cell', 'Cell', 'a group of Agents', 'bl'], ['op', 'Operation', 'evidence folders, sessions, tapes', 'gr']];
   var PLAY_ADD = [['qnote', 'Quick note', 'the session or an Agent', 'y'], ['qev', 'Add evidence', 'quickly, to the Cell and operation', 'gr'], ['rel', 'Release evidence', 'hand it to the players', 'or'], ['npc', 'NPC', 'into initiative', 'pu'],
-    ['agent', 'Agent', 'their sheet, read only', 'pk'], ['console', 'Tape', 'the console: decks, tracks, loops', 'bl'], ['notes', 'Session notes', 'the notes for this game', 'gr'], ['dice', 'Dice', 'live rolls', 'y'], ['end', 'End the game', 'to Debrief', 'wh']];
+    ['agent', 'Agent', 'their sheet, read only', 'pk'], ['console', 'Tape', 'the console: decks, tracks, loops', 'bl'], ['notes', 'Session notes', 'the notes for this game', 'gr'], ['dice', 'Dice', 'live rolls', 'y'], ['clock', 'Clock', 'the operation\'s time', 'or'], ['end', 'End the game', 'to Debrief', 'wh']];
   var ADD_ACTIONS = {};
   function addSheet() {
     var set = st.mode === 'play' ? PLAY_ADD : PREP_ADD;
@@ -1068,6 +1068,7 @@
   ADD_ACTIONS.end = function () { setMode('debrief'); };
   ADD_ACTIONS.pads = function () { go('pads'); };
   ADD_ACTIONS.dice = function () { go('dice'); };
+  ADD_ACTIONS.clock = function () { go('clock'); };
   // Tape (Play, 2026-10-30): the Music tab, at the console.
   ADD_ACTIONS.console = function () {
     go('music');

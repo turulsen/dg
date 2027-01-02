@@ -405,10 +405,10 @@
   /* ── DOM ── */
   var TRI = url('assets/delta-green-triangle.png');
   var TABS = [
-    { view: 'notes', label: 'Notes' }, { view: 'evidence', label: 'Evidences' }, { view: 'mat', label: 'Mat' },
+    { view: 'notes', label: 'Notes' }, { view: 'evidence', label: 'Evidences' }, { view: 'mat', label: 'Mat' }, { view: 'calendar', label: 'Calendar' },
     { view: 'rules', label: 'Rules' }, { view: 'settings', label: 'Settings' }
   ];
-  var VIEWS = ['agentfile', 'fieldid', 'req', 'dice', 'notes', 'evidence', 'mat', 'rules', 'settings'];
+  var VIEWS = ['agentfile', 'fieldid', 'req', 'dice', 'notes', 'evidence', 'mat', 'calendar', 'rules', 'settings'];
 
   // The Agent File paper (assets/agent-sheet.js + .css) is shared with
   // the Agent Hub roster; pages that don't load it get it from here,
@@ -539,6 +539,7 @@
           '<div class="fn-booklet"><div class="fn-paper">' +
             '<div class="fn-page-head"><div class="fn-page-kicker"><span data-fn-slot="kicker"></span><span data-fn-slot="meta"></span></div>' +
             '<div class="fn-page-title" data-fn-slot="title"></div></div>' +
+            '<div class="fn-clock" data-fn-slot="clock" hidden></div>' +
             '<div class="fn-page-body" data-fn-slot="body"></div>' +
             '<div class="fn-page-body" data-fn-slot="dice" hidden><div class="fn-dice-host" data-fn-slot="dice-host"></div></div>' +
             '<div class="fn-page-body fn-flush" data-fn-slot="embed-req" hidden></div>' +
@@ -546,7 +547,7 @@
             '<div class="fn-page-body fn-flush" data-fn-slot="embed-notes" hidden></div>' +
           '</div></div>' +
           '<div class="fn-tabs">' +
-            TABS.map(function (t) { return '<button type="button" class="fn-tab" data-view="' + t.view + '"><span>' + t.label + '</span></button>'; }).join('') +
+            TABS.map(function (t) { return '<button type="button" class="fn-tab" data-view="' + t.view + '"' + (t.view === 'calendar' ? ' hidden' : '') + '><span>' + t.label + '</span></button>'; }).join('') +
             '<button type="button" class="fn-tab fn-tab-split" data-fn="split" aria-pressed="false" title="Split: the Agent File on the left page, this tab\'s page on the right"><span>Split</span></button>' +
           '</div>' +
         '</div>' +
@@ -908,6 +909,7 @@
     req: ['Request for Materiel & Disbursement', 'Requisition'],
     dice: ['Percentile & Dice', 'Dice Roller'],
     notes: ['Your Tab', 'Notes'],
+    calendar: ['Operation Time', 'Calendar'],
     evidence: ['Evidence Locker — Read Only', 'Evidences'],
     rules: ['Quick Lookup', 'Rules Reference'],
     settings: ['This Device', 'Settings']
@@ -1047,8 +1049,60 @@
     });
   }
 
+  /* ── The operation clock (2027-01-02, assets/op-clock.js): the Cell's
+     operation whose clock the Handler has on, as far as they allow -- a
+     chip over every page and the Calendar tab (hidden otherwise). ── */
+  var clk = { cell: null, off: null, pub: null, opName: '', month: 0, tick: 0 };
+  function clockWatch() {
+    var a = currentAgent(), cellId = a && data.ready ? cellIdFor(a) : '';
+    if (!cellId || /^solo:/.test(cellId)) cellId = '';
+    if (cellId === clk.cell) return;
+    if (clk.off) { clk.off(); clk.off = null; }
+    clk.cell = cellId; clk.pub = null; clk.month = 0;
+    clockPaint();
+    if (!cellId) return;
+    loadScriptOnce(url('assets/op-clock.js'), function () { return !!window.dgOpClock; }).then(function () { return fb(); }).then(function (f) {
+      if (clk.cell !== cellId) return;
+      try {
+        clk.off = f.firestore().collection('operations').where('cell_id', '==', cellId).onSnapshot(function (snap) {
+          var ops = [];
+          snap.forEach(function (d) { ops.push(Object.assign({ operation_id: d.id }, d.data() || {})); });
+          var o = window.dgOpClock.pick(ops);
+          clk.pub = o ? o.clock : null; clk.opName = o ? (o.name || '') : '';
+          clockPaint();
+        }, function () { /* no clock shown */ });
+      } catch (e) { /* no live reads here: no clock */ }
+    }).catch(function () {});
+  }
+  function clockPaint() {
+    var C = window.dgOpClock, on = !!(C && clk.pub && clk.pub.on), el = root ? slot('clock') : null;
+    if (el) { var h = on ? C.chipHtml(clk.pub) : ''; el.innerHTML = h; el.hidden = !h || state.view === 'calendar'; }
+    var tab = root ? root.querySelector('.fn-tab[data-view="calendar"]') : null;
+    if (tab) tab.hidden = !on;
+    if (state.open && state.view === 'calendar') { var b = slot('body'); if (b && b.hasAttribute('data-oc-on')) drawCalendar(b); }
+    clearInterval(clk.tick);
+    if (on && clk.pub.running) clk.tick = setInterval(clockPaint, 30000);
+  }
+  function drawCalendar(body) {
+    var C = window.dgOpClock;
+    body.setAttribute('data-oc-on', '1');
+    if (!C || !clk.pub || !clk.pub.on) { body.innerHTML = '<p class="fn-muted">No operation clock is running for your Cell.</p>'; return; }
+    body.innerHTML = C.pageHtml(clk.pub, clk.opName, clk.month);
+  }
+  function pageCalendar(body) {
+    drawCalendar(body);
+    body.onclick = function (e) {
+      var nav = e.target.closest('[data-oc-month]'), C = window.dgOpClock;
+      if (!nav || !C || !clk.pub) return;
+      var d = new Date(clk.month || C.current(clk.pub));
+      clk.month = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + +nav.getAttribute('data-oc-month'), 1);
+      drawCalendar(body);
+    };
+  }
+
   function render() {
     if (matView && state.view !== 'mat') { matView.destroy(); matView = null; }
+    try { clockWatch(); } catch (e) { /* the clock is extra */ }
     if (boardView) { boardView.destroy(); boardView = null; }
     if (!state.open) return;
     if (splitOn() && state.view === 'agentfile') state.view = state.splitView;
@@ -1071,14 +1125,15 @@
     if (split) renderSplitLeft();
     if (persistentSlot === 'embed-notes') { pageNotesPage(slot('embed-notes')); return; }
     var body = slot('body');
-    if (!persistentSlot) { body.innerHTML = ''; body.scrollTop = 0; body.onclick = null; }
+    if (!persistentSlot) { body.innerHTML = ''; body.scrollTop = 0; body.onclick = null; body.removeAttribute('data-oc-on'); }
+    clockPaint();
     if (kind === 'notes') { pageNotesSpread(); return; }
     if (kind === 'mat') { var sp = slot('spread'); sp.innerHTML = '<div class="fn-mat-spread"></div>'; pageMat(sp.firstChild); return; }
     if (kind === 'board') { var sb2 = slot('spread'); sb2.innerHTML = '<div class="fn-board-spread"></div>'; pageEvidence(sb2.firstChild); return; }
     if (kind === 'fab' || persistentSlot === 'embed-fab') { pageFabricator(spread ? slot('spread') : slot('embed-fab'), spread); return; }
     var fn = {
       agentfile: pageAgentFile, fieldid: pageFieldId, req: pageRequisition, dice: pageDice,
-      notes: pageQuickNotes, evidence: pageEvidence, mat: pageMat, rules: pageRules, settings: pageSettings
+      notes: pageQuickNotes, evidence: pageEvidence, mat: pageMat, calendar: pageCalendar, rules: pageRules, settings: pageSettings
     }[view];
     if (fn) fn(body);
   }

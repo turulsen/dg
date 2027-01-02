@@ -4708,7 +4708,7 @@ def test_acell_play_layouts(p):
     l = lay()
     # The notebook's 14 rows become 13: a 950px window fits 13 (maxRows, 2026-12-09).
     record("acell-layouts", "a layout rearranges the desk at once; what it doesn't use is put away",
-           l["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 13} and l.get("away") == ["pads", "mat"] and page.locator(".pd-drawer [data-pd=back][data-id=pads]").count() == 1
+           l["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 13} and l.get("away") == ["pads", "mat", "clock"] and page.locator(".pd-drawer [data-pd=back][data-id=pads]").count() == 1
            and "on" in page.get_attribute(".pd-drawer [data-pd=preset][data-n=Investigation]", "class"), str(l)[:300])
     # Mine: save this one, change it, come back to it.
     page.click(".pd-drawer [data-pd=mine-new]")
@@ -4716,9 +4716,9 @@ def test_acell_play_layouts(p):
     page.press(".pd-savename", "Enter")
     page.wait_for_selector(".pd-drawer [data-pd=mine][data-n='Thursday table']", timeout=3000)
     page.click(".pd-drawer [data-pd=preset][data-n=Compact]")
-    record("acell-layouts", "Compact puts everything out in 12 rows", max(r["y"] + r["h"] for r in lay()["items"].values()) == 12 and lay().get("away") == ["mat"], str(lay()["items"]))
+    record("acell-layouts", "Compact puts everything out in 12 rows", max(r["y"] + r["h"] for r in lay()["items"].values()) == 12 and lay().get("away") == ["mat", "clock"], str(lay()["items"]))
     page.click(".pd-drawer [data-pd=mine][data-n='Thursday table']")
-    record("acell-layouts", "a saved layout of my own comes back with a tap", lay()["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 13} and lay().get("away") == ["pads", "mat"], str(lay())[:200])
+    record("acell-layouts", "a saved layout of my own comes back with a tap", lay()["items"].get("notebook") == {"x": 0, "y": 0, "w": 6, "h": 13} and lay().get("away") == ["pads", "mat", "clock"], str(lay())[:200])
     # Swap: Initiative dropped onto the tape deck, both about one size.
     page.click(".pd-drawer [data-pd=preset][data-n=Session]")
     before = lay()["items"]
@@ -6245,7 +6245,7 @@ def test_acell_mobile_play(p):
     record("acell-mobile-play", "Dice: the Dice Roller's Live Rolls", "DICE ROLLER" in page.inner_text(".acm-drp") and page.locator(".acm-drsel").count() == 1, "")
     page.click("#acm-fab")
     play_add = page.eval_on_selector_all(".acm-pi b", "els => els.map(e => e.textContent)")
-    record("acell-mobile-play", "the add button in Play: quick note, Add evidence, Release evidence, NPC, Agent, Tape, Session notes, Dice, End the game", play_add == ["Quick note", "Add evidence", "Release evidence", "NPC", "Agent", "Tape", "Session notes", "Dice", "End the game"], str(play_add))
+    record("acell-mobile-play", "the add button in Play: quick note, Add evidence, Release evidence, NPC, Agent, Tape, Session notes, Dice, Clock, End the game", play_add == ["Quick note", "Add evidence", "Release evidence", "NPC", "Agent", "Tape", "Session notes", "Dice", "Clock", "End the game"], str(play_add))
     page.click(".acm-pi[data-add=qnote]")
     page.click(".acm-qform [data-who='TOMA-RY02']")
     page.fill(".acm-qform input[name=t]", "Lied about the boat")
@@ -13147,6 +13147,105 @@ def test_notes_reload_shows_own_previous_blocks(p):
     return errs
 
 
+def test_operation_clock(p):
+    """2027-01-02: the operation clock. Prep (Cells & ops → Clock): the
+    start, what the Agents see, key events typed or read from a note's
+    timeline ("12. Jan. 1990. 21:40 ..."). The whole clock stays in
+    op_clocks (Handler only); operations/{id}.clock carries only what the
+    Agents may see. Play's Clock block moves it (30m, 1h, 2h, 4h, next day
+    08:00). Field Notes: a chip over the page and a Calendar tab."""
+    page, errs = open_acell_shell(p)
+    page.evaluate("() => dgVault.load().then(() => dgVault.save('Pale Lantern/Timeline.md', '# Timeline\\n- 12. Jan. 1990. 21:40 — Cohen leaves the bar\\n- 13. Jan. 1990. 02:00 Lights out at the Harrow house\\n| Date | Time | What |\\n|---|---|---|\\n| 14 Jan 1990 | 09:00 | Funeral at St. Agnes |\\n- Day 3, 18:30 Car found\\n'))")
+    page.evaluate("() => dgOpClock.prep('op_pl', 'Pale Lantern')")
+    page.wait_for_selector(".oc-prep [data-oc-sd]", timeout=6000)
+    page.fill(".oc-prep [data-oc-st]", "20:00")
+    page.fill(".oc-prep [data-oc-sd]", "1990-01-12")
+    page.dispatch_event(".oc-prep [data-oc-sd]", "change")
+    start = 632174400000  # 1990-01-12 20:00 UTC
+    wait_for_condition(lambda: (fs_doc(page, "op_clocks/op_pl") or {}).get("now") == start, timeout_ms=5000)
+    pub = (fs_doc(page, "operations/op_pl") or {}).get("clock") or {}
+    record("op-clock", "Prep: the start sets the clock; the Agents' copy goes onto the operation (on, the switches)",
+           (fs_doc(page, "op_clocks/op_pl") or {}).get("start") == start and pub.get("on") is True and pub.get("now") == start and pub.get("show", {}).get("moon") is True,
+           json.dumps(pub)[:300])
+    # From my notes: the note's timeline read, ticked, added.
+    page.click(".oc-prep [data-oc-from]")
+    page.click(".vn-pi[data-vpath='Pale Lantern/Timeline.md']")
+    page.wait_for_selector(".oc-found [data-oc-fi]", timeout=5000)
+    found = page.inner_text(".oc-found")
+    record("op-clock", "From my notes reads the note's timeline: 12. Jan. 1990. 21:40, a table row, Day 3",
+           page.locator(".oc-found [data-oc-fi]").count() == 4 and "Cohen leaves the bar" in found and "Funeral at St. Agnes" in found and "Car found" in found, found)
+    page.select_option(".oc-found [data-oc-fwho]", "shown")
+    page.click(".oc-found [data-oc-fadd]")
+    wait_for_condition(lambda: len((fs_doc(page, "op_clocks/op_pl") or {}).get("events") or []) == 4, timeout_ms=5000)
+    evs = {e["title"]: e for e in (fs_doc(page, "op_clocks/op_pl") or {}).get("events") or []}
+    record("op-clock", "the events keep their date and time (Day 3 counted from the start)",
+           evs.get("Cohen leaves the bar", {}).get("at") == 632180400000 and evs.get("Car found", {}).get("at") == 632341800000 and evs.get("Funeral at St. Agnes", {}).get("allDay") is False,
+           json.dumps(evs)[:400])
+    # Only me / Once it's passed stay off the Agents' copy.
+    def set_who(title, who):
+        row = page.locator(".oc-ev", has_text=title)
+        row.locator("[data-oc-who]").select_option(who)
+    set_who("Lights out at the Harrow house", "me")
+    wait_for_condition(lambda: len(((fs_doc(page, "operations/op_pl") or {}).get("clock") or {}).get("events") or []) == 3, timeout_ms=5000)
+    set_who("Cohen leaves the bar", "passed")
+    wait_for_condition(lambda: len(((fs_doc(page, "operations/op_pl") or {}).get("clock") or {}).get("events") or []) == 2, timeout_ms=5000)
+    titles = [e["title"] for e in ((fs_doc(page, "operations/op_pl") or {}).get("clock") or {}).get("events") or []]
+    record("op-clock", "an Only me event, and a Once it's passed one still ahead, never reach the Agents' copy",
+           "Lights out at the Harrow house" not in titles and "Cohen leaves the bar" not in titles and "Funeral at St. Agnes" in titles, str(titles))
+    page.uncheck(".oc-prep [data-oc-show=moon]")
+    wait_for_condition(lambda: ((fs_doc(page, "operations/op_pl") or {}).get("clock") or {}).get("show", {}).get("moon") is False, timeout_ms=5000)
+    page.select_option(".oc-prep [data-oc-time]", "part")
+    wait_for_condition(lambda: ((fs_doc(page, "operations/op_pl") or {}).get("clock") or {}).get("show", {}).get("time") == "part", timeout_ms=5000)
+    record("op-clock", "a switch changes the Agents' copy at once (moon off, time as part of day)", True, "")
+    page.click(".vn-modal [data-vclose]") if page.locator(".vn-modal [data-vclose]").count() else None
+    # Play: the Clock block moves it.
+    page.evaluate("() => { var h = document.createElement('div'); h.id = 'oc-host'; h.style.width = '560px'; document.body.appendChild(h); window.__ocb = dgOpClock.block(h, { opId: 'op_pl' }); }")
+    wait_for_condition(lambda: page.locator("#oc-host [data-oc-step='240']").count() == 1, timeout_ms=6000)
+    steps = page.evaluate("() => Array.prototype.map.call(document.querySelectorAll('#oc-host [data-oc-step]'), b => b.textContent)")
+    record("op-clock", "Play: −30m, +30m, +1h, +2h, +4h, Next day 08:00, Set…, Run",
+           steps == ["−30m", "+30m", "+1h", "+2h", "+4h"] and page.locator("#oc-host [data-oc-morning]").count() == 1 and page.locator("#oc-host [data-oc-run]").count() == 1, str(steps))
+    page.click("#oc-host [data-oc-step='240']")
+    wait_for_condition(lambda: (fs_doc(page, "op_clocks/op_pl") or {}).get("now") == start + 4 * 3600000, timeout_ms=5000)
+    titles = [e["title"] for e in ((fs_doc(page, "operations/op_pl") or {}).get("clock") or {}).get("events") or []]
+    record("op-clock", "+4h moves it; an event Once it's passed is revealed once the clock is past it",
+           "Cohen leaves the bar" in titles and "Lights out at the Harrow house" not in titles, str(titles))
+    page.click("#oc-host [data-oc-morning]")
+    wait_for_condition(lambda: (fs_doc(page, "op_clocks/op_pl") or {}).get("now") == 632188800000 + 8 * 3600000, timeout_ms=5000)
+    record("op-clock", "Next day 08:00 (from the small hours: that morning)", (fs_doc(page, "op_clocks/op_pl") or {}).get("now") == 632188800000 + 8 * 3600000,
+           str((fs_doc(page, "op_clocks/op_pl") or {}).get("now")))
+    record("op-clock", "the block names the next event (Only me shows for the Handler)",
+           "Funeral at St. Agnes" in page.inner_text("#oc-host .oc-next"), page.inner_text("#oc-host"))
+    record("op-clock", "the Cells & ops Clock button is there", page.evaluate("() => typeof dgOpClock.prep === 'function'"), "")
+    pub = (fs_doc(page, "operations/op_pl") or {}).get("clock")
+    record("op-clock", "no JS errors (A-Cell clock)", not errs, str(errs))
+    page.close()
+    # Field Notes: the chip and the Calendar tab, as far as the switches allow.
+    fd = _field_notes_docs()
+    page, errs = _field_notes_page(p, docs=fd)
+    page.goto(f"{BASE}/agent-hub.html", wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_function("() => window.dgFieldNotes && window.dgFieldNotes.isHost", timeout=10000)
+    page.click("#fn-closed .fn-cover")
+    wait_for_condition(lambda: any(l.get("path") == "operations" and l.get("wheres") for l in page.evaluate("() => window.__dgFirestoreListeners || []")), timeout_ms=10000)
+    wh = [l.get("wheres") for l in page.evaluate("() => window.__dgFirestoreListeners || []") if l.get("path") == "operations" and l.get("wheres")][0]
+    hidden_before = page.evaluate("() => document.querySelector('#fn-veil .fn-tab[data-view=calendar]').hidden")
+    pub2 = dict(pub, show=dict(pub["show"], moon=True, time="exact", calendar=True))
+    push_firestore_snapshot(page, "operations", wh, [{"id": "op_x", "operation_id": "op_x", "cell_id": FN_CELL, "name": "Pale Lantern", "clock": pub2}])
+    wait_for_condition(lambda: page.is_visible("#fn-veil .fn-clock .oc-chip"), timeout_ms=5000)
+    chip = page.inner_text("#fn-veil .fn-clock")
+    record("op-clock", "Field Notes: the chip over the page (time, date, moon) and the Calendar tab appear only with a clock on",
+           hidden_before and "08:00" in chip and "Sat 13 Jan 1990" in chip and not page.evaluate("() => document.querySelector('#fn-veil .fn-tab[data-view=calendar]').hidden"), chip)
+    page.click("#fn-veil .fn-tab[data-view=calendar]")
+    wait_for_condition(lambda: "Coming up" in page.inner_text("#fn-veil"), timeout_ms=5000)
+    txt = page.inner_text("#fn-veil [data-fn-slot=body]")
+    record("op-clock", "the Calendar tab: what's coming, what's passed, the month; never an Only me event",
+           "Funeral at St. Agnes" in txt and "Cohen leaves the bar" in txt and "Lights out" not in txt and page.locator("#fn-veil .oc-cal .oc-d").count() >= 28, txt[:400])
+    push_firestore_snapshot(page, "operations", wh, [{"id": "op_x", "operation_id": "op_x", "cell_id": FN_CELL, "name": "Pale Lantern", "clock": dict(pub2, show=dict(pub2["show"], time="part", moon=False, calendar=False))}])
+    wait_for_condition(lambda: "Morning" in page.inner_text("#fn-veil [data-fn-slot=body]"), timeout_ms=5000)
+    txt2 = page.inner_text("#fn-veil [data-fn-slot=body]")
+    record("op-clock", "switched: time as part of day, no moon, no calendar", "08:00" not in txt2 and "Waxing" not in txt2 and "Waning" not in txt2 and page.locator("#fn-veil .oc-cal").count() == 0, txt2[:300])
+    record("op-clock", "no JS errors (Field Notes clock)", not errs, str(errs))
+    page.close()
+
 def test_cell_lookup_fails_notes_and_mat(p):
     """2026-12-16 (#149, #150): when the Cells couldn't be read, the
     notebook and the Notes page took the Agent to be in no Cell
@@ -18449,6 +18548,7 @@ def main():
         safe(test_notes_reload_shows_own_previous_blocks, browser, area="notes")
         safe(test_notes_code_url_param, browser, area="notes")
         safe(test_cell_lookup_fails_notes_and_mat, browser, area="notes")
+        safe(test_operation_clock, browser, area="op-clock")
         safe(test_notes_solo_mode_for_unassigned_agent, browser, area="notes")
 
         safe(test_split_view_retired, browser, area="notebook")

@@ -29,16 +29,16 @@
 
   var OBJ = {
     dossiers: 'Initiative', dice: 'Dice Roller', notebook: 'Notebook',
-    deck: 'Tape deck', pad: 'Quick notes', evidence: 'Evidence box', pads: 'Effect pads', mat: 'Combat mat'
+    deck: 'Tape deck', pad: 'Quick notes', evidence: 'Evidence box', pads: 'Effect pads', mat: 'Combat mat', clock: 'Clock'
   };
   // A 12-column grid of 58px rows: each object { x, y, w, h } in cells.
   // Kept on this device (dg_acell_desk_v3); objects put away sit in `away`.
   var KEY3 = 'dg_acell_desk_v3', COLS = 12, ROW = 58, GAP = 12;
-  var MIN = { dossiers: [3, 4], dice: [2, 2], notebook: [3, 4], deck: [3, 7], pad: [2, 2], evidence: [2, 2], pads: [2, 2], mat: [5, 6] };
+  var MIN = { dossiers: [3, 4], dice: [2, 2], notebook: [3, 4], deck: [3, 7], pad: [2, 2], evidence: [2, 2], pads: [2, 2], mat: [5, 6], clock: [3, 3] };
   var DEFAULT = { gaps1: true, items: {
     deck: { x: 0, y: 0, w: 4, h: 9 }, pads: { x: 4, y: 0, w: 5, h: 3 }, pad: { x: 9, y: 0, w: 3, h: 4 },
     notebook: { x: 4, y: 3, w: 5, h: 15 }, evidence: { x: 9, y: 4, w: 3, h: 4 }, dossiers: { x: 9, y: 8, w: 3, h: 10 }, dice: { x: 0, y: 9, w: 4, h: 6 }
-  }, away: ['mat'] };
+  }, away: ['mat', 'clock'] };
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   var L = (function () {
     var l = A.store(KEY3, null);
@@ -46,6 +46,8 @@
     l.away = (l.away || []).filter(function (id) { return OBJ[id]; });
     // The combat mat (2026-11-17) comes put away: Combat or the drawer brings it out.
     if (!l.items.mat && l.away.indexOf('mat') < 0) l.away.push('mat');
+    // The operation clock (2027-01-02) too: + Clock in Arrange brings it out.
+    if (!l.items.clock && l.away.indexOf('clock') < 0) l.away.push('clock');
     Object.keys(OBJ).forEach(function (id) { if (!l.items[id] && l.away.indexOf(id) < 0 && DEFAULT.items[id]) l.items[id] = clone(DEFAULT.items[id]); });
     var tall = ['notebook', 'mat'].map(function (id) { return l.items[id] ? l.items[id].h : 0; });
     Object.keys(l.items).forEach(function (id) { if (!OBJ[id] || l.away.indexOf(id) >= 0) delete l.items[id]; else fit(l.items[id], id); });
@@ -224,7 +226,18 @@
   function drawAll() {
     var s = A.session();
     if (!s || !panel.querySelector('.pd-grid')) return;
-    drawDossiers(s); drawNotebook(s); drawPad(s); drawDeck(s); drawEvidence(s); drawPads(s); placeDice(); drawMat(s);
+    drawDossiers(s); drawNotebook(s); drawPad(s); drawDeck(s); drawEvidence(s); drawPads(s); placeDice(); drawMat(s); drawClock();
+  }
+  // The operation clock (assets/op-clock.js): the session's operation's.
+  function drawClock() {
+    var el = ob('clock'), C = window.dgOpClock;
+    if (!el || !C) return;
+    if (el._oc) { el._oc.refresh(); return; }
+    el._oc = C.block(el, {
+      opId: function () { var s2 = A.session(); return (s2 && s2.operation_id) || ''; },
+      opName: function (id) { var T = window.dgTapes, o = T && T.operation ? T.operation(id) : null; return (o && o.name) || id; },
+      noOp: 'This session has no operation: its clock shows here once it has one.'
+    });
   }
 
   /* ── The combat mat (assets/acell-mat.js): the Cell's mat, drawn here,

@@ -3407,6 +3407,7 @@
         return '<div class="cell-op-row"><span class="cell-op-name">' + escapeHtml(o.name || o.operation_id) + '</span>' +
           '<button type="button" class="paper-btn" data-op-rename="' + escapeHtml(o.operation_id) + '" data-op-cell="' + escapeHtml(c.cell_id) + '">Rename</button>' +
           '<button type="button" class="paper-btn" data-op-folder="' + escapeHtml(o.operation_id) + '" data-op-cell="' + escapeHtml(c.cell_id) + '">Folder&hellip;</button>' +
+          '<button type="button" class="paper-btn" data-op-clock="' + escapeHtml(o.operation_id) + '" data-op-clockname="' + escapeHtml(o.name || o.operation_id) + '">Clock' + (o.clock && o.clock.on ? ' &middot; on' : '') + '</button>' +
           '<button type="button" class="paper-btn cell-op-del" data-op-del="' + escapeHtml(o.operation_id) + '">Delete</button></div>' + folderLine(o, c);
       }).join('') +
       (ed && !ed.op ? form(null) : '') +
@@ -3442,8 +3443,10 @@
     });
   }
   function opAct(e) {
-    var b = e.target.closest('[data-op-new],[data-op-rename],[data-op-del],[data-op-save],[data-op-cancel],[data-op-folder],[data-op-pickok],[data-op-pickx]');
+    var b = e.target.closest('[data-op-new],[data-op-rename],[data-op-del],[data-op-save],[data-op-cancel],[data-op-folder],[data-op-pickok],[data-op-pickx],[data-op-clock]');
     if (!b || !groupsEl.contains(b)) return;
+    // The operation clock (2027-01-02, assets/op-clock.js).
+    if (b.hasAttribute('data-op-clock')) { if (window.dgOpClock) window.dgOpClock.prep(b.getAttribute('data-op-clock'), b.getAttribute('data-op-clockname')); return; }
     var T = window.dgTapes, all = T && T.operations ? T.operations() : [];
     if (b.hasAttribute('data-op-folder')) {
       var fid = b.getAttribute('data-op-folder');
@@ -8176,6 +8179,7 @@
 <script src="assets/acell-icons.js"></script>
 <script src="assets/acell-vault-media.js"></script>
 <script src="assets/acell-vault.js"></script>
+<script src="assets/op-clock.js"></script>
 <script src="assets/acell-sessions.js"></script>
 <script src="assets/acell-tapes.js"></script>
 <script src="assets/acell-shell.js"></script>

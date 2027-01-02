@@ -32,7 +32,7 @@
    through this whole migration -- not random flakiness, one bad path
    silently breaking the update mechanism itself.
    ══════════════════════════════════════════════ */
-const CACHE_NAME = 'dg-hub-shell-v405';
+const CACHE_NAME = 'dg-hub-shell-v406';
 
 const SHELL_FILES = [
   './',
@@ -66,6 +66,7 @@ const SHELL_FILES = [
   'assets/field-notes.css',
   'assets/evidence-viewer.js',
   'assets/pdf-thumb.js',
+  'assets/op-clock.js',
   'assets/evidence-md.js',
   'assets/tour.js',
   'assets/arrival.js',
