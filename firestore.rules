@@ -212,6 +212,25 @@ service cloud.firestore {
         allow update, delete: if isHandler()
           || (isSignedIn() && resource.data.agent_code == agentCode());
       }
+
+      // cells/{cellId}/clock_events/{id} -- the Agents' own events on the
+      // operation clock (2027-01-03, assets/op-clock.js): Only me (priv) or
+      // the Cell's. A Cell member reads the shared ones and their own; each
+      // writes only their own; the Handler reads and writes all.
+      match /clock_events/{eventId} {
+        function clockEvOk() {
+          return request.resource.data.keys().hasOnly(['op', 'by', 'name', 'title', 'at', 'allDay', 'priv', 'created_at'])
+            && request.resource.data.by == agentCode()
+            && request.resource.data.op is string
+            && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
+            && request.resource.data.at is number && request.resource.data.priv is bool;
+        }
+        allow read: if isHandler()
+          || (isCellMember(cellId) && (resource.data.priv == false || resource.data.by == agentCode()));
+        allow create: if isHandler() || (isCellMember(cellId) && clockEvOk());
+        allow update: if isHandler() || (isCellMember(cellId) && resource.data.by == agentCode() && clockEvOk());
+        allow delete: if isHandler() || (isCellMember(cellId) && resource.data.by == agentCode());
+      }
     }
 
     // radio/{channel} -- mirrors RadioChannels (Now Playing). Read is

@@ -273,7 +273,8 @@
     var mo = moon(t), main = s.time === 'exact' ? time(t) : s.time === 'part' ? part(t) : '';
     var dline = (s.date || s.weekday) ? date(t, { weekday: s.weekday, date: s.date }) : '';
     var sub = [s.time === 'part' && s.date === false && s.weekday === false ? '' : '', s.moon ? mo.name + (who === 'handler' ? ' · ' + Math.round(mo.lit * 100) + '% lit' : '') : ''].filter(Boolean).join(' · ');
-    return '<div class="oc-face">' + (s.moon ? moonSvg(mo.f, 30) : '') +
+    // The Agents' copy is on paper (2027-01-03): a typed index card.
+    return '<div class="oc-face' + (who === 'handler' ? '' : ' oc-paper') + '">' + (s.moon ? moonSvg(mo.f, 30) : '') +
       (main ? '<span class="oc-tm' + (s.time === 'part' ? ' part' : '') + '">' + esc(main) + '</span>' : '') +
       '<span class="oc-dt">' + (dline ? '<b>' + esc(dline) + '</b>' : '') + (sub ? '<span>' + esc(sub) + '</span>' : '') + (c.running ? '<span class="oc-run">running</span>' : '') + '</span></div>';
   }
@@ -291,7 +292,7 @@
     for (var k = 1; k <= days; k++) {
       var isToday = today && today.getUTCFullYear() === y && today.getUTCMonth() === m && today.getUTCDate() === k;
       h += '<span class="oc-d' + (isToday ? ' today' : '') + '"><span class="oc-n">' + k + '</span>' + (opts.moon !== false ? moonSvg(moon(Date.UTC(y, m, k, 21)).f, 12) : '') +
-        (byDay[k] || []).map(function (e) { return '<span class="oc-e' + (e.who === 'me' ? ' me' : '') + '" title="' + esc(when(e) + ' ' + e.title) + '">' + (e.allDay ? '' : esc(time(e.at)) + ' ') + esc(e.title) + '</span>'; }).join('') + '</span>';
+        (byDay[k] || []).map(function (e) { return '<span class="oc-e' + (e.who === 'me' ? ' me' : (e.who === 'agent' || e.by) ? ' ag' : '') + '" title="' + esc(when(e) + ' ' + e.title) + '">' + (e.allDay ? '' : esc(time(e.at)) + ' ') + esc(e.title) + '</span>'; }).join('') + '</span>';
     }
     return h + '</div>';
   }
@@ -302,7 +303,17 @@
     var V = window.dgVault;
     if (!V || !V.modal) return;
     var w = V.modal('<div class="vn-mh"><b>Clock · ' + esc(opName || opId) + '</b><button type="button" data-vclose>✕</button></div><div class="oc-prep"><div class="vn-empty">Loading…</div></div>', 'vn-wide oc-modal');
-    var box = w.querySelector('.oc-prep'), c = null, found = null, editing = '', msg = '', month = 0, moving = false;
+    var box = w.querySelector('.oc-prep'), c = null, found = null, editing = '', msg = '', month = 0, moving = false, agents = [];
+    // The Agents' own events (2027-01-03), every one, private ones too.
+    var T = window.dgTapes, opRec = T && T.operation ? T.operation(opId) : null;
+    var offAg = watchCellEvents(opRec && opRec.cell_id, opId, function (list) { agents = list; if (!w.isConnected) { offAg(); return; } if (c) draw(); });
+    function agentsHtml() {
+      if (!agents.length) return '';
+      return '<h4>From the Agents · ' + agents.length + '</h4>' + agents.slice().sort(function (a, b) { return a.at - b.at; }).map(function (e) {
+        return '<div class="oc-ev oc-agev" data-oc-agid="' + esc(e.id) + '"><span class="oc-evt">' + esc(when(e)) + '</span><span class="oc-evn">' + esc(e.title) + '</span>' +
+          '<span class="oc-tag ' + (e.priv ? 'me' : 'cl') + '">' + esc((e.name || e.by) + ' · ' + (e.priv ? 'private' : 'Cell')) + '</span><button type="button" class="vn-btn vn-del" data-oc-agdel aria-label="Delete it">✕</button></div>';
+      }).join('');
+    }
     function moveHtml(evs) {
       var y = mostYear(evs.map(function (e) { return e.at; }).concat(c.start ? [c.start] : []));
       return '<div class="oc-yr" data-oc-movebox><div class="oc-row"><b>Every event into year</b><input type="number" class="oc-in" data-oc-myear min="1" max="9999" style="width:84px" value="' + y + '" data-was="' + y + '">' +
@@ -333,9 +344,9 @@
         (editing === 'new' ? evForm(null) : '') +
         '<div class="oc-row"><button type="button" class="vn-btn" data-oc-new>+ Event</button><button type="button" class="vn-btn p" data-oc-from>&#8682; From my notes…</button>' +
         (evs.length || c.start ? '<button type="button" class="vn-btn" data-oc-move>Move dates…</button>' : '') + '<span class="oc-msg">' + esc(msg) + '</span></div>' +
-        (moving ? moveHtml(evs) : '') +
+        (moving ? moveHtml(evs) : '') + agentsHtml() +
         (found ? foundHtml() : '') +
-        '<h4>Calendar</h4><div class="oc-calbox">' + calendarHtml(month, evs, t) + '</div>';
+        '<h4>Calendar</h4><div class="oc-calbox">' + calendarHtml(month, evs.concat(agents.map(function (e) { return Object.assign({}, e, { who: 'agent', title: (e.name ? e.name + ': ' : '') + e.title }); })), t) + '</div>';
     }
     function evForm(e) {
       var v = e ? toInputs(e.at) : toInputs(current(c) || c.start || Date.UTC(1990, 0, 1));
@@ -455,6 +466,12 @@
       }
       if (e.target.closest('[data-oc-fcancel]')) { found = null; draw(); return; }
       if (e.target.closest('[data-oc-move]')) { moving = !moving; draw(); return; }
+      var agd = e.target.closest('[data-oc-agdel]');
+      if (agd) {
+        var aid = agd.closest('[data-oc-agid]').getAttribute('data-oc-agid');
+        ask('Delete this Agent\'s event?').then(function (y) { if (y) hfb().then(function (f) { return removeAgentEvent(f, opRec.cell_id, aid); }).catch(function (err) { msg = 'Not deleted: ' + ((err && err.message) || err); draw(); }); });
+        return;
+      }
       if (e.target.closest('[data-oc-mx]')) { moving = false; draw(); return; }
       if (e.target.closest('[data-oc-mgo]')) {
         var yi = box.querySelector('[data-oc-myear]'), ny = parseInt(yi.value, 10), was = parseInt(yi.getAttribute('data-was'), 10);
@@ -492,11 +509,12 @@
   var STEPS = [[-30, '−30m'], [30, '+30m'], [60, '+1h'], [120, '+2h'], [240, '+4h']];
   function block(host, o) {
     o = o || {};
-    var opId = '', c = null, off = null, tick = 0, busy = false, setOpen = false, lastVis = null, err = '';
+    var opId = '', c = null, off = null, offAg = null, agents = [], tick = 0, busy = false, setOpen = false, lastVis = null, err = '';
     function op() { return typeof o.opId === 'function' ? o.opId() : o.opId; }
     function next() {
       var t = current(c);
-      return (c.events || []).filter(function (e) { return e.at > t; }).sort(function (a, b) { return a.at - b.at; })[0] || null;
+      var ag = agents.map(function (e) { return { at: e.at, allDay: e.allDay, title: (e.name ? e.name + ': ' : '') + e.title, who: 'agent' }; });
+      return (c.events || []).concat(ag).filter(function (e) { return e.at > t; }).sort(function (a, b) { return a.at - b.at; })[0] || null;
     }
     function draw() {
       if (!host.isConnected) return stop();
@@ -510,7 +528,7 @@
         '<button type="button" class="vn-btn" data-oc-morning>Next day 08:00</button><button type="button" class="vn-btn" data-oc-set>Set…</button>' +
         '<button type="button" class="vn-btn' + (c.running ? ' p' : '') + '" data-oc-run>' + (c.running ? '❚❚ Pause' : '▶ Run') + '</button></div>' +
         (setOpen ? '<div class="oc-row"><input type="date" class="oc-in" data-oc-sd value="' + v[0] + '"><input type="time" class="oc-in" data-oc-st value="' + v[1] + '"><button type="button" class="vn-btn p" data-oc-setok>Set</button><button type="button" class="vn-btn" data-oc-setx>Cancel</button></div>' : '') +
-        (nx ? '<div class="oc-next">Next: <b>' + esc(when(nx)) + '</b> ' + esc(nx.title) + ' <span>(' + esc(WHO[nx.who] || nx.who) + ')</span> · in ' + esc(inLeft(nx.at - t)) + '</div>' : '') +
+        (nx ? '<div class="oc-next">Next: <b>' + esc(when(nx)) + '</b> ' + esc(nx.title) + ' <span>(' + esc(nx.who === 'agent' ? 'an Agent\'s' : WHO[nx.who] || nx.who) + ')</span> · in ' + esc(inLeft(nx.at - t)) + '</div>' : '') +
         '<div class="oc-seen">Agents see: ' + (s.clock ? [s.date ? 'date' : '', s.weekday ? 'weekday' : '', s.time === 'exact' ? 'time' : s.time === 'part' ? 'part of day' : '', s.moon ? 'moon' : '', s.events ? 'events' : '', s.calendar ? 'calendar' : ''].filter(Boolean).join(', ') || 'nothing' : 'nothing (the clock is off for them)') +
         ' · <button type="button" class="oc-link" data-oc-prep>Clock settings</button></div></div>';
     }
@@ -523,7 +541,10 @@
       var id = op() || '';
       if (id === opId) return;
       if (off) off();
-      opId = id; c = null; err = ''; draw();
+      if (offAg) { offAg(); offAg = null; }
+      opId = id; c = null; err = ''; agents = []; draw();
+      var T2 = window.dgTapes, rec = id && T2 && T2.operation ? T2.operation(id) : null;
+      if (id && rec && rec.cell_id) offAg = watchCellEvents(rec.cell_id, id, function (list) { agents = list; draw(); });
       if (id) off = watchOwn(id, function (x) { if (!busy) { c = x; if (lastVis === null) lastVis = visKey(c); draw(); } });
     }
     function loop() {
@@ -550,7 +571,7 @@
         if (!isNaN(to)) commit(moved(c, to)); else draw();
       }
     });
-    function stop() { if (off) off(); off = null; clearInterval(tick); }
+    function stop() { if (off) off(); off = null; if (offAg) offAg(); offAg = null; clearInterval(tick); }
     bind();
     tick = setInterval(loop, 15000);
     var fast = setInterval(function () { if (!host.isConnected) { clearInterval(fast); stop(); return; } if (c && c.running && !setOpen) draw(); }, 1000);
@@ -570,16 +591,130 @@
     var line = (s.date || s.weekday) ? date(t, { weekday: s.weekday, date: s.date, short: true }) : '';
     var sub = s.moon ? moon(t).name : '';
     if (!main && !line && !sub) return '';
-    return '<div class="oc-chip">' + (s.moon ? moonSvg(moon(t).f, 22) : '') + (main ? '<span class="oc-tm' + (s.time === 'part' ? ' part' : '') + '">' + esc(main) + '</span>' : '') +
+    return '<div class="oc-chip oc-paper">' + (s.moon ? moonSvg(moon(t).f, 22) : '') + (main ? '<span class="oc-tm' + (s.time === 'part' ? ' part' : '') + '">' + esc(main) + '</span>' : '') +
       '<span class="oc-dt">' + (line ? '<b>' + esc(line) + '</b>' : '') + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</span></div>';
   }
-  function pageHtml(pub, opName, monthMs) {
+  /* ── The Agents' own events (2027-01-03): cells/{cellId}/clock_events,
+     { op, by, name, title, at, allDay, priv, created_at } -- Only me
+     (priv) or My Cell; each Agent changes only their own, the Handler
+     sees them all (firestore.rules). ── */
+  function evCol(f, cellId) { return f.firestore().collection('cells').doc(cellId).collection('clock_events'); }
+  // An Agent's view: the Cell's shared ones and their own private ones.
+  function watchAgentEvents(f, cellId, opId, code, cb) {
+    var shared = [], mine = [], offs = [];
+    function send() {
+      var by = {};
+      shared.concat(mine).forEach(function (e) { by[e.id] = e; });
+      cb(Object.keys(by).map(function (k) { return by[k]; }));
+    }
+    function rows(snap) { var out = []; snap.forEach(function (d) { out.push(Object.assign({ id: d.id }, d.data() || {})); }); return out; }
+    try {
+      offs.push(evCol(f, cellId).where('op', '==', opId).where('priv', '==', false).onSnapshot(function (sn) { shared = rows(sn); send(); }, function () {}));
+      offs.push(evCol(f, cellId).where('op', '==', opId).where('by', '==', code).onSnapshot(function (sn) { mine = rows(sn); send(); }, function () {}));
+    } catch (e) { /* no live reads: none shown */ }
+    return function () { offs.forEach(function (o) { try { o(); } catch (e) { /* gone */ } }); };
+  }
+  function saveAgentEvent(f, cellId, ev) {
+    var doc = { op: ev.op, by: ev.by, name: String(ev.name || '').slice(0, 80), title: String(ev.title || '').trim().slice(0, 200), at: +ev.at, allDay: !!ev.allDay, priv: !!ev.priv, created_at: ev.created_at || Date.now() };
+    var col = evCol(f, cellId);
+    return ev.id ? col.doc(ev.id).set(doc).then(function () { return ev.id; }) : col.add(doc).then(function (r) { return r.id; });
+  }
+  function removeAgentEvent(f, cellId, id) { return evCol(f, cellId).doc(id).delete(); }
+  // The Handler's view: every Agent's, for one operation.
+  function watchCellEvents(cellId, opId, cb) {
+    var off = null, dead = false;
+    if (!cellId || !opId) { cb([]); return function () {}; }
+    hfb().then(function (f) {
+      if (dead) return;
+      try {
+        off = evCol(f, cellId).where('op', '==', opId).onSnapshot(function (sn) { var out = []; sn.forEach(function (d) { out.push(Object.assign({ id: d.id }, d.data() || {})); }); cb(out); }, function () { cb([]); });
+      } catch (e) { cb([]); }
+    });
+    return function () { dead = true; if (off) off(); };
+  }
+
+  // When words say when: a date, a weekday ("Thursday" = the next one after
+  // now), a time; otherwise now. Returns { at, allDay }.
+  var WDAY = [['sunday', 'vasárnap', 'søndag'], ['monday', 'hétfő', 'mandag'], ['tuesday', 'kedd', 'tirsdag'], ['wednesday', 'szerda', 'onsdag'], ['thursday', 'csütörtök', 'torsdag'], ['friday', 'péntek', 'fredag'], ['saturday', 'szombat', 'lørdag']];
+  function readWhen(text, nowMs) {
+    var s = String(text || ''), low = fold(s), now = dt(nowMs || Date.now()), day = null, allDay = true, h = 0, mi = 0;
+    // A date anywhere in the words.
+    for (var i = 0; i < s.length && day === null; i++) {
+      if (i && /[\wÀ-ɏ]/.test(s.charAt(i - 1))) continue;
+      var L = lead(s.slice(i));
+      if (L && L.m !== undefined) { day = Date.UTC(L.y || now.getUTCFullYear(), L.m, L.d); if (L.h !== undefined) { allDay = false; h = L.h; mi = L.min; } }
+    }
+    if (day === null) {
+      var dn = null;
+      WDAY.forEach(function (names, k) { names.forEach(function (n) { if (dn === null && new RegExp('(^|[^a-z])' + fold(n) + '([^a-z]|$)').test(low)) dn = k; }); });
+      if (/\b(tomorrow|holnap|i morgen)\b/.test(low)) day = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+      else if (dn !== null) { var add = (dn - now.getUTCDay() + 7) % 7 || 7; day = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + add); }
+    }
+    if (allDay) {
+      var tm = /(^|[^\d])(\d{1,2}):(\d{2})(?!\d)/.exec(s);
+      if (tm && +tm[2] < 24 && +tm[3] < 60) { allDay = false; h = +tm[2]; mi = +tm[3]; }
+    }
+    if (day === null) {
+      day = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      if (allDay) { allDay = false; h = now.getUTCHours(); mi = now.getUTCMinutes(); }
+    }
+    return { at: day + (allDay ? 0 : h * HOUR + mi * MIN), allDay: allDay };
+  }
+
+  // The little form an Agent fills in (the Calendar tab, the Notes page).
+  // o: { title, at, allDay, priv, heading, onSave(ev) -> Promise, onRemove? }
+  function askEvent(o) {
+    var v = toInputs(o.at || Date.now()), priv = o.priv !== false;
+    var w = document.createElement('div');
+    w.className = 'oc-ask';
+    w.innerHTML = '<div class="oc-askbox" role="dialog" aria-label="' + esc(o.heading || 'Calendar') + '"><div class="oc-askh"><b>' + esc(o.heading || 'Add to the calendar') + '</b><button type="button" data-oc-ax aria-label="Close">✕</button></div>' +
+      '<input type="text" class="oc-in" data-oc-at maxlength="200" placeholder="What happens" value="' + esc(o.title || '') + '">' +
+      '<div class="oc-row"><input type="date" class="oc-in" data-oc-ad value="' + v[0] + '"><input type="time" class="oc-in" data-oc-ah value="' + (o.allDay ? '' : v[1]) + '" title="Leave empty for all day"></div>' +
+      '<div class="oc-row"><span class="oc-seg"><button type="button" data-oc-ap="1"' + (priv ? ' class="on"' : '') + '>Only me</button><button type="button" data-oc-ap="0"' + (priv ? '' : ' class="on"') + '>My Cell</button></span></div>' +
+      '<div class="oc-row"><button type="button" class="oc-b p" data-oc-as>' + esc(o.id ? 'Save' : 'Add to calendar') + '</button>' + (o.onRemove ? '<button type="button" class="oc-b" data-oc-arm>Delete</button>' : '') + '<button type="button" class="oc-b" data-oc-ax>Cancel</button><span class="oc-small" data-oc-amsg></span></div></div>';
+    document.body.appendChild(w);
+    var ti = w.querySelector('[data-oc-at]');
+    setTimeout(function () { ti.focus(); }, 0);
+    w.addEventListener('click', function (e) {
+      if (e.target === w || e.target.closest('[data-oc-ax]')) { w.remove(); return; }
+      var pb = e.target.closest('[data-oc-ap]');
+      if (pb) { priv = pb.getAttribute('data-oc-ap') === '1'; Array.prototype.forEach.call(w.querySelectorAll('[data-oc-ap]'), function (x) { x.classList.toggle('on', x === pb); }); return; }
+      var msg = w.querySelector('[data-oc-amsg]');
+      if (e.target.closest('[data-oc-arm]')) { msg.textContent = 'Deleting…'; o.onRemove().then(function () { w.remove(); }, function (err) { msg.textContent = 'Not deleted: ' + ((err && (err.code || err.message)) || err); }); return; }
+      if (e.target.closest('[data-oc-as]')) {
+        var hv = w.querySelector('[data-oc-ah]').value, at = fromInputs(w.querySelector('[data-oc-ad]').value, hv);
+        if (!ti.value.trim() || isNaN(at)) { msg.textContent = 'It needs words and a date.'; return; }
+        msg.textContent = 'Saving…';
+        o.onSave({ title: ti.value.trim(), at: at, allDay: !hv, priv: priv }).then(function () { w.remove(); }, function (err) { msg.textContent = 'Not saved: ' + ((err && (err.code || err.message)) || err); });
+      }
+    });
+    return w;
+  }
+
+  // The Agents' page. mine: this Agent's own and the Cell's shared events; code: the Agent's.
+  function pageHtml(pub, opName, monthMs, mine, code) {
     if (!pub || !pub.on) return '<p class="oc-small">No operation clock is running for your Cell.</p>';
-    var t = current(pub), s = pub.show || {}, evs = s.events ? (pub.events || []) : [];
+    var t = current(pub), s = pub.show || {};
+    var hd = (s.events ? (pub.events || []) : []).map(function (e) { return Object.assign({ who: 'handler' }, e); });
+    var ag = (mine || []).map(function (e) { return Object.assign({}, e, { who: e.by === code ? (e.priv ? 'mine' : 'minecell') : 'cell' }); });
+    var evs = hd.concat(ag).sort(function (a, b) { return a.at - b.at; });
     var up = evs.filter(function (e) { return e.at > t; }), before = evs.filter(function (e) { return e.at <= t; }).reverse();
-    function list(a) { return a.map(function (e) { return '<div class="oc-ev' + (e.at <= t ? ' past' : '') + '"><span class="oc-evt">' + esc(when(e)) + '</span><span class="oc-evn">' + esc(e.title) + '</span></div>'; }).join(''); }
+    function tag(e) {
+      if (e.who === 'handler') return '<span class="oc-tag hd">Handler</span>';
+      if (e.who === 'mine') return '<span class="oc-tag me">Only me</span>';
+      return '<span class="oc-tag cl">' + esc((e.who === 'minecell' ? 'You' : e.name || 'An Agent') + ' · Cell') + '</span>';
+    }
+    function list(a) {
+      return a.map(function (e) {
+        var own = e.who === 'mine' || e.who === 'minecell';
+        return '<div class="oc-ev oc-aev' + (e.at <= t ? ' past' : '') + '"' + (own ? ' data-oc-aid="' + esc(e.id) + '"' : '') + '><span class="oc-evt">' + esc(when(e)) + '</span><span class="oc-evn">' + esc(e.title) + '</span>' + tag(e) +
+          (own ? '<button type="button" class="oc-b oc-aed" data-oc-aedit aria-label="Change it">✎</button>' : '') + '</div>';
+      }).join('');
+    }
+    var canAdd = !!code;
     return (opName ? '<div class="oc-op">' + esc(opName) + '</div>' : '') + faceHtml(pub, 'agent', t) +
-      (s.events ? '<h4 class="oc-h">Coming up</h4>' + (up.length ? list(up) : '<p class="oc-small">Nothing noted.</p>') + (before.length ? '<h4 class="oc-h">Earlier</h4>' + list(before) : '') : '') +
+      '<h4 class="oc-h oc-hrow">Coming up' + (canAdd ? '<button type="button" class="oc-b p" data-oc-anew>+ My event</button>' : '') + '</h4>' + (up.length ? list(up) : '<p class="oc-small">Nothing noted.</p>') +
+      (before.length ? '<h4 class="oc-h">Earlier</h4>' + list(before) : '') +
       (s.calendar ? '<div class="oc-calbox">' + calendarHtml(monthMs || t, evs, t, { moon: !!s.moon }) + '</div>' : '');
   }
 
@@ -600,6 +735,26 @@
       '.oc-chip .oc-tm.part{font-size:17px}',
       '.oc-chip .oc-dt{font-size:11.5px}',
       '.oc-moon{flex:none;display:block}',
+      '.oc-hrow{display:flex;justify-content:space-between;align-items:center;gap:8px}',
+      '.oc-aev{grid-template-columns:minmax(110px,auto) 1fr auto auto}',
+      '.oc-tag{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:1px 6px;border:1px solid;white-space:nowrap}',
+      '.oc-tag.hd{color:#8e1d17;border-color:#8e1d17}.oc-tag.me{color:#2f5f8a;border-color:#2f5f8a}.oc-tag.cl{color:#2f4a22;border-color:#2f4a22}',
+      '.oc-b{font:inherit;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;border:1px solid #5a4e38;background:#f6efdf;color:#2a2418;padding:5px 9px;cursor:pointer}',
+      '.oc-b.p{background:#8e1d17;border-color:#8e1d17;color:#fff}',
+      '.oc-aed{padding:2px 7px}',
+      '.oc-ask{position:fixed;inset:0;z-index:2147483300;background:rgba(10,8,6,.55);display:flex;align-items:flex-start;justify-content:center;padding:14vh 14px}',
+      '.oc-askbox{width:100%;max-width:420px;background:#fffaf0;color:#2a2418;border:1px solid #bfae88;box-shadow:0 14px 40px rgba(0,0,0,.45);padding:12px 14px;display:grid;gap:8px;font-family:"Courier Prime",monospace}',
+      '.oc-askh{display:flex;justify-content:space-between;align-items:center}.oc-askh b{font-family:"Special Elite",monospace;font-weight:400;font-size:18px}.oc-askh button{border:0;background:none;font-size:16px;cursor:pointer;color:#5a4e38}',
+      '.oc-askbox .oc-in{background:#fff;color:#2a2418;border-color:#c9bb98}',
+      '.oc-seg{display:inline-flex;border:1px solid #5a4e38}.oc-seg button{font:inherit;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;border:0;background:none;color:#2a2418;padding:5px 10px;cursor:pointer}.oc-seg button.on{background:#2a2418;color:#fff}',
+      // The paper card (Field Notes): white card, red ink, a faint red top line.
+      '.oc-paper{position:relative;background:#fffaf0;color:#2a2418;border:1px solid #bfae88;box-shadow:2px 2px 0 rgba(90,70,40,.18)}',
+      '.oc-paper::before{content:"";position:absolute;left:0;right:0;top:22px;border-top:1px solid rgba(178,40,40,.32);pointer-events:none}',
+      '.oc-paper .oc-tm{color:#8e1d17}',
+      '.oc-paper .oc-dt span{color:#5a4e38}',
+      '.oc-paper .oc-dt b{color:#2a2418}',
+      '.oc-paper .oc-moon circle:first-child{stroke:rgba(60,50,35,.5)}',
+      '.oc-chip.oc-paper::before{top:16px}',
       '.oc-blk{display:flex;flex-direction:column;gap:8px;padding:2px}',
       '.oc-steps{display:flex;flex-wrap:wrap;gap:5px}',
       '.oc-steps .vn-btn{padding:5px 9px;font-size:10.5px}',
@@ -631,9 +786,10 @@
       '.oc-d.o{opacity:.3}.oc-d.today{outline:2px solid var(--red-ink,#8e1d17);outline-offset:-2px}',
       '.oc-n{font-weight:700}.oc-d .oc-moon{position:absolute;right:3px;top:3px}',
       '.oc-e{display:block;margin-top:3px;font-size:9.5px;line-height:1.25;background:rgba(142,29,23,.12);color:var(--red-ink,#8e1d17);padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.oc-e.ag{background:rgba(47,95,138,.14);color:#2f5f8a}',
       '.oc-e.me{background:rgba(42,36,24,.1);color:var(--ink-2,#4a3f2c)}',
       '.oc-op{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3,#7a6d55);margin:0 0 6px}',
-      '@media (max-width:560px){.oc-ev{grid-template-columns:1fr auto;}.oc-ev .oc-evt{grid-column:1/-1}.oc-face .oc-tm{font-size:32px}.oc-d{min-height:42px}.oc-e{display:none}.oc-d .oc-moon{position:static;margin-top:2px}}'
+      '@media (max-width:560px){.oc-ev{grid-template-columns:1fr auto;}.oc-ev.oc-aev{grid-template-columns:1fr auto auto}.oc-ev .oc-evt{grid-column:1/-1}.oc-face .oc-tm{font-size:32px}.oc-d{min-height:42px}.oc-e{display:none}.oc-d .oc-moon{position:static;margin-top:2px}}'
     ].join('\n');
     document.head.appendChild(st);
   })();
@@ -642,6 +798,8 @@
     current: current, time: time, part: part, date: date, when: when, moon: moon, moonSvg: moonSvg,
     parseTimeline: parseTimeline, visibleEvents: visibleEvents, project: project,
     load: load, save: save, prep: prep, block: block, faceHtml: faceHtml, calendarHtml: calendarHtml,
-    pick: pick, chipHtml: chipHtml, pageHtml: pageHtml, nextMorning: nextMorning, SHOW: SHOW
+    pick: pick, chipHtml: chipHtml, pageHtml: pageHtml, nextMorning: nextMorning, SHOW: SHOW,
+    watchAgentEvents: watchAgentEvents, saveAgentEvent: saveAgentEvent, removeAgentEvent: removeAgentEvent, watchCellEvents: watchCellEvents,
+    readWhen: readWhen, askEvent: askEvent
   };
 })();

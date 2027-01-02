@@ -656,3 +656,14 @@ start and the clock now too, ticked by default). Also: a time followed
 by a name starting with H ("23:10 Harrow…") lost the H. Hosting only;
 shell cache `dg-hub-shell-v409`.
 
+**v3.49.0** (2027-01-03): **the Agents' own events; the clock on paper.**
+Agents add events to their operation's calendar: + My event in Field
+Notes' Calendar tab, and + Calendar beside Tag on words selected in their
+notes (a date, a weekday or a time in the words is read, else the clock's
+now); each Only me or My Cell, in the new `cells/{cellId}/clock_events`
+(each Agent writes only their own; the Handler reads and writes all). A-Cell's
+Clock lists them under From the Agents, in the calendar and the Play
+block's Next. The players' clock is a typed index card (white, red ink),
+the chip too. Deploy **hosting and Firestore rules**. Shell cache
+`dg-hub-shell-v411`.
+

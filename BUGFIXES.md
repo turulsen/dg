@@ -8551,3 +8551,12 @@ when it began the next word, so "23:10 Harrow…" became "arrow…"; it now
 needs the h to stand alone. Test: `test_operation_clock`. `sw.js`
 `CACHE_NAME` v409.
 
+## The Agents' own events; the players' clock on paper (v3.49.0)
+
+Features, at the Handler's request (2027-01-03): the players' clock was a
+black box on the notebook's paper (now a typed index card, the look the
+Handler picked from three); and Agents can add their own events (see
+`FEATURES.md`, The operation clock). Rules for the new
+`cells/{cellId}/clock_events` checked on the Firestore emulator (18
+checks). `sw.js` `CACHE_NAME` v411.
+

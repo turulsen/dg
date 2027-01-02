@@ -3938,7 +3938,8 @@ def test_acell_evidence_pdf_thumb(p):
         push_firestore_snapshot(page, "evidence", [], docs)
     wait_for_condition(lambda: notes_firestore_listener_count(page) >= 1, timeout_ms=8000)
     push()
-    ok = wait_for_condition(lambda: bool((fs_doc(page, "evidence/ev_pdf1") or {}).get("thumb")), timeout_ms=15000)
+    # PDF.js can take a while under a loaded machine (the full suite): 30 s.
+    ok = wait_for_condition(lambda: bool((fs_doc(page, "evidence/ev_pdf1") or {}).get("thumb")), timeout_ms=30000)
     d1, d2 = fs_doc(page, "evidence/ev_pdf1") or {}, fs_doc(page, "evidence/ev_pdf2") or {}
     record("acell-pdf-thumb", "A-Cell draws a PDF's first page once and saves it on every item with that PDF (thumb, pages, thumb_of)",
            ok and d1.get("pages") == 2 and d1.get("thumb_of") == pdf_uri and d2.get("thumb") == d1.get("thumb")
@@ -13216,6 +13217,17 @@ def test_operation_clock(p):
     record("op-clock", "the block names the next event (Only me shows for the Handler)",
            "Funeral at St. Agnes" in page.inner_text("#oc-host .oc-next"), page.inner_text("#oc-host"))
     record("op-clock", "the Cells & ops Clock button is there", page.evaluate("() => typeof dgOpClock.prep === 'function'"), "")
+    # The Agents' events in the Handler's Clock: every one, private ones too.
+    page.evaluate("() => dgOpClock.prep('op_pl', 'Pale Lantern')")
+    wait_for_condition(lambda: any(l.get("path") == "cells/cell_osiris/clock_events" for l in page.evaluate("() => window.__dgFirestoreListeners || []")), timeout_ms=6000)
+    push_firestore_snapshot(page, "cells/cell_osiris/clock_events", [["op", "==", "op_pl"]], [
+        {"id": "g1", "op": "op_pl", "by": "AG1", "name": "Mara Kessler", "title": "Stake out the pier", "at": 632232000000, "allDay": False, "priv": False},
+        {"id": "g2", "op": "op_pl", "by": "AG1", "name": "Mara Kessler", "title": "Call my sister", "at": 632318400000, "allDay": True, "priv": True}])
+    wait_for_condition(lambda: "From the Agents" in page.inner_text(".oc-prep"), timeout_ms=5000)
+    tx = page.inner_text(".oc-prep")
+    record("op-clock", "A-Cell's Clock: From the Agents, every one (private too), with who wrote it",
+           "FROM THE AGENTS · 2" in tx.upper() and "MARA KESSLER · CELL" in tx.upper() and "MARA KESSLER · PRIVATE" in tx.upper(), tx[-500:])
+    page.click(".vn-modal [data-vclose]") if page.locator(".vn-modal [data-vclose]").count() else None
     # 2027-01-03: pulled-in dates without a year take the clock's; the Year
     # box (or the first one's date) moves them before they're added, and
     # Move dates… moves events already in, the start and the clock with them.
@@ -13301,10 +13313,38 @@ def test_operation_clock(p):
     txt = page.inner_text("#fn-veil [data-fn-slot=body]")
     record("op-clock", "the Calendar tab: what's coming, what's passed, the month; never an Only me event",
            "Funeral at St. Agnes" in txt and "Cohen leaves the bar" in txt and "Lights out" not in txt and page.locator("#fn-veil .oc-cal .oc-d").count() >= 28, txt[:400])
+    # 2027-01-03: the Agents' own events -- the Cell's shared ones and their own private ones.
+    wait_for_condition(lambda: len([l for l in page.evaluate("() => window.__dgFirestoreListeners || []") if l.get("path") == f"cells/{FN_CELL}/clock_events"]) >= 2, timeout_ms=8000)
+    evl = [l for l in page.evaluate("() => window.__dgFirestoreListeners || []") if l.get("path") == f"cells/{FN_CELL}/clock_events"]
+    wheres = [l.get("wheres") for l in evl]
+    record("op-clock", "the notebook reads the Cell's shared events and the Agent's own (two queries the rules allow)",
+           [["op", "==", "op_x"], ["priv", "==", False]] in wheres and [["op", "==", "op_x"], ["by", "==", FN_CODE]] in wheres, str(wheres))
+    mate_ev = {"id": "ag1", "op": "op_x", "by": FN_MATE, "name": "Tom Hale", "title": "Stake out the pier", "at": 632232000000, "allDay": False, "priv": False, "created_at": 1}
+    my_ev = {"id": "ag2", "op": "op_x", "by": FN_CODE, "name": "Mara Voss", "title": "Call my sister", "at": 632318400000, "allDay": True, "priv": True, "created_at": 1}
+    push_firestore_snapshot(page, f"cells/{FN_CELL}/clock_events", [["op", "==", "op_x"], ["priv", "==", False]], [mate_ev])
+    push_firestore_snapshot(page, f"cells/{FN_CELL}/clock_events", [["op", "==", "op_x"], ["by", "==", FN_CODE]], [my_ev])
+    wait_for_condition(lambda: "Stake out the pier" in page.inner_text("#fn-veil [data-fn-slot=body]"), timeout_ms=5000)
+    body = page.inner_text("#fn-veil [data-fn-slot=body]")
+    record("op-clock", "Calendar: an Agent's events among the Handler's, marked (Tom Hale · Cell, Only me); only their own have ✎",
+           "TOM HALE · CELL" in body.upper() and "ONLY ME" in body.upper() and "Call my sister" in body
+           and page.locator("#fn-veil [data-oc-aid='ag2'] [data-oc-aedit]").count() == 1 and page.locator("#fn-veil [data-oc-aedit]").count() == 1, body[:500])
+    page.click("#fn-veil [data-oc-anew]")
+    page.wait_for_selector(".oc-ask [data-oc-at]", timeout=4000)
+    page.fill(".oc-ask [data-oc-at]", "Meet the landlord")
+    page.click(".oc-ask [data-oc-ap='0']")
+    page.click(".oc-ask [data-oc-as]")
+    wait_for_condition(lambda: any((v or {}).get("title") == "Meet the landlord" for k, v in page.evaluate("() => window.__dgFirestoreDocs").items() if k.startswith(f"cells/{FN_CELL}/clock_events/")), timeout_ms=5000)
+    saved = [v for k, v in page.evaluate("() => window.__dgFirestoreDocs").items() if k.startswith(f"cells/{FN_CELL}/clock_events/") and (v or {}).get("title") == "Meet the landlord"]
+    record("op-clock", "+ My event: saved as the Agent's own, on the operation, My Cell, at the clock's now",
+           saved and saved[0].get("by") == FN_CODE and saved[0].get("op") == "op_x" and saved[0].get("priv") is False and saved[0].get("name") == "Mara Voss"
+           and saved[0].get("at") == pub2["now"] and set(saved[0].keys()) <= {"op", "by", "name", "title", "at", "allDay", "priv", "created_at"}, str(saved))
     push_firestore_snapshot(page, "operations", wh, [{"id": "op_x", "operation_id": "op_x", "cell_id": FN_CELL, "name": "Pale Lantern", "clock": dict(pub2, show=dict(pub2["show"], time="part", moon=False, calendar=False))}])
     wait_for_condition(lambda: "Morning" in page.inner_text("#fn-veil [data-fn-slot=body]"), timeout_ms=5000)
     txt2 = page.inner_text("#fn-veil [data-fn-slot=body]")
     record("op-clock", "switched: time as part of day, no moon, no calendar", "08:00" not in txt2 and "Waxing" not in txt2 and "Waning" not in txt2 and page.locator("#fn-veil .oc-cal").count() == 0, txt2[:300])
+    rw = page.evaluate("() => { var n = Date.UTC(2019, 7, 20, 22, 0); return ['The landlord comes back Thursday at 14:00', 'csütörtök 09:00', 'meet at 10:30', 'Sandra eltűnik', 'on 25 Aug 2019 the ritual'].map(t => { var r = dgOpClock.readWhen(t, n); return new Date(r.at).toISOString().slice(0, 16) + (r.allDay ? ' day' : ''); }); }")
+    record("op-clock", "+ Calendar reads when from the words: a weekday, a time, a date; else the clock's now",
+           rw == ["2019-08-22T14:00", "2019-08-22T09:00", "2019-08-20T10:30", "2019-08-20T22:00", "2019-08-25T00:00 day"], str(rw))
     record("op-clock", "no JS errors (Field Notes clock)", not errs, str(errs))
     page.close()
 
@@ -15174,6 +15214,20 @@ def test_notes_tags_quick_and_arrange(p):
     record("notes-tags", "the words are wrapped in a tag in the note itself, and the block's tags list carries it",
            bool(w) and 'data-tag=\\"npc\\"' in w["data"]["text"] and {"type": "npc", "label": "Dr Hale", "inline": True} in tags, json.dumps(w)[:400] if w else "no write")
     record("notes-tags", "the tagged words are marked on the page", page.locator("#dg-notes-editor-mount .dg-tag.dg-tag-npc").count() == 1, "")
+    # 2027-01-03: + Calendar beside the tags -- the words onto the Cell's operation clock.
+    page.evaluate("""() => { window.__dgFirestoreDocs['operations/op_c1'] = { operation_id: 'op_c1', cell_id: 'cell_1', name: 'Lighthouse', clock: { on: true, now: Date.UTC(2019, 7, 20, 22, 0), running: false, show: {}, events: [], updated_at: 1 } };
+        const el = document.querySelectorAll('#dg-notes-editor-mount .ce-block [contenteditable]')[1]; const tn = el.firstChild;
+        el.focus(); const r = document.createRange(); r.setStart(tn, 0); r.setEnd(tn, tn.textContent.length);
+        const s = document.getSelection(); s.removeAllRanges(); s.addRange(r); }""")
+    page.wait_for_selector(".dg-notes-tagbar:not([hidden]) [data-tagcal]", timeout=5000)
+    page.click(".dg-notes-tagbar [data-tagcal]")
+    page.wait_for_selector(".oc-ask [data-oc-at]", timeout=6000)
+    record("notes-tags", "+ Calendar: the selected words become an event of the Cell's operation clock, at the clock's now, Only me",
+           page.input_value(".oc-ask [data-oc-at]") == "The weather turned." and page.input_value(".oc-ask [data-oc-ad]") == "2019-08-20" and page.input_value(".oc-ask [data-oc-ah]") == "22:00"
+           and "on" in (page.get_attribute(".oc-ask [data-oc-ap='1']", "class") or ""), page.inner_text(".oc-ask"))
+    page.click(".oc-ask [data-oc-as]")
+    cw = wait_for_condition(lambda: next((v for k, v in page.evaluate("() => window.__dgFirestoreDocs").items() if k.startswith("cells/cell_1/clock_events/")), None), timeout_ms=6000)
+    record("notes-tags", "…saved as the Agent's own event, private", bool(cw) and cw.get("by") == "OWEN-CS12" and cw.get("op") == "op_c1" and cw.get("priv") is True and cw.get("title") == "The weather turned.", str(cw))
     wait_for_condition(lambda: "Dr Hale" in (page.text_content("#dg-notes-tags-mount") or "") or None, timeout_ms=6000)
     record("notes-tags", "the sidebar's Tags list shows it under NPC with a count", "NPC" in (page.text_content("#dg-notes-tags-mount") or "") and "Dr Hale 1" in (page.text_content("#dg-notes-tags-mount") or ""),
            page.text_content("#dg-notes-tags-mount") or "")

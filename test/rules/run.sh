@@ -1,7 +1,7 @@
 #!/bin/bash
 # Firestore rules, checked against the real rules engine (the Firestore
 # emulator) with this repo's firestore.rules: who may read and write the
-# murder board (boards/...). No browser; never touches the live project.
+# murder board (boards/...) and the operation clock's Agents' events. No browser; never touches the live project.
 #
 #   test/rules/run.sh
 #
@@ -22,7 +22,7 @@ ln -s "$TOOLS/node_modules" "$PROJ/node_modules"
 cat > "$PROJ/firebase.json" <<JSON
 { "firestore": { "rules": "firestore.rules" }, "emulators": { "firestore": { "host": "127.0.0.1", "port": 8085 }, "ui": { "enabled": false }, "singleProjectMode": true } }
 JSON
-cd "$PROJ" && "$TOOLS/node_modules/.bin/firebase" emulators:exec --only firestore --project demo-dg "node board_rules_test.mjs" 2>&1 | grep -E "^(PASS|FAIL)|passed,"
+cd "$PROJ" && "$TOOLS/node_modules/.bin/firebase" emulators:exec --only firestore --project demo-dg "node board_rules_test.mjs && node clock_rules_test.mjs" 2>&1 | grep -E "^(PASS|FAIL)|passed,"
 status=${PIPESTATUS[0]}
 rm -rf "$PROJ"
 exit $status

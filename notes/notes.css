@@ -623,3 +623,4 @@
 /* Evidence: List | Gallery switch beside the heading (v3.7.0). */
 .dg-notes-evidence-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .dg-notes-evidence-head .dg-gv-switch{ text-transform:none; }
+.dg-tagbar-cal{ background:var(--ink); margin-left:4px; }
