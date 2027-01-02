@@ -13219,6 +13219,21 @@ def test_operation_clock(p):
     pub = (fs_doc(page, "operations/op_pl") or {}).get("clock")
     record("op-clock", "no JS errors (A-Cell clock)", not errs, str(errs))
     page.close()
+    # 2027-01-03: on a phone -- More → Clock opens this session's operation's
+    # clock, and the operation row wraps so Clock stays on screen.
+    page, errs = open_acell_shell(p, width=375, height=812)
+    page.evaluate("() => dgAcm.go('cells')")
+    wait_for_condition(lambda: page.locator(".cell-op-row [data-op-clock]").count() >= 1, timeout_ms=6000)
+    box = page.evaluate("() => { var b = document.querySelector('.cell-op-row [data-op-clock]').getBoundingClientRect(), d = document.querySelector('.cell-op-row [data-op-del]').getBoundingClientRect(); return [b.right, d.right, window.innerWidth]; }")
+    record("op-clock", "phone: the operation row wraps; Clock and Delete stay on screen", box[0] <= box[2] and box[1] <= box[2], str(box))
+    page.evaluate("() => dgAcm.go('@more')")
+    page.wait_for_selector("[data-acm-go='@clock']", timeout=4000)
+    page.click("[data-acm-go='@clock']")
+    page.wait_for_selector(".oc-prep", timeout=6000)
+    record("op-clock", "phone: More → Clock opens this session's operation's clock (with its calendar)",
+           "Pale Lantern" in page.inner_text(".vn-modal .vn-mh") and page.locator(".oc-prep .oc-cal").count() == 1, page.inner_text(".vn-modal .vn-mh"))
+    record("op-clock", "no JS errors (phone clock)", not errs, str(errs))
+    page.close()
     # Field Notes: the chip and the Calendar tab, as far as the switches allow.
     fd = _field_notes_docs()
     page, errs = _field_notes_page(p, docs=fd)

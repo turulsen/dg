@@ -828,6 +828,7 @@
     var w = sheet('<h2 class="acm-h">More</h2>' + [
       ['cells', 'Cells & operations', 'Members, channels, operations', 'cells'], ['customise', 'Customise', 'The Session screen\'s blocks', 'settings'],
       ['@look', 'Look: ' + (window.dgAcellLook ? window.dgAcellLook.label() : 'Terminal'), 'Terminal (dark), Classic, or Follow the device', 'grid'], ['@radio', 'Tune in', 'Listen to a channel here', 'radio'],
+      ['@clock', 'Clock', 'This session\'s operation: its time, events and calendar', 'grid'],
       ['@arrival', 'The Arrival', 'The King in Yellow countdown on a Cell\'s screens', 'grid'],
       ['@desk', 'Computer layout', 'The folder and its tabs', 'grid'], ['@out', 'Clearance', 'Back to the start page', 'back']
     ].map(function (r) { return '<button type="button" class="acm-mrow" data-acm-go="' + r[0] + '">' + I(r[3]) + '<span><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></span></button>'; }).join(''), { cls: 'acm-more' });
@@ -1645,6 +1646,15 @@
   function special(to) {
     if (to === '@desk') { A.keep('dg_acm_desktop', true); check(); return; }
     if (to === '@out') { location.href = 'index.html'; return; }
+    // The operation clock (2027-01-03): Play's moving clock, or in Prep its set-up (with the calendar).
+    if (to === '@clock') {
+      closeSheets();
+      var cs = A.session(), T0 = window.dgTapes, op0 = cs && cs.operation_id && T0 && T0.operation ? T0.operation(cs.operation_id) : null;
+      if (st.mode === 'play') { go('clock'); return; }
+      if (cs && cs.operation_id && window.dgOpClock) window.dgOpClock.prep(cs.operation_id, (op0 && op0.name) || cs.operation_id);
+      else go('cells');
+      return;
+    }
     if (to === '@arrival') { closeSheets(); if (window.dgAcellArrival) window.dgAcellArrival.open(); return; }
     if (to === '@look') { if (window.dgAcellLook) { window.dgAcellLook.next(); toast('Look: ' + window.dgAcellLook.label() + '.'); } closeSheets(); return; }
     if (to === '@radio') { document.body.classList.toggle('acm-radio'); toast(document.body.classList.contains('acm-radio') ? 'The radio is showing. Tune in from More again to hide it.' : 'Radio hidden.'); return; }
