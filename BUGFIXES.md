@@ -8538,3 +8538,16 @@ new notebook comes with that reload. Not confirmed which of the two it
 was on the player's phone. Test: `test_operation_clock` ("watches ...
 before the notebook is opened"). `sw.js` `CACHE_NAME` v408.
 
+## Pulled-in timeline dates in the wrong year (v3.48.3)
+
+Reported 2027-01-03: dates read from "From the Dust" came out in 2027.
+The note's lines have no year ("13. Mar. 23:10"), and `parseTimeline`
+gives those the clock's start year -- here today's. Not a wrong reading
+of the note; the year simply wasn't there. Fixed as the Handler asked:
+a Year box and a first-date shift on the list read from a note, and Move
+dates… for events already added (with the start and the clock). Found
+while at it: the time reader took an "h" after a time as "hours" even
+when it began the next word, so "23:10 Harrow…" became "arrow…"; it now
+needs the h to stand alone. Test: `test_operation_clock`. `sw.js`
+`CACHE_NAME` v409.
+
