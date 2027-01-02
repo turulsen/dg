@@ -126,7 +126,7 @@
       var dm = /^(?:day|nap)\s*(\d{1,3})\.?|^(\d{1,3})\.\s*nap\b/i.exec(s);
       if (dm) { out.day = +(dm[1] || dm[2]); s = s.slice(dm[0].length); }
     }
-    var tm = /^[\s,.\-–—]*(?:at\s+|kb\.\s*)?(\d{1,2}):(\d{2})(?:\s*(?:h|óra|uhr))?\.?/i.exec(s);
+    var tm = /^[\s,.\-–—]*(?:at\s+|kb\.\s*)?(\d{1,2}):(\d{2})(?:\s*(?:h|óra|uhr)(?![a-zà-ɏ]))?\.?/i.exec(s);
     if (tm && +tm[1] < 24 && +tm[2] < 60) { out.h = +tm[1]; out.min = +tm[2]; s = s.slice(tm[0].length); }
     if (out.m === undefined && out.day === undefined && out.h === undefined) return null;
     out.rest = s.replace(/^[\s,.:;|\-–—)]+/, '').trim();
@@ -160,7 +160,7 @@
         rest = L ? L.rest : '';
       }
       if (!L) return;
-      var at, allDay = L.h === undefined;
+      var at, allDay = L.h === undefined, guessed = !(L.m !== undefined && L.y);
       if (L.m !== undefined) {
         var y = L.y || (last ? dt(last).getUTCFullYear() : y0);
         at = Date.UTC(y, L.m, L.d, L.h || 0, L.min || 0);
@@ -183,7 +183,7 @@
       var key = at + '|' + rest;
       if (seen[key]) return;
       seen[key] = true;
-      out.push({ at: at, allDay: allDay, title: rest.slice(0, 160), line: line.slice(0, 200) });
+      out.push({ at: at, allDay: allDay, title: rest.slice(0, 160), line: line.slice(0, 200), guessed: guessed });
     });
     return out;
   }
@@ -245,6 +245,16 @@
     return n;
   }
   // In the small hours (before 05:00) the next morning is the same date's.
+  // Pulled-in dates moved (2027-01-03): into a year (month, day and time
+  // kept), or by whole days (times and the days between kept).
+  function withYear(ms, y) { var d = dt(ms); return Date.UTC(y, d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()); }
+  function dayOf(ms) { var d = dt(ms); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
+  function yearOf(ms) { return dt(ms).getUTCFullYear(); }
+  function mostYear(list) {
+    var n = {}, best = 0, by = 0;
+    list.forEach(function (ms) { var y = yearOf(ms); n[y] = (n[y] || 0) + 1; if (n[y] > best) { best = n[y]; by = y; } });
+    return by;
+  }
   function nextMorning(ms) { var d = dt(ms); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (d.getUTCHours() < 5 ? 0 : 1), 8, 0); }
   function uid() { return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function toInputs(ms) { var d = dt(ms); return [d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()), pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes())]; }
@@ -292,7 +302,14 @@
     var V = window.dgVault;
     if (!V || !V.modal) return;
     var w = V.modal('<div class="vn-mh"><b>Clock · ' + esc(opName || opId) + '</b><button type="button" data-vclose>✕</button></div><div class="oc-prep"><div class="vn-empty">Loading…</div></div>', 'vn-wide oc-modal');
-    var box = w.querySelector('.oc-prep'), c = null, found = null, editing = '', msg = '', month = 0;
+    var box = w.querySelector('.oc-prep'), c = null, found = null, editing = '', msg = '', month = 0, moving = false;
+    function moveHtml(evs) {
+      var y = mostYear(evs.map(function (e) { return e.at; }).concat(c.start ? [c.start] : []));
+      return '<div class="oc-yr" data-oc-movebox><div class="oc-row"><b>Every event into year</b><input type="number" class="oc-in" data-oc-myear min="1" max="9999" style="width:84px" value="' + y + '" data-was="' + y + '">' +
+        '<button type="button" class="vn-btn p" data-oc-mgo>Move them</button><button type="button" class="vn-btn" data-oc-mx>Cancel</button></div>' +
+        '<div class="oc-row"><span class="oc-small">or shift them all by</span><input type="number" class="oc-in" data-oc-mdays style="width:76px" value="0"><span class="oc-small">days</span></div>' +
+        '<label class="oc-row oc-small"><input type="checkbox" data-oc-mclock checked> the start and the clock now too</label></div>';
+    }
     function sw(k, label) { return '<label class="oc-sw"><span>' + label + '</span><input type="checkbox" data-oc-show="' + k + '"' + (showOf(c)[k] ? ' checked' : '') + '></label>'; }
     function draw() {
       var t = current(c), s = showOf(c), start = c.start ? toInputs(c.start) : ['', ''], now = t ? toInputs(t) : ['', ''];
@@ -314,7 +331,9 @@
             '<button type="button" class="vn-btn" data-oc-edit>Edit</button><button type="button" class="vn-btn vn-del" data-oc-del>✕</button></div>';
         }).join('') : '<p class="oc-small">None yet.</p>') +
         (editing === 'new' ? evForm(null) : '') +
-        '<div class="oc-row"><button type="button" class="vn-btn" data-oc-new>+ Event</button><button type="button" class="vn-btn p" data-oc-from>&#8682; From my notes…</button><span class="oc-msg">' + esc(msg) + '</span></div>' +
+        '<div class="oc-row"><button type="button" class="vn-btn" data-oc-new>+ Event</button><button type="button" class="vn-btn p" data-oc-from>&#8682; From my notes…</button>' +
+        (evs.length || c.start ? '<button type="button" class="vn-btn" data-oc-move>Move dates…</button>' : '') + '<span class="oc-msg">' + esc(msg) + '</span></div>' +
+        (moving ? moveHtml(evs) : '') +
         (found ? foundHtml() : '') +
         '<h4>Calendar</h4><div class="oc-calbox">' + calendarHtml(month, evs, t) + '</div>';
     }
@@ -325,8 +344,30 @@
         '<select class="oc-in" data-oc-fw>' + Object.keys(WHO).map(function (k) { return '<option value="' + k + '"' + ((e ? e.who : 'me') === k ? ' selected' : '') + '>' + WHO[k] + '</option>'; }).join('') + '</select>' +
         '<button type="button" class="vn-btn p" data-oc-fsave>' + (e ? 'Save' : 'Add') + '</button><button type="button" class="vn-btn" data-oc-fx>Cancel</button></div>';
     }
+    // The list read from a note, in the year / from the day chosen.
+    function foundItems() {
+      var o = found.orig;
+      if (found.first !== undefined && o.length) {
+        var d0 = dayOf(Math.min.apply(null, o.map(function (x) { return x.at; }))), delta = found.first - d0;
+        return o.map(function (x) { return Object.assign({}, x, { at: x.at + delta }); });
+      }
+      if (found.year) o = o.map(function (x) { return Object.assign({}, x, { at: withYear(x.at, found.year) }); });
+      return o;
+    }
+    // Already in: the same name on the same date and time as shown now.
+    function marked(list) {
+      var have = {};
+      (c.events || []).forEach(function (x) { have[x.at + '|' + x.title.toLowerCase()] = true; });
+      return list.map(function (x) { return Object.assign({}, x, { dup: !!have[x.at + '|' + x.title.toLowerCase()] }); });
+    }
     function foundHtml() {
+      found.items = marked(foundItems());
+      var guessed = found.orig.some(function (x) { return x.guessed; }), y0 = mostYear(found.orig.map(function (x) { return x.at; }));
+      var firstV = found.items.length ? toInputs(Math.min.apply(null, found.items.map(function (x) { return x.at; })))[0] : '';
       return '<div class="oc-found"><div><b>From “' + esc(found.title) + '”</b> · ' + found.items.length + ' found' + (found.items.length ? '' : ': no lines starting with a date or a time') + '</div>' +
+        (found.items.length ? '<div class="oc-yr"><div class="oc-row"><b>Year</b><input type="number" class="oc-in" data-oc-fyear min="1" max="9999" style="width:84px" value="' + (found.year || y0) + '">' +
+          '<span class="oc-small">' + (guessed ? 'was ' + y0 + ' (no year in the note)' : 'as in the note: ' + y0) + '</span></div>' +
+          '<div class="oc-row"><b>or the first one on</b><input type="date" class="oc-in" data-oc-ffirst value="' + firstV + '"><span class="oc-small">and the rest follow, keeping the days between</span></div></div>' : '') +
         found.items.map(function (x, i) { return '<label class="oc-fi"><input type="checkbox" data-oc-fi="' + i + '"' + (x.dup ? '' : ' checked') + '><i>' + esc(when(x, { noYear: false })) + '</i><span>' + esc(x.title) + (x.dup ? ' <small>(already in)</small>' : '') + '</span></label>'; }).join('') +
         '<div class="oc-row">' + (found.items.length ? '<span class="oc-small">Add them as</span><select class="oc-in" data-oc-fwho>' + Object.keys(WHO).map(function (k) { return '<option value="' + k + '">' + WHO[k] + '</option>'; }).join('') + '</select><button type="button" class="vn-btn p" data-oc-fadd>Add the ticked</button>' : '') +
         '<button type="button" class="vn-btn" data-oc-fcancel>Cancel</button></div></div>';
@@ -338,6 +379,18 @@
     load(opId).then(function (x) { c = x; draw(); }, function (e) { box.innerHTML = '<div class="vn-empty">Could not open the clock: ' + esc((e && e.message) || e) + '</div>'; });
     w.addEventListener('change', function (e) {
       if (!c) return;
+      if (found && e.target.hasAttribute('data-oc-fyear')) {
+        var yv = parseInt(e.target.value, 10);
+        if (yv > 0 && yv < 10000) { found.year = yv; delete found.first; }
+        draw(); if (found.items.length) month = found.items[0].at; draw();
+        return;
+      }
+      if (found && e.target.hasAttribute('data-oc-ffirst')) {
+        var fv = fromInputs(e.target.value, '');
+        if (!isNaN(fv)) { found.first = fv; delete found.year; month = fv; }
+        draw();
+        return;
+      }
       var k = e.target.getAttribute('data-oc-show');
       if (k) { var n = Object.assign({}, c, { show: Object.assign(showOf(c), {}) }); n.show[k] = e.target.checked; commit(n); return; }
       if (e.target.hasAttribute('data-oc-time')) { var n2 = Object.assign({}, c, { show: showOf(c) }); n2.show.time = e.target.value; commit(n2); return; }
@@ -393,7 +446,7 @@
             var have = {};
             (c.events || []).forEach(function (x) { have[x.at + '|' + x.title.toLowerCase()] = true; });
             items.forEach(function (x) { x.dup = !!have[x.at + '|' + x.title.toLowerCase()]; });
-            found = { title: V.title ? V.title(path) : path, items: items };
+            found = { title: V.title ? V.title(path) : path, orig: items, items: items };
             if (items.length) month = items[0].at;
             draw();
           }
@@ -401,6 +454,26 @@
         return;
       }
       if (e.target.closest('[data-oc-fcancel]')) { found = null; draw(); return; }
+      if (e.target.closest('[data-oc-move]')) { moving = !moving; draw(); return; }
+      if (e.target.closest('[data-oc-mx]')) { moving = false; draw(); return; }
+      if (e.target.closest('[data-oc-mgo]')) {
+        var yi = box.querySelector('[data-oc-myear]'), ny = parseInt(yi.value, 10), was = parseInt(yi.getAttribute('data-was'), 10);
+        var days = parseInt(box.querySelector('[data-oc-mdays]').value, 10) || 0, also = box.querySelector('[data-oc-mclock]').checked;
+        var setY = ny > 0 && ny < 10000 && ny !== was;
+        if (!setY && !days) { moving = false; draw(); return; }
+        function mv(ms) { if (!ms) return ms; var t2 = setY ? withYear(ms, ny) : ms; return t2 + days * DAY; }
+        var n5 = Object.assign({}, c, { events: (c.events || []).map(function (x) { return Object.assign({}, x, { at: mv(x.at) }); }) });
+        if (also) {
+          var curT = current(c);
+          n5.start = mv(c.start);
+          n5.now = mv(curT);
+          if (n5.running) n5.run_from = Date.now();
+        }
+        moving = false;
+        month = n5.now || (n5.events[0] && n5.events[0].at) || month;
+        commit(n5, 'Moved' + (setY ? ' into ' + ny : '') + (days ? (setY ? ' and' : '') + ' by ' + days + ' day' + (Math.abs(days) === 1 ? '' : 's') : '') + '.');
+        return;
+      }
       if (e.target.closest('[data-oc-fadd]')) {
         var who = box.querySelector('[data-oc-fwho]').value, add = [];
         Array.prototype.forEach.call(box.querySelectorAll('[data-oc-fi]'), function (cb) { if (cb.checked) { var x = found.items[+cb.getAttribute('data-oc-fi')]; add.push({ id: uid() + add.length, title: x.title, at: x.at, allDay: x.allDay, who: who }); } });
@@ -546,6 +619,8 @@
       '.oc-evform{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border:1px solid var(--edge-line,#a89773);margin:6px 0}',
       '.oc-evform [data-oc-ft]{flex:1 1 220px}',
       '.oc-msg{font-size:11.5px;color:var(--ink-2,#4a3f2c)}',
+      '.oc-yr{background:rgba(184,137,42,.14);border:1px solid rgba(184,137,42,.6);padding:6px 10px;margin:6px 0}',
+      '.oc-yr .oc-row{margin:4px 0}',
       '.oc-found{border:1px solid var(--edge-strong,#5a4e38);padding:10px;margin:8px 0;font-size:12.5px;max-height:46vh;overflow:auto}',
       '.oc-fi{display:flex;gap:8px;align-items:baseline;padding:3px 0}.oc-fi i{font-style:normal;color:var(--ink-3,#7a6d55);min-width:150px;white-space:nowrap}.oc-fi small{color:var(--ink-3,#7a6d55)}',
       '.oc-cal-h{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}.oc-cal-h b{font-family:"Special Elite",monospace;font-weight:400;font-size:17px}',

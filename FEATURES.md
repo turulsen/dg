@@ -2258,7 +2258,13 @@ An operation's in-game date and time, `assets/op-clock.js` (`dgOpClock`).
   1990`, `Jan 12, 1990`, `1990-01-12`, `1990. 01. 12.`, `12.01.1990`,
   `21:40` on the last date seen, `Day 2` / `2. nap` from the start; month
   names in English, Hungarian and Danish; ticked ones added as Only me,
-  Shown or Once it's passed), and the month calendar.
+  Shown or Once it's passed), and the month calendar. Since v3.48.3 the
+  list read from a note has a **Year** box (filled with the year found;
+  a line with no year takes the clock's, said as "no year in the note")
+  and **or the first one on** a date (the rest follow, the days between
+  kept); **Move dates…** moves events already added into a year or by a
+  number of days, and the start and the clock now with them (a tick box,
+  on by default).
 - **Play.** The desk's **Clock** block (put away at first: Arrange → +
   Clock) and the phone's + → Clock (`block()`): the face (time, date,
   moon, % lit), −30m / +30m / +1h / +2h / +4h / Next day 08:00 (that

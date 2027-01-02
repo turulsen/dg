@@ -13216,7 +13216,51 @@ def test_operation_clock(p):
     record("op-clock", "the block names the next event (Only me shows for the Handler)",
            "Funeral at St. Agnes" in page.inner_text("#oc-host .oc-next"), page.inner_text("#oc-host"))
     record("op-clock", "the Cells & ops Clock button is there", page.evaluate("() => typeof dgOpClock.prep === 'function'"), "")
+    # 2027-01-03: pulled-in dates without a year take the clock's; the Year
+    # box (or the first one's date) moves them before they're added, and
+    # Move dates… moves events already in, the start and the clock with them.
     pub = (fs_doc(page, "operations/op_pl") or {}).get("clock")
+    page.evaluate("() => { window.__ocb.destroy(); document.getElementById('oc-host').remove(); return dgVault.save('Pale Lantern/Dust.md', '- 13. Mar. 23:10 Harrow house lights go out\\n- 15. Mar. 09:00 The funeral\\n'); }")
+    page.evaluate("() => dgOpClock.prep('op_pl', 'Pale Lantern')")
+    page.wait_for_selector(".oc-prep [data-oc-from]", timeout=6000)
+    page.click(".oc-prep [data-oc-from]")
+    page.click(".vn-pi[data-vpath='Pale Lantern/Dust.md']")
+    page.wait_for_selector(".oc-found [data-oc-fyear]", timeout=5000)
+    yr_note = page.inner_text(".oc-found .oc-yr")
+    page.fill(".oc-found [data-oc-fyear]", "1997")
+    page.dispatch_event(".oc-found [data-oc-fyear]", "change")
+    page.wait_for_timeout(200)
+    txt = page.inner_text(".oc-found")
+    record("op-clock", "From my notes: dates with no year take the clock's, and the Year box moves them (1997, weekday worked out again)",
+           "no year in the note" in yr_note and "Thu 13 Mar 1997 · 23:10" in txt and "Sat 15 Mar 1997 · 09:00" in txt and "Harrow house lights go out" in txt, yr_note + " / " + txt)
+    page.fill(".oc-found [data-oc-ffirst]", "1997-03-20")
+    page.dispatch_event(".oc-found [data-oc-ffirst]", "change")
+    page.wait_for_timeout(200)
+    txt = page.inner_text(".oc-found")
+    record("op-clock", "or the first one on a date: the rest follow with the days between kept",
+           "Thu 20 Mar 1997 · 23:10" in txt and "Sat 22 Mar 1997 · 09:00" in txt, txt)
+    page.click(".oc-found [data-oc-fadd]")
+    wait_for_condition(lambda: any(e.get("title") == "The funeral" for e in (fs_doc(page, "op_clocks/op_pl") or {}).get("events") or []), timeout_ms=5000)
+    fun = [e for e in (fs_doc(page, "op_clocks/op_pl") or {}).get("events") if e.get("title") == "The funeral"][0]
+    record("op-clock", "…and they're added on the dates shown", fun.get("at") == 859021200000, str(fun))
+    before = fs_doc(page, "op_clocks/op_pl") or {}
+    page.click(".oc-prep [data-oc-move]")
+    page.fill(".oc-prep [data-oc-myear]", "2000")
+    page.click(".oc-prep [data-oc-mgo]")
+    wait_for_condition(lambda: ((fs_doc(page, "op_clocks/op_pl") or {}).get("start") or 0) > 940000000000, timeout_ms=5000)
+    after = fs_doc(page, "op_clocks/op_pl") or {}
+    import datetime as _dt
+    yrs = sorted({_dt.datetime.fromtimestamp(e["at"] / 1000, _dt.timezone.utc).year for e in after.get("events") or []})
+    record("op-clock", "Move dates…: every event into a year, the start and the clock now with them (times kept)",
+           yrs == [2000] and _dt.datetime.fromtimestamp(after["start"] / 1000, _dt.timezone.utc).year == 2000 and _dt.datetime.fromtimestamp(after["now"] / 1000, _dt.timezone.utc).year == 2000
+           and (after["now"] % 86400000) == (before["now"] % 86400000)
+           and ((fs_doc(page, "operations/op_pl") or {}).get("clock") or {}).get("now") == after["now"], str(yrs))
+    page.click(".oc-prep [data-oc-move]")
+    page.fill(".oc-prep [data-oc-mdays]", "-2")
+    page.click(".oc-prep [data-oc-mgo]")
+    wait_for_condition(lambda: (fs_doc(page, "op_clocks/op_pl") or {}).get("now") == after["now"] - 2 * 86400000, timeout_ms=5000)
+    record("op-clock", "…or shift them all by days", (fs_doc(page, "op_clocks/op_pl") or {}).get("start") == after["start"] - 2 * 86400000, "")
+    page.click(".vn-modal [data-vclose]") if page.locator(".vn-modal [data-vclose]").count() else None
     record("op-clock", "no JS errors (A-Cell clock)", not errs, str(errs))
     page.close()
     # 2027-01-03: on a phone -- More → Clock opens this session's operation's

@@ -648,3 +648,11 @@ starts watching for the Cell's operation clock as soon as the Agent's
 Cell is known, not only when a page is drawn. Hosting only; shell cache
 `dg-hub-shell-v408`.
 
+**v3.48.3** (2027-01-03): **pulled-in dates in the campaign's year.**
+From my notes… has a Year box (filled with the year found; "no year in the
+note" when it came from the clock) and "or the first one on" a date, the
+rest following; Key events has Move dates… (into a year, or by days; the
+start and the clock now too, ticked by default). Also: a time followed
+by a name starting with H ("23:10 Harrow…") lost the H. Hosting only;
+shell cache `dg-hub-shell-v409`.
+
