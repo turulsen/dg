@@ -2277,6 +2277,24 @@ An operation's in-game date and time, `assets/op-clock.js` (`dgOpClock`).
   the Agent's Cell; the one whose clock is on (the latest moved) shows as a
   chip over every page (`.fn-clock`) and in a Calendar tab, hidden while no
   clock is on: the face, Coming up / Earlier, and the month when allowed.
+- **The Agents' own events** (v3.49.0). `cells/{cellId}/clock_events/{id}`
+  `{ op, by, name, title, at, allDay, priv, created_at }`; rules: a Cell
+  member reads the shared ones (`priv == false`) and their own, writes only
+  their own (those eight fields, a title of 1-200 characters); the Handler
+  all. Checked on the emulator: `test/rules/clock_rules_test.mjs`. Field
+  Notes reads them with two queries the rules allow (op + priv == false,
+  op + by == the Agent) after `signInAgent`; the Calendar tab lists them
+  with the Handler's (tags Handler / Name · Cell / Only me; ✎ on the
+  Agent's own), **+ My event** opens `askEvent()` at the clock's now. The
+  Notes page's tag bar has **+ Calendar** (`notes.js addToCalendar`): the
+  selected words, with `readWhen()` reading a date, a weekday (the next one
+  after the clock's now, English, Hungarian, Danish; "tomorrow"/"holnap")
+  or a time, else the clock's now; Only me by default. A-Cell's Clock lists
+  them under **From the Agents** (private ones too, ✕ to delete), in the
+  month calendar, and the Play block's Next line.
+- **Look.** The Agents' clock (the Calendar face and the chip) is a typed
+  index card, `.oc-paper`: white, the time in red ink, a faint red top
+  line (v3.49.0). A-Cell keeps the dark face.
 - **Moon.** Days since a known new moon over the synodic month (within
   about half a day, any year); drawn as an SVG with its terminator.
 - Test: `test_operation_clock`.

@@ -1185,7 +1185,9 @@
         '</div></div></div></div>';
 
       container.insertAdjacentHTML('beforeend', '<div class="dg-notes-tagbar" hidden><span>Tag as</span>' +
-        TAG_TYPES.map(t => '<button type="button" class="dg-tagbar-' + t.id + '" data-tagtype="' + t.id + '">' + t.label + '</button>').join('') + '</div>');
+        TAG_TYPES.map(t => '<button type="button" class="dg-tagbar-' + t.id + '" data-tagtype="' + t.id + '">' + t.label + '</button>').join('') +
+        // 2027-01-03: the selected words onto the operation clock's calendar (assets/op-clock.js).
+        (opts.soloMode || /^solo:/.test(cellId) ? '' : '<button type="button" class="dg-tagbar-cal" data-tagcal>+ Calendar</button>') + '</div>');
       wireShellEvents();
       wireSidebar();
       if (isOwnTab) {
@@ -1332,6 +1334,28 @@
       refreshQuick();
     }
 
+    /* + Calendar (2027-01-03): the selected words as the Agent's own event
+       on the Cell's operation clock; a date, weekday or time in them is
+       read, else the clock's now. Only me by default. */
+    function addToCalendar(words) {
+      const C = window.dgOpClock;
+      if (!C || !words) return;
+      ensureAgentSignedIn(agentCode).then(() => {
+        const db = window.firebase.firestore();
+        return db.collection('operations').where('cell_id', '==', cellId).get().then(snap => {
+          const ops = [];
+          snap.forEach(d => ops.push(Object.assign({ operation_id: d.id }, d.data() || {})));
+          const o = C.pick(ops);
+          if (!o) { (window.dgConfirm ? window.dgConfirm('No operation clock is running for your Cell yet, so there\'s no calendar to add this to.', { ok: 'OK', cancel: 'Close' }) : Promise.resolve(alert('No operation clock is running for your Cell yet.'))); return; }
+          const w = C.readWhen(words, C.current(o.clock));
+          C.askEvent({
+            heading: 'Add to ' + (o.name || 'the calendar'), title: words.slice(0, 200), at: w.at, allDay: w.allDay, priv: true,
+            onSave: ev => C.saveAgentEvent(window.firebase, cellId, Object.assign({}, ev, { op: o.operation_id, by: agentCode, name: memberNames[agentCode] || agentCode }))
+          });
+        });
+      }).catch(err => { console.warn('notes: + Calendar', err); });
+    }
+
     /* Highlight words on your own page -> "Tag as NPC / Location / Clue /
        Operation" under them; a tap wraps them in a tag. */
     function wireTagBar() {
@@ -1359,6 +1383,7 @@
       document.addEventListener('selectionchange', onSel);
       bar.addEventListener('mousedown', e => e.preventDefault());   // keep the selection
       bar.addEventListener('click', e => {
+        if (e.target.closest && e.target.closest('[data-tagcal]')) { addToCalendar(String(range ? range.toString() : '').trim()); hide(); const s2 = document.getSelection(); if (s2) s2.removeAllRanges(); return; }
         const type = e.target.getAttribute && e.target.getAttribute('data-tagtype');
         if (!type || !range) return;
         const span = document.createElement('span');

@@ -1052,13 +1052,29 @@
   /* ── The operation clock (2027-01-02, assets/op-clock.js): the Cell's
      operation whose clock the Handler has on, as far as they allow -- a
      chip over every page and the Calendar tab (hidden otherwise). ── */
-  var clk = { cell: null, off: null, pub: null, opName: '', month: 0, tick: 0 };
+  var clk = { cell: null, off: null, pub: null, opName: '', opId: '', month: 0, tick: 0, mine: [], offMine: null, code: '' };
+  // The Agent's own events and the Cell's shared ones (2027-01-03): read once
+  // the Agent is signed in (the rules check who they are).
+  function clockMine(f, cellId, opId) {
+    var a = currentAgent();
+    if (clk.offMine) { clk.offMine(); clk.offMine = null; }
+    clk.mine = []; clk.code = '';
+    if (!opId || !a || a.friendly || !window.dgStore || !window.dgStore.signInAgent) return;
+    var code = a.code;
+    window.dgStore.signInAgent(code).then(function () {
+      if (clk.cell !== cellId || clk.opId !== opId) return;
+      clk.code = code;
+      clk.offMine = window.dgOpClock.watchAgentEvents(f, cellId, opId, code, function (list) { clk.mine = list; clockPaint(); });
+      clockPaint();
+    }).catch(function () { /* not signed in: only the Handler's events */ });
+  }
   function clockWatch() {
     var a = currentAgent(), cellId = a && data.ready ? cellIdFor(a) : '';
     if (!cellId || /^solo:/.test(cellId)) cellId = '';
     if (cellId === clk.cell) return;
     if (clk.off) { clk.off(); clk.off = null; }
-    clk.cell = cellId; clk.pub = null; clk.month = 0;
+    if (clk.offMine) { clk.offMine(); clk.offMine = null; }
+    clk.cell = cellId; clk.pub = null; clk.month = 0; clk.opId = ''; clk.mine = [];
     clockPaint();
     if (!cellId) return;
     loadScriptOnce(url('assets/op-clock.js'), function () { return !!window.dgOpClock; }).then(function () { return fb(); }).then(function (f) {
@@ -1069,6 +1085,8 @@
           snap.forEach(function (d) { ops.push(Object.assign({ operation_id: d.id }, d.data() || {})); });
           var o = window.dgOpClock.pick(ops);
           clk.pub = o ? o.clock : null; clk.opName = o ? (o.name || '') : '';
+          var oid = o ? o.operation_id : '';
+          if (oid !== clk.opId) { clk.opId = oid; clockMine(f, cellId, oid); }
           clockPaint();
         }, function () { /* no clock shown */ });
       } catch (e) { /* no live reads here: no clock */ }
@@ -1087,12 +1105,25 @@
     var C = window.dgOpClock;
     body.setAttribute('data-oc-on', '1');
     if (!C || !clk.pub || !clk.pub.on) { body.innerHTML = '<p class="fn-muted">No operation clock is running for your Cell.</p>'; return; }
-    body.innerHTML = C.pageHtml(clk.pub, clk.opName, clk.month);
+    body.innerHTML = C.pageHtml(clk.pub, clk.opName, clk.month, clk.mine, clk.code);
   }
   function pageCalendar(body) {
     drawCalendar(body);
     body.onclick = function (e) {
       var nav = e.target.closest('[data-oc-month]'), C = window.dgOpClock;
+      // + My event, ✎ on one of the Agent's own (2027-01-03).
+      if (C && clk.pub && clk.code && (e.target.closest('[data-oc-anew]') || e.target.closest('[data-oc-aedit]'))) {
+        var row = e.target.closest('[data-oc-aid]'), old = row ? clk.mine.filter(function (x) { return x.id === row.getAttribute('data-oc-aid'); })[0] : null;
+        var who = currentAgent(), cellId = clk.cell, opId = clk.opId;
+        fb().then(function (f) {
+          C.askEvent({
+            heading: old ? 'Your event' : 'My event', id: old ? old.id : '', title: old ? old.title : '', at: old ? old.at : C.current(clk.pub), allDay: old ? old.allDay : false, priv: old ? old.priv : true,
+            onSave: function (ev) { return C.saveAgentEvent(f, cellId, Object.assign({}, old || {}, ev, { op: opId, by: clk.code, name: agentName(who) })); },
+            onRemove: old ? function () { return C.removeAgentEvent(f, cellId, old.id); } : null
+          });
+        });
+        return;
+      }
       if (!nav || !C || !clk.pub) return;
       var d = new Date(clk.month || C.current(clk.pub));
       clk.month = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + +nav.getAttribute('data-oc-month'), 1);
